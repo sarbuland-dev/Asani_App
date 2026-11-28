@@ -25,7 +25,10 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [ ] Support number for the clinic Help page (the call / WhatsApp line is hidden until then, D-68).
 - [ ] A suspended clinic can only bulk-cancel on days already marked as leave, and has no cancel button for other
       future days (Upcoming has no actions, as for any clinic).
-- [ ] Decide: Account says "Queue alerts"; board P10 says "Notifications".
+- [ ] **Contact support is hidden** in the app (D-70) until there is a real support email; `AppLinks.support` is still
+      the placeholder `support@asani.app`.
+- [ ] The Privacy / Terms panels link to `asani.app`, still a placeholder (Q-06): publish the real pages before release,
+      and check that the summaries match them (clinics also see the phone number).
 - [ ] No offline copy of data on Supabase: opening the app offline probably shows no data (not reproduced).
 - [ ] Not tested: a real phone (including Save to gallery and swipe back), iPhone, real TalkBack.
 

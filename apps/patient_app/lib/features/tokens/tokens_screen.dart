@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:asani_ui/asani_ui.dart';
 import '../../data/providers.dart';
+import 'active_tokens.dart';
 import 'token_widgets.dart';
+import 'tokens_empty.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/bottom_clearance.dart';
 
@@ -54,28 +55,19 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
               loading: () => const Padding(padding: EdgeInsets.all(Gap.screen), child: SkeletonList()),
               error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(myTokensProvider)),
               data: (list) => list.isEmpty
+                  // Board P14: the two empty screens.
                   ? SingleChildScrollView(
                       padding: EdgeInsets.only(bottom: bottomClearance(context)),
-                      child: _past
-                          ? const EmptyState(
-                              icon: Icons.history_rounded,
-                              title: 'No past tokens',
-                              message: 'Completed and cancelled tokens will show here.',
-                            )
-                          : EmptyState(
-                              icon: Icons.confirmation_number_outlined,
-                              title: 'No active tokens',
-                              message: 'Book a token at a clinic near you and watch the queue live.',
-                              actionLabel: 'Find a clinic',
-                              onAction: () => context.go('/home'),
-                            ),
+                      child: Center(child: TokensEmpty(past: _past)),
                     )
                   : ListView(
                       padding: EdgeInsets.fromLTRB(Gap.screen, Gap.lg, Gap.screen, bottomClearance(context)),
                       children: [
+                        // Active (board P14): the queue ring, then slim rows.
+                        if (!_past) ActiveTokensView(tokens: list),
                         // Past: grouped by month (board), newest first.
-                        for (var i = 0; i < list.length; i++) ...[
-                          if (_past && (i == 0 || _month(list[i].date) != _month(list[i - 1].date)))
+                        for (var i = 0; _past && i < list.length; i++) ...[
+                          if (i == 0 || _month(list[i].date) != _month(list[i - 1].date))
                             Padding(
                               padding: EdgeInsets.only(top: i == 0 ? 0 : Gap.sm, bottom: Gap.sm),
                               child: Text(_month(list[i].date),

@@ -92,6 +92,22 @@ abstract final class AppColors {
     stops: [0, 0.65, 1],
   );
 
+  /// Clinic card covers (board P2, 2026-11-29): soft pastel tops, an approved
+  /// exception to the forest + cream palette. Green, peach, lavender, blue.
+  static const clinicCovers = [
+    [Color(0xFFE4F0EC), Color(0xFFCBE2DA)],
+    [Color(0xFFFCEBDD), Color(0xFFF6D4BB)],
+    [Color(0xFFEEEAF9), Color(0xFFD9D1F1)],
+    [Color(0xFFE5EFF8), Color(0xFFCADDEE)],
+  ];
+
+  /// The Terms panel's sand tile (board P15).
+  static const sandContainer = Color(0xFFFBE7D6);
+  static const sandInk = Color(0xFF9A4A1F);
+
+  /// Amber note text on forest (board P10 mobile number panel).
+  static const noteOnDark = Color(0xFFFDE68A);
+
   /// Follow-up cards.
   static const limeGradient = LinearGradient(
     begin: Alignment.topLeft,

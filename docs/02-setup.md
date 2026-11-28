@@ -99,16 +99,13 @@ cd tools/db-test; npm install; node run.js
 **Patient email login (D-52, phase 4): Supabase dashboard settings** (owner, once per project):
 1. **Authentication → Sign In / Providers → Email**: Email provider on; **Email OTP Expiration = 600** seconds;
    **Email OTP Length = 6**.
-2. **Authentication → Emails → Templates**: in **Magic Link** *and* **Confirm signup**, set
+2. **Logo for the email** (once per project): **Storage → New bucket**, name `email`, turn **Public bucket** on, then
+   upload `branding/email/asani-logo.png` into it with that exact name. Emails cannot carry the picture themselves.
+3. **Authentication → Emails → Templates**: in **Magic Link** *and* **Confirm signup**, set
    - Subject: `Your Asani login code`
-   - Body (no link, only the code):
-     ```html
-     <h2>Your Asani login code</h2>
-     <p>Enter this code in the Asani app:</p>
-     <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
-     <p>It expires in 10 minutes. If you did not ask for it, you can ignore this email.</p>
-     ```
-3. **Custom SMTP with Brevo** (Supabase's built-in email only reaches your own team's addresses, about 2 per hour,
+   - Body: the whole of `branding/email/login-code.html` (logo, 6-digit code, no link). It loads the logo from the
+     dev project; for another project change the address in its `<img>`. Keep `{{ .Token }}`.
+4. **Custom SMTP with Brevo** (Supabase's built-in email only reaches your own team's addresses, about 2 per hour,
    for testing):
    - brevo.com → sign up (free, 300 emails/day) → **Senders, Domains & Dedicated IPs → Senders → Add a sender**
      (e.g. `no-reply@…` or your Gmail) and confirm it from the email Brevo sends.
@@ -118,7 +115,7 @@ cd tools/db-test; npm install; node run.js
      sender name `Asani`, host `smtp-relay.brevo.com`, port `587`, username = SMTP login, password = SMTP key.
    - **Authentication → Rate Limits**: raise "emails sent" to about 100 per hour once SMTP works.
    - Until we have our own domain (Q-06) codes may land in spam; tell testers to check spam.
-4. Run the app: `flutter run --flavor dev --dart-define=BACKEND=supabase`.
+5. Run the app: `flutter run --flavor dev --dart-define=BACKEND=supabase`.
 
 **Clinic web on Supabase (D-52, phase 7): dashboard settings** (owner, once):
 1. **Authentication → URL Configuration**: Site URL `http://localhost:8092`; Redirect URLs add `http://localhost:8092/**`

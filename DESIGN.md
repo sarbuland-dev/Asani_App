@@ -417,6 +417,7 @@ State variations:
 - **Offline:** banner "Offline, last updated 4:32 PM".
 
 ### S-12 Tokens tab
+**Board P14 (D-70):** Active = a queue-ring card for the token closest to its turn, slim rows for the others, and two drawn empty screens. Past as before. Details in PRD D-70.
 - Segmented control: **Active** | **Past**.
 - Token list cards: number, patient, doctor, clinic, date, status chip.
 
@@ -435,6 +436,7 @@ Fields: Full name · Age (years, numeric) · Gender (Male / Female / Other segme
 - Sections: **Upcoming follow-ups**, **Visit history** (date, clinic, doctor, token #, status, wait time).
 
 ### S-16 Account
+**Boards P15 and P10 (D-70, replace what follows where they differ):** header with avatar, name and email; *Notifications*, City, Email, Mobile number; Privacy Policy and Terms open summary panels with *Got it* and a "Read the full …" link under it; Contact support hidden; Log out (forest) and Delete account (soft red) cards open panels; footer "asani · Version". Edit mobile number is a forest panel with one box per digit.
 - Name (editable), phone (read-only).
 - Notifications: status + "Open settings" if denied.
 - "Using a Xiaomi/Redmi phone?" Autostart tip: shown **only** on Xiaomi / Redmi / POCO phones.

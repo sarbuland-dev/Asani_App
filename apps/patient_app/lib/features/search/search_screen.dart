@@ -179,7 +179,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               style: AppText.bodyMedium,
                             ),
                           ),
-                          for (final c in results) ClinicCard(clinic: c, highlight: _query),
+                          for (final (i, c) in results.indexed) ClinicCard(clinic: c, highlight: _query, position: i),
                         ],
                       ),
               ),

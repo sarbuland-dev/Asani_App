@@ -9,9 +9,9 @@ import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/device.dart';
-import '../../core/utils/launch.dart';
 import '../../data/providers.dart';
-import '../auth/phone_field.dart';
+import 'account_sheets.dart';
+import 'phone_sheet.dart';
 import '../../data/repositories/repositories.dart';
 import '../home/home_screen.dart' show showCityPicker;
 import '../../core/widgets/bottom_clearance.dart';
@@ -27,6 +27,7 @@ class AccountScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
     ref.watch(myTokensProvider); // refresh demo tools when tokens change
     final sim = ref.watch(queueSimulatorProvider);
+    ref.watch(myPatientsProvider); // the delete panel says how many profiles will go
     final isXiaomi = ref.watch(isXiaomiPhoneProvider).value ?? false;
     final simDoctors = sim.doctorsWithMyActiveTokens();
     if (user == null) return const Scaffold(body: SizedBox());
@@ -61,30 +62,31 @@ class AccountScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, Gap.xl, 20, 20),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text('Account', style: AppText.headline.copyWith(color: AppColors.onPrimary, fontSize: 26, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(18)),
-                    child: Row(children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                        child: Text(Fmt.initials(user.name),
-                            style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                      ),
-                      const SizedBox(width: Gap.md),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(user.name, style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          if (user.email.isNotEmpty)
-                            Text(user.email, style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(Fmt.phone(user.phone), style: AppText.labelSmall),
-                        ]),
-                      ),
-                    ]),
-                  ),
+                  const SizedBox(height: Gap.lg),
+                  Row(children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
+                      child: Text(Fmt.initials(user.name),
+                          style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: Gap.md),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(user.name,
+                            style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontSize: 17, fontWeight: FontWeight.w700),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        if (user.email.isNotEmpty)
+                          Text(user.email,
+                              style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                      ]),
+                    ),
+                  ]),
                 ]),
               ),
             ),
@@ -95,7 +97,7 @@ class AccountScreen extends ConsumerWidget {
               card([
                 _Tile(
                   icon: Icons.notifications_none_rounded,
-                  label: 'Queue alerts',
+                  label: 'Notifications',
                   // The web preview never receives pushes.
                   chip: kIsWeb ? 'Phone only' : (on ? 'On' : 'Off'),
                   chipOn: !kIsWeb && on,
@@ -112,7 +114,7 @@ class AccountScreen extends ConsumerWidget {
                   label: 'Mobile number',
                   value: Fmt.phone(user.phone),
                   action: 'Edit',
-                  onTap: () => _changePhone(context, ref, user.phone),
+                  onTap: () => showPhoneSheet(context, ref, user.phone),
                   last: true,
                 ),
               ]),
@@ -143,9 +145,10 @@ class AccountScreen extends ConsumerWidget {
               ],
               const SizedBox(height: 10),
               card([
-                _Tile(icon: Icons.shield_outlined, label: 'Privacy Policy', onTap: () => openUrl(context, AppLinks.privacy)),
-                _Tile(icon: Icons.description_outlined, label: 'Terms', onTap: () => openUrl(context, AppLinks.terms)),
-                _Tile(icon: Icons.help_outline_rounded, label: 'Contact support', onTap: () => openUrl(context, AppLinks.support), last: true),
+                // Board P15: short summaries in a bottom panel. "Contact support" is hidden until there is a
+                // real support email (asani.app is a placeholder, Q-06; D-70).
+                _Tile(icon: Icons.shield_outlined, label: 'Privacy Policy', onTap: () => showPrivacyPanel(context)),
+                _Tile(icon: Icons.description_outlined, label: 'Terms', onTap: () => showTermsPanel(context), last: true),
               ]),
               // Demo mode only: in Firebase mode tools/queue-sim moves the real queue.
               if (Env.isDemo) ...[
@@ -188,29 +191,34 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ],
               const SizedBox(height: Gap.lg),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                    onPressed: () async {
-                      final ok = await confirmDialog(context,
-                          title: 'Log out?', message: 'You can sign in again with your email.', confirmLabel: 'Log out');
-                      if (ok) await ref.read(authRepositoryProvider).signOut();
-                    },
-                    child: const Text('Log out'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextButton(
-                    style: TextButton.styleFrom(foregroundColor: AppColors.danger, minimumSize: const Size.fromHeight(46)),
-                    onPressed: () => _deleteAccount(context, ref),
-                    child: const Text('Delete account'),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: Gap.sm),
-              Text('Version $appVersion', textAlign: TextAlign.center, style: AppText.labelSmall),
+              _ActionCard(
+                icon: Icons.logout_rounded,
+                title: 'Log out',
+                subtitle: 'Sign in again any time with your email',
+                danger: false,
+                onTap: () async {
+                  if (await showLogOutPanel(context, name: user.name, email: user.email)) {
+                    await ref.read(authRepositoryProvider).signOut();
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              _ActionCard(
+                icon: Icons.delete_outline_rounded,
+                title: 'Delete account',
+                subtitle: 'Removes your profile and family',
+                danger: true,
+                onTap: () => _deleteAccount(context, ref),
+              ),
+              const SizedBox(height: 18),
+              Text.rich(
+                TextSpan(children: [
+                  const TextSpan(text: 'asani', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                  TextSpan(text: ' · Version $appVersion'),
+                ]),
+                textAlign: TextAlign.center,
+                style: AppText.labelSmall,
+              ),
             ]),
           ),
         ],
@@ -230,13 +238,13 @@ class AccountScreen extends ConsumerWidget {
     try {
       if (on) {
         await auth.setQueueAlerts(false);
-        if (context.mounted) showSnack(context, 'Queue alerts turned off.');
+        if (context.mounted) showSnack(context, 'Notifications turned off.');
         return;
       }
       await auth.setQueueAlerts(true);
       if (!context.mounted) return;
       if (ref.read(settingsRepositoryProvider).settings.notificationsAllowed) {
-        showSnack(context, 'Queue alerts turned on.');
+        showSnack(context, 'Notifications turned on.');
       } else {
         context.push('/notifications');
       }
@@ -245,18 +253,10 @@ class AccountScreen extends ConsumerWidget {
     }
   }
 
-  /// Double confirmation: dialog, then type DELETE (DESIGN S-16).
+  /// The panel lists what goes and needs DELETE typed (board P15, DESIGN S-16).
   Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
-    final first = await confirmDialog(
-      context,
-      title: 'Delete your account?',
-      message: 'Your profile, family members and tokens will be removed. Clinics keep anonymous visit records. This cannot be undone.',
-      confirmLabel: 'Continue',
-      danger: true,
-    );
-    if (!first || !context.mounted) return;
-    final confirmed = await showDialog<bool>(context: context, builder: (_) => const _TypeDeleteDialog());
-    if (confirmed != true) return;
+    final profiles = ref.read(myPatientsProvider).value?.length ?? 1;
+    if (!await showDeletePanel(context, profiles: profiles)) return;
     try {
       await ref.read(authRepositoryProvider).deleteAccount();
     } catch (e) {
@@ -302,42 +302,51 @@ class AccountScreen extends ConsumerWidget {
   }
 }
 
-/// Second step of account deletion: type DELETE (DESIGN S-16).
-class _TypeDeleteDialog extends StatefulWidget {
-  const _TypeDeleteDialog();
+/// Log out (dark green) and Delete account (soft red), board P15.
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({required this.icon, required this.title, required this.subtitle, required this.danger, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool danger;
+  final VoidCallback onTap;
 
   @override
-  State<_TypeDeleteDialog> createState() => _TypeDeleteDialogState();
-}
-
-class _TypeDeleteDialogState extends State<_TypeDeleteDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: Text('Type DELETE to confirm', style: AppText.titleLarge),
-        content: TextField(
-          controller: _controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'DELETE'),
-          onChanged: (_) => setState(() {}),
+  Widget build(BuildContext context) {
+    final ink = danger ? AppColors.dangerText : AppColors.onPrimary;
+    final soft = danger ? AppColors.dangerText : AppColors.onPrimaryMuted;
+    return Material(
+      color: danger ? AppColors.dangerContainer.withValues(alpha: 0.5) : AppColors.primary,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: danger ? BorderSide(color: AppColors.danger.withValues(alpha: 0.25)) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: Gap.md),
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                  color: danger ? AppColors.dangerContainer : AppColors.primaryMid, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, size: 20, color: danger ? AppColors.dangerText : AppColors.primarySoft),
+            ),
+            const SizedBox(width: Gap.md),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: AppText.labelLarge.copyWith(color: ink, fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(subtitle, style: AppText.labelSmall.copyWith(color: soft)),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: danger ? AppColors.dangerText : AppColors.primarySoft),
+          ]),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            onPressed: _controller.text.trim() == 'DELETE' ? () => Navigator.pop(context, true) : null,
-            child: const Text('Delete account'),
-          ),
-        ],
-      );
+      ),
+    );
+  }
 }
 
 class _Tile extends StatelessWidget {
@@ -418,59 +427,3 @@ class _Tile extends StatelessWidget {
 
 /// Kept for routes that want to jump to the account tab.
 void goAccount(BuildContext context) => context.go('/account');
-
-/// Account → Mobile number (D-52, S-4): change the contact number. Not verified; `phone-taken`
-/// when another Asani account uses it. The account's family profiles get the new number.
-Future<void> _changePhone(BuildContext context, WidgetRef ref, String current) async {
-  final controller = TextEditingController(text: PhoneUtils.formatLocal(PhoneUtils.normalizeLocal(current)));
-  String? error;
-  var saving = false;
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setState) {
-        Future<void> save() async {
-          setState(() {
-            saving = true;
-            error = null;
-          });
-          try {
-            await ref.read(authRepositoryProvider).updatePhone(controller.text);
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            if (context.mounted) showSnack(context, 'Mobile number updated.');
-          } catch (e) {
-            setState(() => error = AppException.messageOf(e));
-          } finally {
-            if (dialogContext.mounted) setState(() => saving = false);
-          }
-        }
-
-        final valid = PhoneUtils.isValidLocal(controller.text);
-        return AlertDialog(
-          title: const Text('Mobile number'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            PkPhoneField(
-              controller: controller,
-              enabled: !saving,
-              autofocus: true,
-              error: error != null,
-              onChanged: () => setState(() => error = null),
-              onSubmitted: valid && !saving ? save : null,
-            ),
-            if (error != null) ...[
-              const SizedBox(height: Gap.sm),
-              Text(error!, style: AppText.labelSmall.copyWith(color: AppColors.danger)),
-            ],
-            const SizedBox(height: Gap.md),
-            const PhoneNote(),
-          ]),
-          actions: [
-            TextButton(onPressed: saving ? null : () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
-            FilledButton(onPressed: valid && !saving ? save : null, child: saving ? const ButtonSpinner() : const Text('Save number')),
-          ],
-        );
-      },
-    ),
-  );
-  controller.dispose();
-}

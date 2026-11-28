@@ -217,6 +217,9 @@ void main() {
       await openAndClose('autostart guide', '/account', find.text('Show me how'));
       await openAndClose('log out dialog', '/account', find.text('Log out'));
       await openAndClose('delete account dialog', '/account', find.text('Delete account'));
+      await openAndClose('privacy panel', '/account', find.text('Privacy Policy'));
+      await openAndClose('terms panel', '/account', find.text('Terms'));
+      await openAndClose('mobile number panel', '/account', find.text('Edit'));
 
       // Booking steps 2 and 3
       current = 'booking steps';

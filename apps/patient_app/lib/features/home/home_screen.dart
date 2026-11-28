@@ -76,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
                           clipBehavior: Clip.none,
                           itemCount: recent.length,
                           separatorBuilder: (_, _) => const SizedBox(width: Gap.md),
-                          itemBuilder: (_, i) => Align(alignment: Alignment.topCenter, child: ClinicMiniCard(clinic: recent[i])),
+                          itemBuilder: (_, i) => Align(alignment: Alignment.topCenter, child: ClinicMiniCard(clinic: recent[i], position: i)),
                         ),
                       ),
                     ] else ...[
@@ -94,7 +94,7 @@ class HomeScreen extends ConsumerWidget {
                                   onAction: () => showCityPicker(context, ref),
                                 ),
                               ]
-                            : [for (final c in list.take(3)) ClinicCard(clinic: c)],
+                            : [for (final (i, c) in list.take(3).indexed) ClinicCard(clinic: c, position: i)],
                       ),
                     ],
                   ],

@@ -106,13 +106,18 @@ class _ClinicFacts {
   String? get distance => km == null ? null : '${km! < 10 ? km!.toStringAsFixed(1) : km!.round()} km';
 }
 
-/// Dark forest cover with soft rings, the status chip and the distance
+/// The pastel of the card at [position] in a list: green, peach, lavender, blue and
+/// round again, so cards next to each other always differ (board P2).
+List<Color> _coverAt(int position) => AppColors.clinicCovers[position % AppColors.clinicCovers.length];
+
+/// Soft pastel cover with white rings, the status chip and the distance
 /// (board P2 "cover card"). [mirror] flips the light so lists look varied.
 class _Cover extends StatelessWidget {
-  const _Cover({required this.height, required this.facts, required this.mirror});
+  const _Cover({required this.height, required this.facts, required this.mirror, required this.colors});
   final double height;
   final _ClinicFacts facts;
   final bool mirror;
+  final List<Color> colors;
 
   @override
   Widget build(BuildContext context) {
@@ -131,20 +136,7 @@ class _Cover extends StatelessWidget {
               gradient: LinearGradient(
                 begin: mirror ? Alignment.topRight : Alignment.topLeft,
                 end: mirror ? Alignment.bottomLeft : Alignment.bottomRight,
-                colors: const [AppColors.primaryDeep, AppColors.navy, AppColors.primaryMid],
-                stops: const [0, 0.65, 1],
-              ),
-            ),
-          ),
-        ),
-        // Soft light in the top corner and a faint ring.
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: mirror ? Alignment.topLeft : Alignment.topRight,
-                radius: 1.2,
-                colors: [AppColors.primarySoft.withValues(alpha: 0.30), AppColors.primarySoft.withValues(alpha: 0)],
+                colors: colors,
               ),
             ),
           ),
@@ -158,13 +150,23 @@ class _Cover extends StatelessWidget {
             height: 140,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.cream.withValues(alpha: 0.07), width: 18),
+              border: Border.all(color: AppColors.surface.withValues(alpha: 0.55), width: 18),
             ),
           ),
         ),
-        Positioned(left: 12, top: 12, child: chip(label, bg, fg)),
+        Positioned(
+          left: 120,
+          bottom: -60,
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surface.withValues(alpha: 0.35)),
+          ),
+        ),
+        // "Open now" is white on the pastel; Closed and Booking paused keep their colours.
+        Positioned(left: 12, top: 12, child: chip(label, bg == AppColors.cream ? AppColors.surface : bg, fg)),
         if (facts.distance != null)
-          Positioned(right: 12, top: 12, child: chip(facts.distance!, AppColors.cream.withValues(alpha: 0.14), AppColors.cream)),
+          Positioned(right: 12, top: 12, child: chip(facts.distance!, AppColors.surface.withValues(alpha: 0.75), AppColors.textPrimary)),
       ]),
     );
   }
@@ -193,18 +195,19 @@ class _CoverTile extends StatelessWidget {
 }
 
 /// Clinic as a cover card (board P2: Home "Clinics in …", search results):
-/// a dark forest cover with Open now / Closed / Booking paused and the
+/// a pastel cover with Open now / Closed / Booking paused and the
 /// distance, the initials tile on its edge, then name, area and today's
 /// hours, a View button, and the doctors with their specialities.
 class ClinicCard extends ConsumerWidget {
-  const ClinicCard({super.key, required this.clinic, this.highlight = ''});
+  const ClinicCard({super.key, required this.clinic, this.highlight = '', this.position = 0});
   final Clinic clinic;
+  final int position;
   final String highlight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final f = _ClinicFacts(ref, clinic);
-    final mirror = clinic.id.hashCode.isOdd;
+    final mirror = position.isOdd;
     final specialities = <String>{for (final d in f.doctors) d.specialityEnum.label.split(' ').first}.take(3).toList();
     final (status, _, _) = f.chip;
 
@@ -226,7 +229,7 @@ class ClinicCard extends ConsumerWidget {
           child: InkWell(
             onTap: () => context.push('/clinic/${clinic.id}'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _Cover(height: 80, facts: f, mirror: mirror),
+              _Cover(height: 80, facts: f, mirror: mirror, colors: _coverAt(position)),
               Stack(clipBehavior: Clip.none, children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 30, 14, 12),
@@ -310,8 +313,9 @@ class _DoctorFaces extends StatelessWidget {
 
 /// Small cover card for the Home "Recent clinics" row (board P2, 220 wide).
 class ClinicMiniCard extends ConsumerWidget {
-  const ClinicMiniCard({super.key, required this.clinic});
+  const ClinicMiniCard({super.key, required this.clinic, this.position = 0});
   final Clinic clinic;
+  final int position;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -334,7 +338,7 @@ class ClinicMiniCard extends ConsumerWidget {
           child: InkWell(
             onTap: () => context.push('/clinic/${clinic.id}'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              _Cover(height: 58, facts: f, mirror: clinic.id.hashCode.isOdd),
+              _Cover(height: 58, facts: f, mirror: position.isOdd, colors: _coverAt(position)),
               Stack(clipBehavior: Clip.none, children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 24, 12, 10),
