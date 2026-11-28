@@ -5,7 +5,8 @@ typedef MemberVisits = ({String name, int visits});
 
 /// Family summary (board P13, D-65): completed visits as one bar per member
 /// (most visits first), then the family's live tokens and pending follow-ups.
-/// A number that is zero is not shown; with no visits there is no chart.
+/// The card is always shown (D-69): with no visits it says "No visits yet" over
+/// an empty bar per member. A button that would show zero is hidden.
 class FamilySummaryCard extends StatelessWidget {
   const FamilySummaryCard({
     super.key,
@@ -61,18 +62,16 @@ class FamilySummaryCard extends StatelessWidget {
         boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (total > 0) ...[
-          Row(children: [
-            Expanded(
-              child: Text('$total ${total == 1 ? 'visit' : 'visits'} so far',
-                  style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-            ),
-            Text('by member', style: AppText.labelSmall),
-          ]),
-          const SizedBox(height: 10),
-          _Bars(members: sorted),
-          if (chips.isNotEmpty) const SizedBox(height: Gap.sm),
-        ],
+        Row(children: [
+          Expanded(
+            child: Text(total == 0 ? 'No visits yet' : '$total ${total == 1 ? 'visit' : 'visits'} so far',
+                style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+          ),
+          Text('by member', style: AppText.labelSmall),
+        ]),
+        const SizedBox(height: 10),
+        _Bars(members: sorted),
+        if (chips.isNotEmpty) const SizedBox(height: Gap.sm),
         if (chips.isNotEmpty)
           Row(children: [
             for (var i = 0; i < chips.length; i++) ...[

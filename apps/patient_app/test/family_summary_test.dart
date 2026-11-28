@@ -39,13 +39,15 @@ void main() {
     expect(taps, ['tokens', 'followUp']);
   });
 
-  testWidgets('hides a zero button, and the chart when there are no visits', (tester) async {
-    await show(tester, members: const [(name: 'Ali Raza', visits: 0)], followUps: 1);
+  testWidgets('with no visits it still shows each member, and hides a zero button (D-69)', (tester) async {
+    await show(tester, members: const [(name: 'Ali Raza', visits: 0), (name: 'Zara Ali', visits: 0)], followUps: 1);
 
+    expect(find.text('No visits yet'), findsOneWidget);
+    expect(find.text('by member'), findsOneWidget);
+    expect(find.text('Ali'), findsOneWidget);
+    expect(find.text('Zara'), findsOneWidget);
     expect(find.text('1 follow-up'), findsOneWidget);
     expect(find.textContaining('live token'), findsNothing);
-    expect(find.textContaining('so far'), findsNothing);
-    expect(find.text('by member'), findsNothing);
   });
 
   testWidgets('more than four members scroll sideways', (tester) async {

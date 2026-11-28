@@ -421,7 +421,7 @@ State variations:
 - Token list cards: number, patient, doctor, clinic, date, status chip.
 
 ### S-13 Family tab
-- **Summary card** over the header's lower edge (board P13, D-65): "N visits so far" + one bar per member (most first, four fit, more scroll sideways; first names), then two buttons, "N live token(s)" and "N follow-up(s)" (lime tint). Zero buttons hidden; no visits = no chart; everything zero = no card.
+- **Summary card** over the header's lower edge (board P13, D-65): "N visits so far" + one bar per member (most first, four fit, more scroll sideways; first names), then two buttons, "N live token(s)" and "N follow-up(s)" (lime tint). Zero buttons hidden. The card always shows (D-69): with no visits, "No visits yet" over an empty bar per member.
 - List of profiles: avatar initials, name, relation, age/gender, "4 visits".
 - FAB / button: "+ Add family member".
 

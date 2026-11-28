@@ -38,10 +38,9 @@ class FamilyScreen extends ConsumerWidget {
         .where((t) => t.date == today && ids.contains(t.patientId))
         .length;
     final due = followUps.where((f) => ids.contains(f.patientId)).toList()..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    // Waits for the tokens so it never shows numbers that are not loaded yet.
-    final showSummary = list.isNotEmpty &&
-        tokensAsync.hasValue &&
-        (visits.values.any((v) => v > 0) || liveTokens > 0 || due.isNotEmpty);
+    // Always there once there are profiles, also with nothing to count (D-69). Waits for the tokens so it never
+    // shows numbers that are not loaded yet.
+    final showSummary = list.isNotEmpty && tokensAsync.hasValue;
 
     final header = Container(
       decoration: BoxDecoration(
