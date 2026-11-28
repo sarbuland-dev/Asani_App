@@ -62,7 +62,8 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "pk.asani.patient.dev"
-            resValue("string", "app_name", "Asani Dev")
+            // Shown under the icon. Testers see the plain name; the ".dev" ID still keeps it apart from prod.
+            resValue("string", "app_name", "Asani")
         }
         create("prod") {
             dimension = "env"

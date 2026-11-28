@@ -1,6 +1,6 @@
 # Asani test app: install guide (Android)
 
-This is a **test version** called **Asani Dev**. It uses test data, so do not enter real medical details.
+This is a **test version** called **Asani**. It uses test data, so do not enter real medical details.
 It needs **Android 8.0 or newer** and an internet connection.
 
 ## 1. Download the APK
@@ -34,7 +34,7 @@ After installing, you can turn **Allow from this source** off again.
 
 ## 4. Log in with an email code
 
-1. Open **Asani Dev**. Go through the intro (or tap **Skip**).
+1. Open **Asani**. Go through the intro (or tap **Skip**).
 2. Type your email address and tap **Continue with email**.
 3. Check your email for **Your Asani login code**. **Check the spam folder too.**
 4. Enter the 6-digit code in the app. The code expires in 10 minutes.
@@ -51,5 +51,5 @@ Send us: your phone model, Android version, what you were doing, and a screensho
 
 ## Installing a newer version
 
-Open the new APK and tap **Update**. If Android says the app was not installed, uninstall **Asani Dev** first, then
+Open the new APK and tap **Update**. If Android says the app was not installed, uninstall **Asani** first, then
 install again.
