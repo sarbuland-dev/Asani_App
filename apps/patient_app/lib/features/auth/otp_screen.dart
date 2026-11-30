@@ -10,6 +10,7 @@ import '../../core/errors/app_exception.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../data/demo/demo_backend.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/repositories.dart';
 import 'email_screen.dart';
 
 /// S-03: 6-digit email code (D-52), valid 10 minutes, resend after 60 s (PRD F-01).
@@ -27,7 +28,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   static const _maxResends = 3;
   int _secondsLeft = 60;
   int _resendCount = 0;
+  /// True from the Verify press until the app has moved to the next page:
+  /// the button keeps its spinner, so there is never a still screen (D-72).
   bool _verifying = false;
+  bool _slow = false;
+  Timer? _slowTimer;
+  static const _slowAfter = Duration(seconds: 8);
   bool _resending = false;
   String? _error;
 
@@ -49,6 +55,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _slowTimer?.cancel();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -59,20 +66,33 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _verify() async {
     final email = _email;
     if (_controller.text.length != 6 || _verifying || email == null) return;
+    _focus.unfocus();
     setState(() {
       _verifying = true;
       _error = null;
     });
     try {
       await ref.read(authRepositoryProvider).verifyEmailOtp(email, _controller.text);
-    } catch (e) {
+      // The code was right. The account is still loading; the router leaves
+      // this screen when the next page is ready.
       if (mounted) {
-        setState(() => _error = AppException.messageOf(e));
-        _controller.clear();
+        _slowTimer = Timer(_slowAfter, () {
+          if (mounted && _verifying) setState(() => _slow = true);
+        });
       }
-    } finally {
-      if (mounted) setState(() => _verifying = false);
+    } catch (e) {
+      if (mounted) _stopVerifying(AppException.messageOf(e));
     }
+  }
+
+  void _stopVerifying(String error) {
+    _slowTimer?.cancel();
+    _controller.clear();
+    setState(() {
+      _verifying = false;
+      _slow = false;
+      _error = error;
+    });
   }
 
   Future<void> _resend() async {
@@ -103,6 +123,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Back to "code sent" while waiting means this login was refused (a clinic
+    // or admin email): stop the spinner instead of turning for ever.
+    ref.listen(authStateProvider, (_, next) {
+      if (_verifying && _slowTimer != null && next.value?.status == AuthStatus.codeSent) {
+        _stopVerifying("This email can't be used in the patient app. Use another email.");
+      }
+    });
     final email = ref.watch(authStateProvider).value?.pendingEmail;
     final code = _controller.text;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -127,7 +154,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(children: [
-                          HeaderBackButton(onPressed: _changeEmail),
+                          HeaderBackButton(onPressed: _verifying ? () {} : _changeEmail),
                           Expanded(
                             child: Text('Check your email',
                                 textAlign: TextAlign.center,
@@ -150,7 +177,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                     style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
                                 Text('. ', style: AppText.bodyLarge.copyWith(color: AppColors.onPrimaryMuted)),
                                 InkWell(
-                                  onTap: _changeEmail,
+                                  onTap: _verifying ? null : _changeEmail,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(vertical: Gap.sm),
                                     child: Text('Change',
@@ -194,15 +221,19 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                         showCursor: false,
                         decoration: const InputDecoration(border: InputBorder.none, filled: false),
-                        onChanged: (v) {
-                          setState(() => _error = null);
-                          if (v.length == 6) _verify();
-                        },
+                        // No auto-submit: the person presses Verify (D-72).
+                        onChanged: (_) => setState(() => _error = null),
+                        onSubmitted: (_) => _verify(),
                       ),
                     ),
                   ),
                 ],
               ),
+              if (_slow) ...[
+                const SizedBox(height: Gap.md),
+                Text('This is taking longer than usual. Check your internet connection.',
+                    style: AppText.bodyMedium.copyWith(color: AppColors.textSecondary)),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: Gap.md),
                 Text(_error!, style: AppText.bodyMedium.copyWith(color: AppColors.danger)),
@@ -230,12 +261,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                             label: const Text('Resend code'),
                           ),
               ),
-              const SizedBox(height: Gap.sm),
-              Row(children: [
-                const Icon(Icons.mark_email_unread_outlined, size: 18, color: AppColors.textSecondary),
-                const SizedBox(width: Gap.sm),
-                Expanded(child: Text('Check your spam folder too.', style: AppText.bodyMedium.copyWith(color: AppColors.textSecondary))),
-              ]),
               const SizedBox(height: Gap.lg),
               if (Env.isDemo) const DemoNote(text: 'Demo mode: the code is ${DemoBackend.demoOtp}.'),
                 ]),
@@ -246,7 +271,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.xl + 4),
                   child: FilledButton(
-                    onPressed: code.length == 6 && !_verifying ? _verify : null,
+                    // Stays green while it works; a second press does nothing.
+                    onPressed: _verifying ? () {} : (code.length == 6 ? _verify : null),
                     child: _verifying
                         ? const ButtonSpinner()
                         : const Row(mainAxisSize: MainAxisSize.min, children: [

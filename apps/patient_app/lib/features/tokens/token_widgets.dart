@@ -87,6 +87,7 @@ class TokenTicket extends ConsumerWidget {
       label: 'Token ${token.label} for ${token.patientSnapshot.name} with ${doctor?.name ?? 'the doctor'} '
           'at ${clinic?.name ?? 'the clinic'}. $chip. $big $small',
       excludeSemantics: true,
+      onTap: () => context.push('/token/${token.id}'),
       child: Material(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(Radii.card + 2),

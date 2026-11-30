@@ -149,7 +149,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           // Board: one box, minus on cream, the age, plus on green.
                           Container(
                             height: 56,
-                            padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
+                            padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(Radii.card),
@@ -400,13 +400,24 @@ class _RoundStep extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
+        // 40 dp square to look at, 48 dp to tap.
         child: Material(
-          color: dark ? AppColors.primary : AppColors.cream,
-          borderRadius: BorderRadius.circular(12),
+          type: MaterialType.transparency,
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
-            child: SizedBox.square(dimension: 40, child: Icon(icon, color: dark ? AppColors.onPrimary : AppColors.primary)),
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: Ink(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: dark ? AppColors.primary : AppColors.cream, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: dark ? AppColors.onPrimary : AppColors.primary),
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -434,6 +445,7 @@ class _GenderTile extends StatelessWidget {
       selected: selected,
       label: gender.label,
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: selected ? AppColors.primary : AppColors.cream,
         borderRadius: BorderRadius.circular(16),

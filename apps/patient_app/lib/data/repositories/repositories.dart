@@ -4,15 +4,20 @@ import 'package:asani_core/asani_core.dart';
 /// demo backend can be swapped for Firebase without touching the UI
 /// (ARCHITECTURE.md §4: UI → provider → repository → backend).
 
-enum AuthStatus { signedOut, codeSent, needsProfile, signedIn }
+/// [offline]: a signed-in person opened the app and the account could not be
+/// read for lack of internet; the saved tokens are shown (D-74).
+enum AuthStatus { signedOut, codeSent, needsProfile, signedIn, offline }
 
 class AuthState {
-  const AuthState(this.status, {this.user, this.pendingEmail});
+  const AuthState(this.status, {this.user, this.pendingEmail, this.offlineUid});
   final AuthStatus status;
   final AppUser? user;
 
   /// The email a login code was sent to (S-03).
   final String? pendingEmail;
+
+  /// Whose saved tokens to show while [AuthStatus.offline].
+  final String? offlineUid;
 }
 
 /// Patient login (D-52): "Continue with email" + a 6-digit email code, then profile setup with a
@@ -40,6 +45,9 @@ abstract interface class AuthRepository {
   /// Account-wide queue alerts on/off (D-18), synced to every phone.
   Future<void> setQueueAlerts(bool enabled);
   void cancelLogin();
+
+  /// "Try again" on the offline screen. Returns after one attempt.
+  Future<void> retryAccount();
   Future<void> signOut();
   Future<void> deleteAccount();
 }

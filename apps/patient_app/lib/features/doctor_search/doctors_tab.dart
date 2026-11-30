@@ -202,6 +202,7 @@ class _SpecialityTile extends StatelessWidget {
       button: true,
       label: sp == null ? 'More specialities' : sp.display,
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,

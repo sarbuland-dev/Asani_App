@@ -16,6 +16,8 @@ import '../../data/location_service.dart';
 import '../../data/providers.dart';
 import '../clinic/clinic_card.dart' show clinicInitials;
 import '../../core/widgets/dead_end.dart';
+import 'slip_actions.dart';
+import 'slip_card.dart';
 
 /// S-11 live token screen (PRD F-05; boards P5, P5b, P8). Notification target.
 /// Three looks: called (blue "Your turn now"), finished (grey visit summary)
@@ -223,9 +225,15 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                     _ClinicRow(clinic: clinic, doctor: doctor),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
-                      child: GestureDetector(
+                      child: Semantics(
+                        button: true,
+                        label: 'Map. Directions to ${clinic.name}',
+                        excludeSemantics: true,
                         onTap: () => openDirections(context, clinic),
-                        child: DrawnMap(label: clinic.name.split(' ').first),
+                        child: GestureDetector(
+                          onTap: () => openDirections(context, clinic),
+                          child: DrawnMap(label: clinic.name.split(' ').first),
+                        ),
                       ),
                     ),
                     _ReceptionCard(token: token, skipped: skipped, nextUp: token.isNextUp),
@@ -297,7 +305,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
           child: InkWell(
             onTap: onTap,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: 49),
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: on ? AppColors.onPrimary : Colors.transparent, width: 3)),
@@ -393,13 +401,23 @@ class _ClinicRow extends ConsumerWidget {
           button: true,
           label: 'Directions',
           excludeSemantics: true,
+          onTap: () => openDirections(context, clinic),
           child: Material(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(10),
+            type: MaterialType.transparency,
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
               onTap: () => openDirections(context, clinic),
-              child: const SizedBox.square(dimension: 42, child: Icon(Icons.near_me_outlined, size: 18, color: AppColors.onPrimary)),
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: Ink(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.near_me_outlined, size: 18, color: AppColors.onPrimary),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -980,7 +998,7 @@ class _FinishedView extends ConsumerWidget {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () => context.push('/token/${token.id}/slip?share=1'),
+                      onPressed: () => shareSlip(context, ref, SlipCard.live(token, doctor, clinic)),
                       child: const Text('Share slip'),
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/utils/launch.dart';
 import '../../core/config/app_info.dart';
 import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
@@ -145,10 +146,10 @@ class AccountScreen extends ConsumerWidget {
               ],
               const SizedBox(height: 10),
               card([
-                // Board P15: short summaries in a bottom panel. "Contact support" is hidden until there is a
-                // real support email (asani.app is a placeholder, Q-06; D-70).
+                // Board P15: short summaries in a bottom panel; Contact support opens the mail app (D-73).
                 _Tile(icon: Icons.shield_outlined, label: 'Privacy Policy', onTap: () => showPrivacyPanel(context)),
-                _Tile(icon: Icons.description_outlined, label: 'Terms', onTap: () => showTermsPanel(context), last: true),
+                _Tile(icon: Icons.description_outlined, label: 'Terms', onTap: () => showTermsPanel(context)),
+                _Tile(icon: Icons.help_outline_rounded, label: 'Contact support', onTap: () => emailSupport(context), last: true),
               ]),
               // Demo mode only: in Firebase mode tools/queue-sim moves the real queue.
               if (Env.isDemo) ...[

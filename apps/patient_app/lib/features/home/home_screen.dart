@@ -150,6 +150,7 @@ class _Header extends ConsumerWidget {
                   button: true,
                   label: 'Account',
                   excludeSemantics: true,
+                  onTap: () => context.go('/account'),
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: () => context.go('/account'),
@@ -557,6 +558,7 @@ class _SearchCard extends StatelessWidget {
       button: true,
       label: '$title. $sub',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,

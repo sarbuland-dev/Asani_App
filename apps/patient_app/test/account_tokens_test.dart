@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patient_app/app.dart';
 import 'package:patient_app/core/router/app_router.dart';
+import 'package:patient_app/core/utils/launch.dart';
 import 'package:patient_app/data/demo/demo_backend.dart';
 import 'package:patient_app/data/providers.dart';
 import 'package:patient_app/features/tokens/active_tokens.dart';
@@ -140,7 +141,8 @@ void main() {
     await shot(t, 'account');
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Queue alerts'), findsNothing);
-    expect(find.text('Contact support'), findsNothing, reason: 'hidden until there is a real email');
+    expect(find.text('Contact support'), findsOneWidget);
+    expect(AppLinks.support.toString(), startsWith('mailto:asanisupport@gmail.com?subject='));
 
     Future<void> openPanel(String row) async {
       await t.ensureVisible(find.text(row));

@@ -24,6 +24,10 @@ class SupabaseAuthRepository implements AuthRepository {
     });
   }
 
+  /// A request with no answer for this long counts as "no internet". (The library's own retries
+  /// are off for these reads: [_loadAccount] retries itself, and they delayed the offline screen.)
+  static const accountTimeout = Duration(seconds: 8);
+
   /// Supabase email codes are valid 10 minutes (Auth → Email OTP expiration = 600 s).
   static const codeLifetime = Duration(minutes: 10);
 
@@ -86,10 +90,11 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   /// Reads public.users. No row yet = profile setup (needsProfile). A network error never sends a
-  /// signed-up user to profile setup: it keeps the splash ("check your internet") and retries.
-  Future<void> _loadAccount(User user, int gen) async {
+  /// signed-up user to profile setup: it retries. If this happens while the app is opening, the
+  /// saved tokens are shown meanwhile ([AuthStatus.offline], D-74). An app already in use is left as it is.
+  Future<void> _loadAccount(User user, int gen, [int attempt = 0]) async {
     try {
-      final row = await _client.from('users').select().eq('id', user.id).maybeSingle();
+      final row = await _client.from('users').select().eq('id', user.id).maybeSingle().retry(enabled: false).timeout(accountTimeout);
       if (gen != _loadGeneration) return;
       _pendingEmail = null;
       if (row == null) {
@@ -103,8 +108,15 @@ class SupabaseAuthRepository implements AuthRepository {
       _emit(AuthState(AuthStatus.signedIn, user: appUser));
     } catch (e, st) {
       AppLogger.error('Could not read the account, retrying', e, st);
-      Future<void>.delayed(const Duration(seconds: 3), () {
-        if (gen == _loadGeneration && _client.auth.currentUser?.id == user.id) _loadAccount(user, gen);
+      if (gen != _loadGeneration) return;
+      final opening = !_resolved || _current.status == AuthStatus.offline;
+      if (opening && _isNetwork(e) && (attempt > 0 || e is TimeoutException)) {
+        _emit(AuthState(AuthStatus.offline, offlineUid: user.id));
+      }
+      // A single hiccup right after login must not hold the person for seconds.
+      final wait = attempt == 0 ? const Duration(milliseconds: 500) : const Duration(seconds: 3);
+      Future<void>.delayed(wait, () {
+        if (gen == _loadGeneration && _client.auth.currentUser?.id == user.id) _loadAccount(user, gen, attempt + 1);
       });
     }
   }
@@ -127,7 +139,7 @@ class SupabaseAuthRepository implements AuthRepository {
     Map<String, dynamic>? p;
     if (id != null) {
       try {
-        p = await _client.from('patients').select().eq('id', id).maybeSingle();
+        p = await _client.from('patients').select().eq('id', id).maybeSingle().retry(enabled: false).timeout(accountTimeout);
       } catch (e, st) {
         AppLogger.error('Could not read the Self profile', e, st);
       }
@@ -147,6 +159,12 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> _reload() async {
     final user = _client.auth.currentUser;
     if (user != null) await _loadAccount(user, ++_loadGeneration);
+  }
+
+  @override
+  Future<void> retryAccount() async {
+    final user = _client.auth.currentUser;
+    if (user != null) await _loadAccount(user, ++_loadGeneration, 1);
   }
 
   // ---------------------------------------------------------------- email code
@@ -284,6 +302,8 @@ class SupabaseAuthRepository implements AuthRepository {
   static bool _isNetwork(Object e) {
     final s = e.toString();
     return e is AuthRetryableFetchException ||
+        e is TimeoutException ||
+        s.contains('AuthRetryableFetchException') ||
         s.contains('SocketException') ||
         s.contains('ClientException') ||
         s.contains('Failed host lookup') ||

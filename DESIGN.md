@@ -202,7 +202,9 @@ Skip or Get started → S-02. Not shown again after sign-out.
 - Numeric keyboard, auto-format `3XX XXXXXXX`. Button enabled only for valid numbers.
 
 ### S-03 OTP
-- 6 separate boxes, auto-advance, auto-fill on Android (SMS retriever).
+- 6 separate boxes, auto-advance, one-time-code autofill.
+- No auto-submit (D-72): the person presses **Verify**. The button keeps its spinner until the next page opens;
+  after 8 s: "This is taking longer than usual. Check your internet connection."
 - "Didn't get it? Resend in 0:59", then a "Resend code" link.
 - "Wrong number? Change" link back to S-02.
 
@@ -382,6 +384,10 @@ stays above the list (opens the phone's settings if the phone already refused).
 - [Confirm booking] (primary, full-width). Shows a loader; double-tap protected.
 - Errors from `bookToken` are shown in plain words (see §7).
 
+### Token booked (after S-10)
+Close (top left), **download** (top right, saves the slip to the gallery), the slip, then **Share slip** and
+**Track token**. Download and Share work on this page; Share opens the phone's share options (D-72).
+
 ### S-11 Token live screen
 ```
 ┌──────────────────────────────┐
@@ -416,6 +422,11 @@ State variations:
 - **Completed / Cancelled / No-show:** muted card, no live numbers, "Book again" button.
 - **Offline:** banner "Offline, last updated 4:32 PM".
 
+### Saved tokens, opened without internet (board P16, D-74)
+Screens `/offline` and `/offline/slip/:tokenId` (`features/offline/`). Header "No internet"; update time (Today /
+Yesterday / date); amber note; token cards with **Show slip**; pinned **Try again** ("Trying…" with a spinner).
+Empty: "No saved tokens". The global offline banner is not shown on these screens. PRD D-74 has the rules.
+
 ### S-12 Tokens tab
 **Board P14 (D-70):** Active = a queue-ring card for the token closest to its turn, slim rows for the others, and two drawn empty screens. Past as before. Details in PRD D-70.
 - Segmented control: **Active** | **Past**.
@@ -436,7 +447,7 @@ Fields: Full name · Age (years, numeric) · Gender (Male / Female / Other segme
 - Sections: **Upcoming follow-ups**, **Visit history** (date, clinic, doctor, token #, status, wait time).
 
 ### S-16 Account
-**Boards P15 and P10 (D-70, replace what follows where they differ):** header with avatar, name and email; *Notifications*, City, Email, Mobile number; Privacy Policy and Terms open summary panels with *Got it* and a "Read the full …" link under it; Contact support hidden; Log out (forest) and Delete account (soft red) cards open panels; footer "asani · Version". Edit mobile number is a forest panel with one box per digit.
+**Boards P15 and P10 (D-70, replace what follows where they differ):** header with avatar, name and email; *Notifications*, City, Email, Mobile number; Privacy Policy and Terms open summary panels with *Got it* and a "Read the full …" link under it; Contact support opens an email (D-73); Log out (forest) and Delete account (soft red) cards open panels; footer "asani · Version". Edit mobile number is a forest panel with one box per digit.
 - Name (editable), phone (read-only).
 - Notifications: status + "Open settings" if denied.
 - "Using a Xiaomi/Redmi phone?" Autostart tip: shown **only** on Xiaomi / Redmi / POCO phones.

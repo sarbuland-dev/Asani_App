@@ -129,6 +129,7 @@ class _NextButton extends StatelessWidget {
       button: true,
       label: last ? 'Get started' : 'Next',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: AppColors.primary,
         shape: const StadiumBorder(),

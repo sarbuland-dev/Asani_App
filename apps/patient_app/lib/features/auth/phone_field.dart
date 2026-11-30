@@ -56,7 +56,7 @@ class PkPhoneField extends StatelessWidget {
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               disabledBorder: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
+              contentPadding: EdgeInsets.symmetric(vertical: 17),
             ),
             onChanged: (_) => onChanged(),
             onSubmitted: (_) => onSubmitted?.call(),

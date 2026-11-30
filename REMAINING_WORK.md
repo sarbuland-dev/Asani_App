@@ -22,17 +22,17 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 
 ## 3. Left from the 28 November QA run (`qa-bug-hunt/`, local only)
 - [ ] Clinic QR / deep link (F-11): left out on purpose; waits for a real domain (Q-06).
-- [ ] Support number for the clinic Help page (the call / WhatsApp line is hidden until then, D-68).
+- [ ] Support phone / WhatsApp number for the clinic Help page (it shows the support email only, D-73).
 - [ ] A suspended clinic can only bulk-cancel on days already marked as leave, and has no cancel button for other
       future days (Upcoming has no actions, as for any clinic).
-- [ ] **Contact support is hidden** in the app (D-70) until there is a real support email; `AppLinks.support` is still
-      the placeholder `support@asani.app`.
-- [ ] **Privacy page** (D-71): turn on GitHub Pages once (Settings → Pages → Source: GitHub Actions). Before release add a
-      **contact email** and the responsible person or company, and have the text checked.
+- [ ] **Privacy page** (D-71, D-73): before release add the responsible person or company and have the text
+      checked.
 - [ ] The app's short summaries say less than the page: reception can find profiles by phone number, and a clinic's
       activity history or walk-in records can keep a name after account deletion. Decide whether to change the wording.
 - [ ] **Terms** link is still the `asani.app` placeholder (no Terms page yet).
-- [ ] No offline copy of data on Supabase: opening the app offline probably shows no data (not reproduced).
+- [ ] Opening without internet (D-74): test on a real phone (flight mode, and Wi-Fi with no internet; also after the
+      app has been closed for over an hour, when the login needs renewing).
+- [ ] Android's phone backup may include the saved tokens and the login; decide whether to exclude them.
 - [ ] Not tested: a real phone (including Save to gallery and swipe back), iPhone, real TalkBack.
 
 ## 4. Launch preparation
@@ -51,7 +51,8 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [ ] No automated tests for the patient app's Supabase repositories or `PushService`
       (`tools/db-test/client-smoke.js` covers the main calls from outside; its first Realtime check can fail on a
       slow connection and pass on a rerun).
-- [ ] `apps/clinic_web` has no tests.
+- [ ] `apps/clinic_web` tests cover only the basic queue rules and the suspended clinic, on demo data; no screen or
+      Supabase tests.
 
 ## 7. Clinic web
 - [ ] Real print test on a thermal 80 mm printer and A5 with `--kiosk-printing`.

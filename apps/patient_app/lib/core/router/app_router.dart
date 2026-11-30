@@ -22,6 +22,8 @@ import '../../features/family/profile_form_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/notifications/notifications_list_screen.dart';
 import '../../features/notifications/primer_screen.dart';
+import '../../features/offline/saved_slip_screen.dart';
+import '../../features/offline/saved_tokens_screen.dart';
 import 'package:asani_core/asani_core.dart';
 
 import '../../features/search/search_tabs_screen.dart';
@@ -96,8 +98,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           return (loc == '/login/otp' || loc == '/login/email') ? null : '/login/otp';
         case AuthStatus.needsProfile:
           return loc == '/login/profile' ? null : '/login/profile';
+        case AuthStatus.offline:
+          return loc.startsWith('/offline') ? null : '/offline';
         case AuthStatus.signedIn:
-          if (onLogin || loc == '/splash' || loc == '/intro') return '/home';
+          if (onLogin || loc == '/splash' || loc == '/intro' || loc.startsWith('/offline')) return '/home';
           return null;
       }
     },
@@ -107,6 +111,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/splash', pageBuilder: (_, s) => _page(s, const SplashScreen())),
       GoRoute(path: '/intro', pageBuilder: (_, s) => _page(s, const IntroScreen())),
+      GoRoute(path: '/offline', pageBuilder: (_, s) => _page(s, const SavedTokensScreen())),
+      GoRoute(path: '/offline/slip/:tokenId', pageBuilder: (_, s) => _page(s, SavedSlipScreen(tokenId: s.pathParameters['tokenId']!))),
       GoRoute(path: '/login/email', pageBuilder: (_, s) => _page(s, const EmailScreen())),
       GoRoute(path: '/login/otp', pageBuilder: (_, s) => _page(s, const OtpScreen())),
       GoRoute(path: '/login/profile', pageBuilder: (_, s) => _page(s, const ProfileSetupScreen())),

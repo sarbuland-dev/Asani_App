@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:asani_ui/asani_ui.dart';
 import 'package:asani_core/asani_core.dart';
 
-/// Online or not (ARCHITECTURE.md §8). The Supabase reads keep no copy on the
-/// phone; booking and cancelling need a connection. If the check itself
+import '../../data/providers.dart';
+import '../../data/repositories/repositories.dart';
+
+/// Online or not (ARCHITECTURE.md §8). Only today's and upcoming token slips are
+/// kept on the phone (D-74); booking and cancelling need a connection. If the check itself
 /// fails (e.g. in tests), we assume online rather than block the user.
 final onlineProvider = StreamProvider<bool>((ref) async* {
   final c = Connectivity();
@@ -41,7 +44,9 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final since = ref.watch(offlineSinceProvider);
-    if (since == null) return child;
+    // The "Saved tokens" screens say they are offline themselves (D-74).
+    final savedScreens = ref.watch(authStateProvider).value?.status == AuthStatus.offline;
+    if (since == null || savedScreens) return child;
     return Column(children: [
       Material(
         color: AppColors.textPrimary,

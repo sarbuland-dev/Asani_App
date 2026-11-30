@@ -218,6 +218,7 @@ class ClinicCard extends ConsumerWidget {
         label: '${clinic.name}, ${clinic.area}, ${f.doctorsText}. ${status.substring(2)}. ${f.when}'
             '${f.distance == null ? '' : ', ${f.distance} away'}',
         excludeSemantics: true,
+        onTap: () => context.push('/clinic/${clinic.id}'),
         child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
@@ -326,6 +327,7 @@ class ClinicMiniCard extends ConsumerWidget {
       button: true,
       label: '${clinic.name}, ${clinic.area}. ${status.substring(2)}.',
       excludeSemantics: true,
+      onTap: () => context.push('/clinic/${clinic.id}'),
       child: SizedBox(
         width: 220,
         child: Material(

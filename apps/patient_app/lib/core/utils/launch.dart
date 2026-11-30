@@ -9,13 +9,20 @@ abstract final class AppLinks {
   /// The public page in `site/privacy/`, published by GitHub Pages (D-71).
   static final privacy = Uri.parse('https://sarbuland-dev.github.io/Asani_App/privacy/');
   static final terms = Uri.parse('https://asani.app/terms');
-  static final support = Uri.parse('mailto:support@asani.app?subject=Asani%20app%20support');
+  /// Account → Contact support (D-73); change the address here only.
+  static const supportEmail = 'asanisupport@gmail.com';
+  static final support = Uri.parse('mailto:$supportEmail?subject=Asani%20app%20support');
 }
 
-Future<void> openUrl(BuildContext context, Uri uri, {LaunchMode mode = LaunchMode.externalApplication}) async {
+Future<void> openUrl(BuildContext context, Uri uri,
+    {LaunchMode mode = LaunchMode.externalApplication, String failure = "Couldn't open this link."}) async {
   final ok = await launchUrl(uri, mode: mode).catchError((_) => false);
-  if (!ok && context.mounted) showSnack(context, "Couldn't open this link.");
+  if (!ok && context.mounted) showSnack(context, failure);
 }
+
+/// Opens the mail app; without one, the message shows the address to write to.
+Future<void> emailSupport(BuildContext context) =>
+    openUrl(context, AppLinks.support, failure: 'No email app found. Write to ${AppLinks.supportEmail}');
 
 Future<void> callNumber(BuildContext context, String phone) =>
     openUrl(context, Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^0-9+]'), '')));

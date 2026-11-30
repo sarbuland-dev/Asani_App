@@ -6,6 +6,7 @@ import 'core/net/connectivity.dart';
 import 'core/router/app_router.dart';
 import 'core/widgets/keyboard_dismisser.dart';
 import 'package:asani_ui/asani_ui.dart';
+import 'data/offline_saver.dart';
 import 'data/providers.dart';
 import 'data/repositories/repositories.dart';
 
@@ -30,6 +31,7 @@ class AsaniApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    ref.watch(offlineSaverProvider); // keeps the copy for opening without internet (D-74)
 
     // Tapping a notification opens the token (PRD N-6) or a pre-filled booking (F-09).
     ref.listen(_openedRouteProvider, (_, next) {

@@ -6,6 +6,8 @@ import 'package:asani_ui/asani_ui.dart';
 import 'package:asani_core/asani_core.dart';
 import '../../data/providers.dart';
 import '../token/cream_slip.dart';
+import '../token/slip_actions.dart';
+import '../token/slip_card.dart';
 import '../../core/widgets/dead_end.dart';
 
 /// Booking done (board P5, animation "D"): green header with close and save,
@@ -75,6 +77,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
           button: true,
           label: label,
           excludeSemantics: true,
+          onTap: onTap,
           child: Material(
             color: AppColors.primaryMid,
             shape: const CircleBorder(),
@@ -93,7 +96,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
           Expanded(
             child: AnimatedBuilder(
               animation: _c,
-              builder: (context, _) {
+              builder: (_, _) {
                 final pop = _seg(0, 0.2, Curves.easeOutBack);
                 final tick = _seg(0.08, 0.3);
                 final title = _seg(0.18, 0.36);
@@ -112,7 +115,8 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
                           Row(children: [
                             circleButton(Icons.close_rounded, 'Close', () => context.go('/home')),
                             const Spacer(),
-                            circleButton(Icons.download_rounded, 'Save slip', () => context.push('/token/${widget.tokenId}/slip')),
+                            circleButton(Icons.download_rounded, 'Save slip',
+                                () => saveSlip(context, ref, SlipCard.live(token, doctor, clinic))),
                           ]),
                           const SizedBox(height: 4),
                           Transform.scale(
@@ -174,7 +178,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () => context.push('/token/${widget.tokenId}/slip?share=1'),
+                      onPressed: () => shareSlip(context, ref, SlipCard.live(token, doctor, clinic)),
                       child: const Text('Share slip'),
                     ),
                   ),

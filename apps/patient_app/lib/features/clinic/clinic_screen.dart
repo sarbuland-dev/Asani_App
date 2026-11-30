@@ -128,6 +128,7 @@ class ClinicHeader extends ConsumerWidget {
                 button: true,
                 label: 'Call clinic',
                 excludeSemantics: true,
+                onTap: () => callNumber(context, clinic.phone),
                 child: Material(
                   color: AppColors.primaryMid,
                   shape: const CircleBorder(),
@@ -175,21 +176,37 @@ class ClinicHeader extends ConsumerWidget {
                       button: true,
                       label: 'Directions',
                       excludeSemantics: true,
+                      onTap: () => openDirections(context, clinic),
                       child: Material(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(10),
+                        type: MaterialType.transparency,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
                           onTap: () => openDirections(context, clinic),
-                          child: const SizedBox.square(dimension: 40, child: Icon(Icons.near_me_outlined, size: 17, color: AppColors.onPrimary)),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Center(
+                              child: Ink(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                                child: const Icon(Icons.near_me_outlined, size: 17, color: AppColors.onPrimary),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ]),
                 ),
-                GestureDetector(
+                Semantics(
+                  button: true,
+                  label: 'Map. Directions to ${clinic.name}',
+                  excludeSemantics: true,
                   onTap: () => openDirections(context, clinic),
-                  child: DrawnMap(label: clinic.name.split(' ').first),
+                  child: GestureDetector(
+                    onTap: () => openDirections(context, clinic),
+                    child: DrawnMap(label: clinic.name.split(' ').first),
+                  ),
                 ),
               ]),
             ),

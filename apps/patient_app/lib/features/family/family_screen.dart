@@ -68,6 +68,7 @@ class FamilyScreen extends ConsumerWidget {
               button: true,
               label: 'Add family member',
               excludeSemantics: true,
+              onTap: () => context.push('/family/new'),
               child: Material(
                 color: AppColors.cream,
                 borderRadius: BorderRadius.circular(14),
@@ -168,6 +169,7 @@ class _ProfileCard extends StatelessWidget {
       button: true,
       label: '${patient.name}, ${patientSubtitle(patient)}. ${followUpDue ? 'Follow-up due' : '$visits visits'}',
       excludeSemantics: true,
+      onTap: () => context.push('/family/${patient.id}'),
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.border)),

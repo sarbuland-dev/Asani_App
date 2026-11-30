@@ -147,6 +147,8 @@ Supabase Vault: `push_url`, `push_secret`. Edge Function secrets: `PUSH_SECRET`,
 
 - All business dates are Asia/Karachi; never use the device time zone for day IDs (`asani_core` dates,
   `private.pkt_today()` in SQL; tests pin the clock with `asani.test_now`).
-- Offline: screens keep the last data in memory with the offline banner; booking needs internet.
+- Offline: screens keep the last data in memory with the offline banner; booking needs internet. Only today's and
+  upcoming token slips are saved on the phone (`data/offline_store.dart`, written by `offline_saver.dart`, D-74);
+  they are shown when the app is opened and the account cannot be read (`AuthStatus.offline`).
 - Free plan limits to watch: the project **pauses after 1 week without use** (decide Pro or a keep-alive before the
   pilot, S-7), no daily backups, Realtime 200 connections, email 300/day (Brevo).

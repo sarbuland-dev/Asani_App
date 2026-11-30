@@ -330,6 +330,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 selected: selected,
                 label: '${p.name}, ${patientSubtitle(p)}${existing == null ? '' : '. Already has token ${existing.label} today'}',
                 excludeSemantics: true,
+                onTap: blocked ? null : () => setState(() => _patientId = p.id),
                 child: Material(
                   color: selected || existing != null ? AppColors.background : AppColors.surface,
                   shape: RoundedRectangleBorder(
@@ -520,6 +521,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                       selected: selected,
                       label: '${DateFormat('EEEE d MMMM').format(d)}${av == null || canBook ? '' : ', ${av.shortReason}'}',
                       excludeSemantics: true,
+                      onTap: canBook
+                              ? () => setState(() {
+                                    _autoDate = false;
+                                    _date = key;
+                                  })
+                              : null,
                       child: Material(
                         color: bg,
                         borderRadius: BorderRadius.circular(12),
@@ -678,6 +685,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   button: true,
                   label: 'Change date',
                   excludeSemantics: true,
+                  onTap: () => setState(() => _step = 1),
                   child: Material(
                     color: AppColors.cream.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),

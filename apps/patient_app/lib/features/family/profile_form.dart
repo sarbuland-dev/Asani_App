@@ -214,14 +214,16 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         if (!_isSelf) ...[
           const SizedBox(height: Gap.lg),
           _label('Relation'),
-          GridView.count(
+          GridView(
             padding: EdgeInsets.zero,
-            crossAxisCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.8 / (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.8),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              mainAxisExtent: 48 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.8),
+            ),
             children: [
               for (final r in _relations)
                 Semantics(
@@ -229,6 +231,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                   selected: _relation == r,
                   label: r.label,
                   excludeSemantics: true,
+                  onTap: () => setState(() => _relation = r),
                   child: GestureDetector(
                     onTap: () => setState(() => _relation = r),
                     child: AnimatedContainer(
@@ -258,12 +261,11 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         const SizedBox(height: Gap.lg),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           SizedBox(
-            width: 132,
+            width: 148,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _label('Age (years)'),
               Container(
                 height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   _stepButton(Icons.remove_rounded, 'One year less', false, () => _stepAge(-1)),
@@ -278,7 +280,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                         hintText: '–',
                         filled: false,
                         isDense: true,
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding: EdgeInsets.symmetric(vertical: 13),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -297,7 +299,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
               _label('Gender'),
               Container(
                 height: 48,
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   for (final g in Gender.values)
@@ -307,10 +309,13 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                         button: true,
                         label: g.label,
                         excludeSemantics: true,
+                        onTap: () => setState(() => _gender = g),
                         child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: () => setState(() => _gender = g),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 150),
+                            margin: const EdgeInsets.symmetric(vertical: 4),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: _gender == g ? AppColors.primary : Colors.transparent,
@@ -426,13 +431,24 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
+        // 36 dp square to look at, 48 dp to tap.
         child: Material(
-          color: dark ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(10),
+          type: MaterialType.transparency,
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: onTap,
-            child: SizedBox.square(dimension: 36, child: Icon(icon, size: 20, color: dark ? AppColors.onPrimary : AppColors.primary)),
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: Ink(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: dark ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(icon, size: 20, color: dark ? AppColors.onPrimary : AppColors.primary),
+                ),
+              ),
+            ),
           ),
         ),
       );

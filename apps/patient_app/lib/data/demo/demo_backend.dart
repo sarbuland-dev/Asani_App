@@ -251,6 +251,10 @@ class DemoBackend
     _changed();
   }
 
+  /// The demo data is on the phone, so it is never offline.
+  @override
+  Future<void> retryAccount() async {}
+
   @override
   void cancelLogin() {
     _pendingEmail = null;
