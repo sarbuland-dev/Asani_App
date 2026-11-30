@@ -27,8 +27,11 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       future days (Upcoming has no actions, as for any clinic).
 - [ ] **Contact support is hidden** in the app (D-70) until there is a real support email; `AppLinks.support` is still
       the placeholder `support@asani.app`.
-- [ ] The Privacy / Terms panels link to `asani.app`, still a placeholder (Q-06): publish the real pages before release,
-      and check that the summaries match them (clinics also see the phone number).
+- [ ] **Privacy page** (D-71): turn on GitHub Pages once (Settings → Pages → Source: GitHub Actions). Before release add a
+      **contact email** and the responsible person or company, and have the text checked.
+- [ ] The app's short summaries say less than the page: reception can find profiles by phone number, and a clinic's
+      activity history or walk-in records can keep a name after account deletion. Decide whether to change the wording.
+- [ ] **Terms** link is still the `asani.app` placeholder (no Terms page yet).
 - [ ] No offline copy of data on Supabase: opening the app offline probably shows no data (not reproduced).
 - [ ] Not tested: a real phone (including Save to gallery and swipe back), iPhone, real TalkBack.
 

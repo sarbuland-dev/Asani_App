@@ -6,7 +6,8 @@ import 'package:asani_ui/asani_ui.dart';
 
 /// Public links. `asani.app` is a placeholder until the domain is decided (PRD Q-06).
 abstract final class AppLinks {
-  static final privacy = Uri.parse('https://asani.app/privacy');
+  /// The public page in `site/privacy/`, published by GitHub Pages (D-71).
+  static final privacy = Uri.parse('https://sarbuland-dev.github.io/Asani_App/privacy/');
   static final terms = Uri.parse('https://asani.app/terms');
   static final support = Uri.parse('mailto:support@asani.app?subject=Asani%20app%20support');
 }
