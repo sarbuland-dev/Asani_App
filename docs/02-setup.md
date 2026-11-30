@@ -91,7 +91,7 @@ cd tools/db-test; npm install; node run.js
 | Folder | What |
 |---|---|
 | `supabase/migrations/` | Tables, RLS, Postgres functions (in order) |
-| `supabase/seed.sql` | Dev clinics and doctors (same as the demo backend) |
+| `supabase/seed.sql` | Billing settings only (no demo clinics; add them with Super Admin → New clinic) |
 | `supabase/tests/database/` | pgTAP tests |
 | `supabase/functions/` | Edge Functions (`send-push`, `admin-clinic-login`) |
 | `tools/db-test/` | Test runner and smoke tests for the cloud database |
