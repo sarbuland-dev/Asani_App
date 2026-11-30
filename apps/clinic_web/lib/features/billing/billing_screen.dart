@@ -85,6 +85,7 @@ class BillingScreen extends ConsumerWidget {
         ClinicStatus.suspended => const CChip.red('Suspended'),
         ClinicStatus.pilot => const CChip.tint('Pilot', dot: true),
         ClinicStatus.cancelled => const CChip('Cancelled', dot: true),
+        ClinicStatus.pending => const CChip.amber('Setup'),
       };
 
   Widget _invoiceChip(InvoiceStatus status) => switch (status) {

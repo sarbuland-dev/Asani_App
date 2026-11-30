@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/clinic_kit.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../account/change_password_screen.dart';
 import 'admin_kit.dart';
 
 /// A-17 / A-08: plans, prices, billing and grace rules, payment instructions.
@@ -193,6 +194,8 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
               ]),
             ),
           ]),
+          const SizedBox(height: 16),
+          const ChangePasswordCard(),
         ],
       ),
     );

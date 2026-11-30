@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../../core/widgets/clinic_kit.dart';
+import '../../data/models.dart';
 import '../../data/providers.dart';
 
 /// D-52 (PRD-CLINIC-WEB §5.2): opened from the "Set your Asani password" invite email or a password-reset email.
@@ -29,9 +30,13 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
     super.dispose();
   }
 
+  /// The admin's login is offered on the public login card, so it needs more (D-75).
+  static int _shortest(UserAccount? user) => user?.role == UserRole.superAdmin ? 12 : 8;
+
   Future<void> _save() async {
-    if (_password.text.length < 8) {
-      setState(() => _error = 'The password needs at least 8 characters.');
+    final shortest = _shortest(ref.read(currentUserProvider));
+    if (_password.text.length < shortest) {
+      setState(() => _error = 'The password needs at least $shortest characters.');
       return;
     }
     if (_password.text != _confirm.text) {
@@ -78,7 +83,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                     obscureText: _obscure,
                     autofillHints: const [AutofillHints.newPassword],
                     decoration: InputDecoration(
-                      labelText: 'New password (at least 8 characters)',
+                      labelText: 'New password (at least ${_shortest(user)} characters)',
                       suffixIcon: IconButton(
                         tooltip: _obscure ? 'Show password' : 'Hide password',
                         icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),

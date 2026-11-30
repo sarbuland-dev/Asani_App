@@ -27,7 +27,7 @@ App logging: `AppLogger` (never full phone numbers).
 | No email code | Built-in email only reaches your team's addresses (~2 / hour); or SMTP not set | Set Brevo SMTP (docs/02 §2b); check spam |
 | Email has a link, not a code | Template still the default | Magic Link + Confirm signup templates: only `{{ .Token }}` |
 | Code has 8 digits | OTP length setting | Auth → Email → OTP length 6 |
-| "That code isn't right" for a fresh code | Wrong email typed, or an older code | Resend; codes are valid 10 minutes |
+| "That code isn't right" for a fresh code | Wrong email typed, or an older code | Resend; the app accepts a code for 1 minute (D-78) |
 | `too-many-requests` | Supabase email / OTP rate limit | Wait; raise the email rate limit after SMTP works |
 | `phone-taken` | Another app account has that number | Expected (one phone = one account, D-52) |
 | Clinic: invite link opens the login page | Redirect URL not allowed | Auth → URL Configuration: Site URL + `http://localhost:8092/**` |

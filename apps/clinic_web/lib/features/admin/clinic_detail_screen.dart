@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import '../doctors/doctors_screen.dart';
 import 'activity_screen.dart';
 import 'admin_kit.dart';
+import 'clinic_setup.dart';
 import 'payment_dialogs.dart';
 
 enum _Tab { info, doctors, payments, activity, usage }
@@ -40,6 +41,7 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
       children: [
         _header(c),
         const SizedBox(height: 16),
+        if (c.status == ClinicStatus.pending) ...[ClinicSetupPanel(c), const SizedBox(height: 16)],
         Align(
           alignment: Alignment.centerLeft,
           child: AdminTabs<_Tab>(
@@ -110,11 +112,20 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
             style: style(glass, AppColors.onPrimary, AppColors.onPrimary.withValues(alpha: 0.18)),
+            onPressed: () => showEditClinicDialog(context, ref, c),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Edit details'),
+          ),
+          // A clinic still being set up has no queue, and only "Create clinic" opens it (D-76).
+          if (c.status != ClinicStatus.pending)
+          FilledButton.icon(
+            style: style(glass, AppColors.onPrimary, AppColors.onPrimary.withValues(alpha: 0.18)),
             onPressed: () => context.go('/admin/clinics/${c.id}/queue'),
             icon: const Icon(Icons.visibility_outlined, size: 18),
             label: const Text('View queue'),
           ),
           FilledButton(style: style(AppColors.cream, AppColors.primary), onPressed: () => _changePlan(c), child: const Text('Change plan / fee')),
+          if (c.status != ClinicStatus.pending)
           off
               ? FilledButton.icon(
                   style: style(AppColors.successContainer, AppColors.successText),

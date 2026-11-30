@@ -53,6 +53,8 @@ enum SessionStatus {
 }
 
 enum ClinicStatus {
+  /// D-76: still being set up (until the Super Admin presses "Create clinic"). Patients never see it.
+  pending,
   pilot,
   active,
   grace,

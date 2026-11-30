@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/widgets/clinic_kit.dart';
-import '../../data/demo_clinic_repository.dart';
 import '../../data/providers.dart';
 import 'login_art.dart';
 
-/// W-01 Login: email + password, forgot password (§5.3).
+/// W-01 Login: email + password, forgot password (§5.3). With [admin] it is the
+/// Super Admin's password-only login, reached only through /admin (D-77).
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.admin = false});
+  final bool admin;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -22,6 +23,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
   bool _busy = false;
   bool _obscure = true;
+  bool get _admin => widget.admin;
   String? _error;
 
   @override
@@ -41,10 +43,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // Release the text field first; on web the next click would otherwise
       // only blur the hidden input and get lost.
       FocusManager.instance.primaryFocus?.unfocus();
-      await ref.read(repositoryProvider).signIn(_email.text, _password.text);
+      await ref.read(repositoryProvider).signIn(_admin ? Env.adminEmail : _email.text, _password.text);
       // The router sends each role to its home page.
     } catch (e) {
-      if (mounted) setState(() => _error = AppException.messageOf(e));
+      if (mounted) {
+        // There is no email to be wrong in the admin login.
+        final wrong = _admin && e is AppException && e.code == AppException.wrongLogin.code;
+        setState(() => _error = wrong ? 'Wrong password.' : AppException.messageOf(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,6 +81,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
     c.dispose();
     if (sent == true && mounted) showSnack(context, "If this email is registered, you'll get a link.");
+  }
+
+  /// D-76: the reset link goes only to the admin's own inbox.
+  Future<void> _forgotAdmin() async {
+    final email = Env.adminEmail;
+    final at = email.indexOf('@');
+    final hidden = '${email.substring(0, at < 2 ? at : 2)}•••${email.substring(at)}';
+    final ok = await confirmDialog(context,
+        title: 'Reset the admin password?', message: "We'll email a link to $hidden to set a new password.", confirmLabel: 'Send link');
+    if (!ok || !mounted) return;
+    try {
+      await ref.read(repositoryProvider).sendPasswordReset(email);
+      if (mounted) showSnack(context, 'Check the admin inbox for the reset link.');
+    } catch (e) {
+      if (mounted) setState(() => _error = AppException.messageOf(e));
+    }
   }
 
   /// Below this width only the card is shown.
@@ -165,10 +187,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               style: AppText.titleMedium.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 4),
-            Text('Log in', style: AppText.displayLarge.copyWith(fontWeight: FontWeight.w900)),
+            Text(_admin ? 'Super Admin' : 'Log in', style: AppText.displayLarge.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
-            Text('Use the clinic email and password you set from the invite email.', style: AppText.bodyMedium),
+            Text(_admin ? 'Enter the admin password.' : 'Use the clinic email and password you set from the invite email.',
+                style: AppText.bodyMedium),
             const SizedBox(height: 22),
+            if (ref.watch(emailLinkExpiredProvider)) ...[
+              const NoteBox.error(
+                  'That email link has expired or was already used. Use "Forgot password?", or ask the Asani team to send it again.',
+                  icon: Icons.link_off_rounded),
+              const SizedBox(height: 16),
+            ],
+            if (!_admin) ...[
             LabeledField(
               'Clinic email',
               child: TextFormField(
@@ -182,10 +212,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            ],
             LabeledField(
               'Password',
               child: TextFormField(
                 controller: _password,
+                autofocus: _admin,
                 obscureText: _obscure,
                 autofillHints: const [AutofillHints.password],
                 decoration: InputDecoration(
@@ -197,7 +229,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onFieldSubmitted: (_) => _login(),
               ),
             ),
-            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _forgot, child: const Text('Forgot password?'))),
+            Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: _admin ? _forgotAdmin : _forgot, child: const Text('Forgot password?'))),
             const SizedBox(height: 10),
             SizedBox(
               height: 54,
@@ -215,9 +249,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 18),
             const Divider(color: AppColors.cream),
             const SizedBox(height: 14),
-            Text('New clinic? The Asani team sets up your clinic and sends the invite email.\nStays logged in on this browser until you log out.',
+            Text(
+                _admin
+                    ? 'Stays logged in on this browser until you log out.'
+                    : 'New clinic? The Asani team sets up your clinic and sends the invite email.\nStays logged in on this browser until you log out.',
                 style: AppText.bodyMedium.copyWith(fontSize: 13)),
-            if (!Env.useSupabase) ...[const SizedBox(height: 14), _demoAccounts()],
           ]),
         ),
       );
@@ -271,37 +307,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ]),
         ),
       );
-
-  /// Demo mode only: one-click fill for the seeded test accounts.
-  Widget _demoAccounts() {
-    const accounts = [
-      ('Super Admin', 'admin@asani.app'),
-      ('Al-Shifa Clinic', 'clinic@alshifa.pk'),
-      ('DHA Family Clinic', 'clinic@dhafamily.pk'),
-      ('Rehman Clinic (suspended)', 'clinic@rehmanclinic.pk'),
-    ];
-    return AppCard(
-      color: AppColors.muted,
-      borderColor: AppColors.muted,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.science_outlined, size: 18, color: AppColors.textSecondary),
-          const SizedBox(width: Gap.sm),
-          Text('Demo mode: pick an account', style: AppText.labelMedium),
-        ]),
-        const SizedBox(height: Gap.md),
-        Wrap(spacing: Gap.sm, runSpacing: Gap.sm, children: [
-          for (final (role, email) in accounts)
-            ActionChip(
-              label: Text(role),
-              onPressed: () {
-                _email.text = email;
-                _password.text = DemoClinicRepository.demoPassword;
-                _login();
-              },
-            ),
-        ]),
-      ]),
-    );
-  }
 }

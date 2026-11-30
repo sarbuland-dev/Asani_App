@@ -42,6 +42,15 @@ final currentUserProvider = Provider<UserAccount?>((ref) => _live(ref, (r) => r.
 final needsNewPasswordProvider = Provider<bool>((ref) => _live(ref, (r) => r.needsNewPassword));
 
 final clinicProvider = Provider.family<ClinicAccount?, String>((ref, id) => _live(ref, (r) => r.clinic(id)));
+
+/// D-76: the signed-in clinic is not open yet.
+final ownClinicPendingProvider = Provider<bool>((ref) {
+  final id = ref.watch(currentUserProvider)?.clinicId;
+  return id != null && ref.watch(clinicProvider(id))?.status == ClinicStatus.pending;
+});
+
+/// Set when this page was opened from an email link that no longer works.
+final emailLinkExpiredProvider = Provider<bool>((ref) => false);
 final clinicsProvider = Provider<List<ClinicAccount>>((ref) => _live(ref, (r) => r.clinics()));
 final adminDataLoadingProvider = Provider<bool>((ref) => _live(ref, (r) => r.adminDataLoading));
 

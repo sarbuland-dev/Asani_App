@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
@@ -15,11 +16,17 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, FlutterAu
 /// patient app). Without it: the in-memory demo backend.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // D-77: plain addresses, so the Super Admin opens /admin. A hosted copy must serve index.html for every path.
+  usePathUrlStrategy();
   ClinicRepository repo;
+  var linkExpired = false;
   if (Env.useSupabase) {
     // An invite / reset email link lands here with "#access_token=…&type=invite|recovery"; read the type before
     // Supabase consumes the link, so the clinic is asked for a password first (D-52).
-    final linkType = Uri.splitQueryString(Uri.base.fragment.contains('=') ? Uri.base.fragment.replaceFirst(RegExp(r'^/?'), '') : '')['type'];
+    final link = Uri.splitQueryString(Uri.base.fragment.contains('=') ? Uri.base.fragment.replaceFirst(RegExp(r'^/?'), '') : '');
+    final linkType = link['type'];
+    // An old or used link arrives as "#error=…&error_code=otp_expired…".
+    linkExpired = link.containsKey('error_code') || link.containsKey('error');
     try {
       await Supabase.initialize(
         url: Env.supabaseUrl,
@@ -39,7 +46,7 @@ Future<void> main() async {
     repo = DemoClinicRepository();
   }
   runApp(ProviderScope(
-    overrides: [repositoryProvider.overrideWithValue(repo)],
+    overrides: [repositoryProvider.overrideWithValue(repo), emailLinkExpiredProvider.overrideWithValue(linkExpired)],
     child: const ClinicWebApp(),
   ));
 }

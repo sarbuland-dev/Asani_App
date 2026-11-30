@@ -37,7 +37,7 @@ After installing, you can turn **Allow from this source** off again.
 1. Open **Asani**. Go through the intro (or tap **Skip**).
 2. Type your email address and tap **Continue with email**.
 3. Check your email for **Your Asani login code**. **Check the spam folder too.**
-4. Enter the 6-digit code in the app and tap **Verify**. The code expires in 10 minutes.
+4. Enter the 6-digit code in the app and tap **Verify**. The code expires in 1 minute; after that, tap **Resend code**.
 5. First login only: fill in your profile, including your mobile number (one number can be used by one account only),
    agree to the Terms and Privacy Policy, and tap **Continue**.
 6. If the app asks about notifications, allow them so you get queue alerts.

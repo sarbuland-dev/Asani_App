@@ -1,11 +1,14 @@
 // admin-clinic-login (D-52, phase 6): the Super Admin's clinic-login actions that need the Auth admin API.
-//   create  (A-04): clinic + billing (SQL svc_create_clinic) → invite email → app_metadata {role: clinic, clinic_id}
-//                   → clinic_accounts row. Anything that fails undoes what was made, so no login without a clinic.
+//   create  (A-04): clinic + billing (SQL svc_create_clinic, status 'pending' until "Create clinic", D-76) → invite
+//                   email → app_metadata {role: clinic, clinic_id} → clinic_accounts row. Anything that fails undoes
+//                   what was made, so no login without a clinic.
+//   change-email (D-76): invites the new address as the clinic's login and deletes the old login.
 //   resend  (A-03): sends a "set your password" email again.
 //   disable / enable (A-03): bans / unbans the login (it cannot sign in or refresh; current access tokens expire
 //                   within the hour).
 // Caller: a signed-in Super Admin (app_metadata.role = superAdmin), checked here from their JWT.
-// Body: {action: 'create', clinic: {...A-04 fields, email, lat, lng}} | {action: 'resend'|'disable'|'enable', clinicId}.
+// Body: {action: 'create', clinic: {...A-04 fields, email, lat, lng}} | {action: 'resend'|'disable'|'enable', clinicId}
+//       | {action: 'change-email', clinicId, email}.
 // Errors: {error: code, message}; codes: unauthenticated, permission-denied, invalid-argument, email-taken, not-found, failed.
 //
 // Secrets: CLINIC_WEB_URL (the clinic web's address, e.g. http://localhost:8092). That URL must be in
@@ -98,6 +101,37 @@ Deno.serve(async (req) => {
       return fail(500, 'failed', `Could not finish the clinic login: ${attached.error.message}`);
     }
     return reply(200, { clinicId, email });
+  }
+
+  // ---- D-76: the clinic's login moves to another email
+  if (action === 'change-email') {
+    const clinicId = String(body.clinicId ?? '');
+    const email = String(body.email ?? '').trim().toLowerCase();
+    if (!clinicId) return fail(400, 'invalid-argument', 'clinicId is required.');
+    if (!EMAIL.test(email) || email.length > 120) return fail(400, 'invalid-argument', 'Enter a valid clinic email.');
+
+    // Invite the new address first: if that fails, the old login still works.
+    const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SET_PASSWORD });
+    if (invited.error || !invited.data.user) {
+      const taken = /already (been )?registered|already exists/i.test(invited.error?.message ?? '');
+      return taken
+        ? fail(409, 'email-taken', 'An account with this email already exists.')
+        : fail(500, 'failed', `Could not send the invite: ${invited.error?.message ?? 'unknown error'}`);
+    }
+    const uid = invited.data.user.id;
+    const roled = await admin.auth.admin.updateUserById(uid, { app_metadata: { role: 'clinic', clinic_id: clinicId } });
+    const swapped = roled.error
+      ? { error: roled.error, data: null }
+      : await admin.rpc('svc_replace_clinic_login', { p_clinic_id: clinicId, p_uid: uid, p_email: email, p_actor: actor });
+    if (swapped.error) {
+      await admin.auth.admin.deleteUser(uid);
+      return fail(500, 'failed', `Could not change the clinic login: ${swapped.error.message}`);
+    }
+    const oldUid = (swapped.data as { oldUid: string }).oldUid;
+    const removed = await admin.auth.admin.deleteUser(oldUid);
+    // The old login is already detached from the clinic; ban it if it could not be deleted.
+    if (removed.error) await admin.auth.admin.updateUserById(oldUid, { ban_duration: '876000h', app_metadata: { role: 'removed' } });
+    return reply(200, { ok: true, email });
   }
 
   // ---- A-03 resend / disable / enable

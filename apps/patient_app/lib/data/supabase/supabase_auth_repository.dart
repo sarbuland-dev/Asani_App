@@ -17,8 +17,9 @@ import '../repositories/repositories.dart';
 /// account is handed to the demo backend so clinics, tokens and family keep working
 /// ([DemoBackend.attachAccount]), exactly as the Firebase login did.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._demo, {this.beforeSignOut, SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client {
+  SupabaseAuthRepository(this._demo, {this.beforeSignOut, SupabaseClient? client, DateTime Function()? clock})
+      : _client = client ?? Supabase.instance.client,
+        _clock = clock ?? DateTime.now {
     _authSub = _client.auth.onAuthStateChange.listen((e) => _onSession(e.session), onError: (Object e, StackTrace st) {
       AppLogger.error('Supabase auth stream error', e, st);
     });
@@ -28,14 +29,16 @@ class SupabaseAuthRepository implements AuthRepository {
   /// are off for these reads: [_loadAccount] retries itself, and they delayed the offline screen.)
   static const accountTimeout = Duration(seconds: 8);
 
-  /// Supabase email codes are valid 10 minutes (Auth → Email OTP expiration = 600 s).
-  static const codeLifetime = Duration(minutes: 10);
+  /// The app accepts a login code for 1 minute (D-78). Only the app enforces this: Supabase has one expiry for
+  /// codes and for the clinic's invite / reset links (Auth → Email OTP expiration = 3600 s, D-76).
+  static const codeLifetime = Duration(minutes: 1);
 
   /// e.g. remove this phone's FCM token while still signed in.
   final Future<void> Function()? beforeSignOut;
 
   final DemoBackend _demo;
   final SupabaseClient _client;
+  final DateTime Function() _clock;
   final _states = StreamController<AuthState>.broadcast();
   StreamSubscription<Object?>? _authSub;
 
@@ -179,7 +182,7 @@ class SupabaseAuthRepository implements AuthRepository {
       throw _mapAuth(e);
     }
     _pendingEmail = clean;
-    _codeSentAt = DateTime.now();
+    _codeSentAt = _clock();
     if (_client.auth.currentUser == null) _emit(AuthState(AuthStatus.codeSent, pendingEmail: clean));
   }
 
@@ -187,6 +190,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> verifyEmailOtp(String email, String code) async {
     if (!EmailUtils.isValid(email)) throw AppException.invalidEmail;
     if (!RegExp(r'^\d{6}$').hasMatch(code)) throw AppException.wrongCode;
+    if (_codeTooOld) throw AppException.codeExpired; // D-78: not even sent to the server
     try {
       await _client.auth.verifyOTP(email: EmailUtils.normalize(email), token: code, type: OtpType.email);
     } catch (e) {
@@ -311,6 +315,11 @@ class SupabaseAuthRepository implements AuthRepository {
         s.contains('XMLHttpRequest error');
   }
 
+  bool get _codeTooOld {
+    final sent = _codeSentAt;
+    return sent != null && _clock().difference(sent) > codeLifetime;
+  }
+
   AppException _mapAuth(Object e, {bool verifying = false}) {
     if (_isNetwork(e)) return AppException.noInternet;
     if (e is AuthException) {
@@ -320,9 +329,7 @@ class SupabaseAuthRepository implements AuthRepository {
       if (code == 'email_address_invalid' || code == 'validation_failed') return AppException.invalidEmail;
       if (verifying && (code == 'otp_expired' || e.statusCode == '403' || e.statusCode == '400')) {
         // Supabase answers "expired or invalid" for both; our own clock tells them apart.
-        final sent = _codeSentAt;
-        final old = sent != null && DateTime.now().difference(sent) > codeLifetime;
-        return old ? AppException.codeExpired : AppException.wrongCode;
+        return _codeTooOld ? AppException.codeExpired : AppException.wrongCode;
       }
       return AppException('auth-$code', kDebugMode ? 'Login failed ($code).' : AppException.generic.message);
     }

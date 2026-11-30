@@ -9,7 +9,7 @@ in git history (before 2026-11-27).
 
 | Who | How they log in | Identity | Role source |
 |---|---|---|---|
-| **Patient app user** (account owner) | "Continue with email" + 6-digit **email code** (valid 10 min) | Supabase Auth user (uuid, email) + `public.users` row | no `app_metadata.role` → patient |
+| **Patient app user** (account owner) | "Continue with email" + 6-digit **email code** (the app accepts it for 1 minute, D-78) | Supabase Auth user (uuid, email) + `public.users` row | no `app_metadata.role` → patient |
 | Patient profile (mother, child…) | Does not log in | `patients` row (`owner_uid` = the account) | n/a |
 | **Clinic login** (one per clinic, D-18) | Email + password, set from the invite email | Auth user + `clinic_accounts` row | `app_metadata.role = clinic`, `clinic_id` |
 | **Super Admin** | Email + password | Auth user + `admin_users` row | `app_metadata.role = superAdmin` |

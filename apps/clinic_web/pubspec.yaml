@@ -11,6 +11,9 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  # Plain web addresses (localhost:8092/admin, no "#"), D-77.
+  flutter_web_plugins:
+    sdk: flutter
   asani_core:
     path: ../../packages/asani_core
   asani_ui:

@@ -69,7 +69,7 @@ rules live in one place. Direct client writes are only: own account settings, ow
 ## 3. Key flows
 
 ### 3.1 Patient login (D-52)
-1. "Continue with email" → `signInWithOtp(email)` → Supabase emails a 6-digit code (Brevo SMTP), valid 10 minutes.
+1. "Continue with email" → `signInWithOtp(email)` → Supabase emails a 6-digit code (Brevo SMTP); the app accepts it for 1 minute (D-78).
 2. `verifyOTP(email, code, type: email)` → session.
 3. No `users` row yet → profile setup → `create_profile(name, age, gender, phone)` creates the account row and the
    Self profile in one transaction (`phone_verified = false`; `phone-taken` if another account has the number).

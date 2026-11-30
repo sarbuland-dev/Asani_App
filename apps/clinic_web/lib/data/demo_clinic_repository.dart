@@ -86,7 +86,21 @@ class DemoClinicRepository implements ClinicRepository {
   void _requireWritable(String clinicId) {
     final c = _clinics[clinicId];
     if (c == null) throw AppException.generic;
+    if (c.status == ClinicStatus.pending) throw _notReady;
     if (c.status == ClinicStatus.suspended || c.status == ClinicStatus.cancelled) throw AppException.suspended;
+  }
+
+  static const _notReady = AppException('not-ready', 'This clinic is not open yet. Finish its setup with Create clinic.');
+
+  /// D-76: pilot days chosen for clinics that are not open yet.
+  final _pendingPilotDays = <String, int>{};
+
+  /// What the clinic does by opening its invite link and choosing a password.
+  void clinicSetsPassword(String clinicId, String password) {
+    final login = clinicLogin(clinicId)!;
+    _passwords[login.email.toLowerCase()] = password;
+    _staff[login.uid] = login.copyWith(status: LoginStatus.active);
+    _notify();
   }
 
   // ===================================================================
@@ -1000,7 +1014,7 @@ class DemoClinicRepository implements ClinicRepository {
         address: draft.address.trim(),
         phone: draft.phone.trim(),
         location: draft.location,
-        status: ClinicStatus.pilot,
+        status: ClinicStatus.pending,
         doctorCount: 0,
       ),
       email: email,
@@ -1010,13 +1024,13 @@ class DemoClinicRepository implements ClinicRepository {
       planAfterPilot: draft.planAfterPilot,
       monthlyFee: draft.monthlyFee,
       billingDay: draft.billingDay,
-      pilotEndsAt: _now.add(Duration(days: draft.pilotDays)),
       printFormat: draft.printFormat,
       createdAt: _now,
     );
     _clinics[id] = clinic;
-    _log(id, 'created clinic', clinic.clinic.name);
-    _staff['u_$id'] = UserAccount(
+    _pendingPilotDays[id] = draft.pilotDays;
+    _log(id, 'started clinic setup', clinic.clinic.name);
+    _staff['u_${id}_main'] = UserAccount(
       uid: 'u_${id}_main',
       name: draft.ownerName.trim(),
       email: email,
@@ -1032,9 +1046,90 @@ class DemoClinicRepository implements ClinicRepository {
   }
 
   @override
+  Future<ClinicSetup> clinicSetup(String clinicId) async {
+    _requireUser();
+    final login = clinicLogin(clinicId) ?? (throw AppException.generic);
+    final set = _passwords.containsKey(login.email.toLowerCase()) || login.status == LoginStatus.active;
+    return ClinicSetup(email: login.email, linkOpened: set, passwordSet: set, disabled: login.status == LoginStatus.disabled);
+  }
+
+  @override
+  Future<void> activateClinic(String clinicId) async {
+    final c = _clinics[clinicId] ?? (throw AppException.generic);
+    final setup = await clinicSetup(clinicId);
+    if (c.status != ClinicStatus.pending) return;
+    if (!setup.passwordSet) {
+      throw const AppException('password-not-set',
+          'The clinic has not set its password yet. Ask them to open the link in the invite email, or send it again.');
+    }
+    if (setup.disabled) throw const AppException('login-disabled', 'The clinic login is disabled. Enable it first.');
+    _clinics[clinicId] = c.copyWith(
+        clinic: clinicWith(c.clinic, status: ClinicStatus.pilot),
+        pilotEndsAt: _now.add(Duration(days: _pendingPilotDays.remove(clinicId) ?? 30)));
+    _log(clinicId, 'created clinic', c.clinic.name);
+    _notify();
+  }
+
+  @override
+  Future<void> updateClinicDetails(String clinicId, NewClinicDraft details) async {
+    _requireUser();
+    final c = _clinics[clinicId] ?? (throw AppException.generic);
+    if (details.location == null) throw _noLocation;
+    if ([details.name, details.area, details.city, details.address, details.phone, details.ownerName, details.ownerPhone]
+        .any((v) => v.trim().isEmpty)) {
+      throw const AppException('invalid-argument', 'Fill in every field.');
+    }
+    await _latency();
+    _clinics[clinicId] = c.copyWith(
+      clinic: clinicWith(c.clinic,
+          name: details.name.trim(),
+          area: details.area.trim(),
+          city: details.city.trim(),
+          address: details.address.trim(),
+          phone: details.phone.trim(),
+          location: details.location),
+      printFormat: details.printFormat,
+      ownerName: details.ownerName.trim(),
+      ownerPhone: details.ownerPhone.trim(),
+      billingDay: details.billingDay,
+    );
+    _log(clinicId, 'edited clinic details', details.name.trim());
+    _notify();
+  }
+
+  @override
+  Future<void> changeClinicEmail(String clinicId, String email) async {
+    _requireUser();
+    final c = _clinics[clinicId] ?? (throw AppException.generic);
+    final login = clinicLogin(clinicId) ?? (throw AppException.generic);
+    final clean = email.trim().toLowerCase();
+    if (clean == login.email.toLowerCase()) return;
+    if (_staff.values.any((s) => s.email.toLowerCase() == clean)) {
+      throw const AppException('email-taken', 'An account with this email already exists.');
+    }
+    await _latency();
+    _staff.remove(login.uid);
+    _passwords.remove(login.email.toLowerCase());
+    _staff['${login.uid}_$clean'] = UserAccount(
+      uid: '${login.uid}_$clean',
+      name: login.name,
+      email: clean,
+      role: UserRole.clinic,
+      clinicId: clinicId,
+      status: LoginStatus.invited,
+      createdAt: _now,
+      invitedAt: _now,
+    );
+    _clinics[clinicId] = c.copyWith(email: clean);
+    _log(clinicId, 'changed clinic login email', clean);
+    _notify();
+  }
+
+  @override
   Future<void> setClinicStatus(String clinicId, ClinicStatus status, {String? reason}) async {
     _requireUser();
     final c = _clinics[clinicId] ?? (throw AppException.generic);
+    if (c.status == ClinicStatus.pending) throw _notReady;
     await _latency();
     _clinics[clinicId] = c.copyWith(clinic: clinicWith(c.clinic, status: status));
     final verb = switch (status) {

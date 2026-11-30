@@ -97,7 +97,7 @@ cd tools/db-test; npm install; node run.js
 | `tools/db-test/` | Test runner and smoke tests for the cloud database |
 
 **Patient email login (D-52, phase 4): Supabase dashboard settings** (owner, once per project):
-1. **Authentication → Sign In / Providers → Email**: Email provider on; **Email OTP Expiration = 600** seconds;
+1. **Authentication → Sign In / Providers → Email**: Email provider on; **Email OTP Expiration = 3600** seconds (also the life of invite and reset links, D-76);
    **Email OTP Length = 6**.
 2. **Logo for the email** (once per project): **Storage → New bucket**, name `email`, turn **Public bucket** on, then
    upload `branding/email/asani-logo.png` into it with that exact name. Emails cannot carry the picture themselves.

@@ -55,6 +55,11 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       Supabase tests.
 
 ## 7. Clinic web
+- [ ] D-76 on asani-dev: apply migration `20261130000100`, deploy `admin-clinic-login`, and (dashboard, owner) set Site URL
+      and redirect list to `http://localhost:8092`, Email OTP expiration 3600, and "1 hour" in the two code emails.
+      Then try a real New clinic: invite, set password, Create clinic, edit, change email.
+- [ ] Before release: the admin login at /admin (D-77) is password only; consider a second sign-in step. Hosting
+      must serve `index.html` for every path (plain addresses, D-77).
 - [ ] Real print test on a thermal 80 mm printer and A5 with `--kiosk-printing`.
 - [ ] Web domain / hosting (Q-W09).
 

@@ -90,6 +90,15 @@ class NewClinicDraft {
   int billingDay = 1;
 }
 
+/// D-76: how far a pending clinic's login is.
+class ClinicSetup {
+  const ClinicSetup({required this.email, required this.linkOpened, required this.passwordSet, this.disabled = false});
+  final String email;
+  final bool linkOpened;
+  final bool passwordSet;
+  final bool disabled;
+}
+
 /// Who Next called (for the "Now serving A-8, Ali" snackbar).
 class CalledInfo {
   const CalledInfo(this.label, this.name);
@@ -212,7 +221,15 @@ abstract interface class ClinicRepository {
   Future<void> resetClinicPin(String clinicId);
 
   // ---- Super admin ----
+  /// Saves the details and emails the invite. The clinic is [ClinicStatus.pending] until [activateClinic].
   Future<ClinicAccount> createClinic(NewClinicDraft draft);
+  Future<ClinicSetup> clinicSetup(String clinicId);
+  /// "Create clinic": opens a pending clinic. Throws `password-not-set` until the clinic has chosen one.
+  Future<void> activateClinic(String clinicId);
+  /// Corrects a clinic's details (not its plan, fee or login email).
+  Future<void> updateClinicDetails(String clinicId, NewClinicDraft details);
+  /// Moves the clinic's login to [email]: the new address is invited, the old one stops working.
+  Future<void> changeClinicEmail(String clinicId, String email);
   Future<void> resendClinicInvite(String clinicId);
   Future<void> setClinicLoginStatus(String clinicId, LoginStatus status);
   Future<void> setClinicStatus(String clinicId, ClinicStatus status, {String? reason});

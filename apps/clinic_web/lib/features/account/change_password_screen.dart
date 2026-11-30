@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/clinic_kit.dart';
 import '../../core/widgets/pin_gate.dart';
+import '../../data/models.dart';
 import '../../data/providers.dart';
 
 /// W-18 / C-12: the clinic has one login (D-18), so there is no staff
 /// management, only Change password. Changing it signs the clinic out on
 /// every other computer (useful when a receptionist leaves). A card on the
-/// Settings page (board W-18/19).
+/// Settings page (board W-18/19). The Super Admin's Settings page uses it too,
+/// with a longer minimum (D-76).
 class ChangePasswordCard extends ConsumerStatefulWidget {
   const ChangePasswordCard({super.key});
 
@@ -65,6 +67,8 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
     final user = ref.watch(currentUserProvider);
     if (user == null) return const SizedBox.shrink();
     final changed = user.passwordChangedAt;
+    final admin = user.role == UserRole.superAdmin;
+    final shortest = admin ? 12 : 8;
 
     return Panel(
       child: Form(
@@ -80,8 +84,8 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
           ]),
           const SizedBox(height: 8),
           LabeledField(
-            'Clinic email (login)',
-            help: 'Changed only by Asani. Everyone at this clinic uses this one login.',
+            admin ? 'Admin email (login)' : 'Clinic email (login)',
+            help: admin ? 'The /admin page uses this account.' : 'Changed only by Asani. Everyone at this clinic uses this one login.',
             child: TextFormField(
               initialValue: user.email,
               enabled: false,
@@ -93,8 +97,8 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _password('Current password', _current, validator: (v) => (v ?? '').isEmpty ? 'Enter your current password' : null),
             const SizedBox(width: 14),
-            _password('New password', _next, help: 'At least 8 characters', validator: (v) {
-              if ((v ?? '').length < 8) return 'At least 8 characters';
+            _password('New password', _next, help: 'At least $shortest characters', validator: (v) {
+              if ((v ?? '').length < shortest) return 'At least $shortest characters';
               if (v == _current.text) return 'Use a different password';
               return null;
             }),
@@ -102,7 +106,9 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
             _password('Confirm new password', _confirm, validator: (v) => v != _next.text ? "Passwords don't match" : null, onSubmitted: (_) => _save()),
           ]),
           const SizedBox(height: 14),
-          const NoteBox('Changing the password signs the clinic out on all other computers. When a receptionist leaves, change it.'),
+          NoteBox(admin
+              ? 'Changing the password signs you out on all other computers. Never reuse it anywhere else.'
+              : 'Changing the password signs the clinic out on all other computers. When a receptionist leaves, change it.'),
           const SizedBox(height: 14),
           Row(children: [
             Expanded(child: changed == null ? const SizedBox.shrink() : Text('Last changed ${WebFmt.ago(changed)}', style: ClinicText.small)),

@@ -31,7 +31,7 @@ const NO_LOGIN_ID = 'sm_no_login';
 async function cleanup(pg) {
   await pg.query(`delete from public.clinics where name = $1`, [CLINIC_NAME]);
   await pg.query(`delete from public.admin_users where id = $1`, [ADMIN.id]);
-  await pg.query(`delete from auth.users where id in ($1, $2) or email = 'rollback-smoke@asani.test'`, [ADMIN.id, PATIENT.id]);
+  await pg.query(`delete from auth.users where id in ($1, $2) or email in ('rollback-smoke@asani.test', 'rollback-smoke-2@asani.test')`, [ADMIN.id, PATIENT.id]);
 }
 
 async function createLogin(pg, u) {
@@ -79,6 +79,12 @@ async function call(u, body) {
     r = await call(ADMIN, { action: 'create', clinic: { email: 'x@asani.test', name: 'No Location' } });
     check(r.status === 400 && r.body.error === 'invalid-argument', 'missing fields are refused before anything is made', `${r.status} ${r.body.message}`);
 
+    // D-76: the deployed function knows change-email (both are refused before any email is sent).
+    r = await call(ADMIN, { action: 'change-email', clinicId: 'x', email: 'not-an-email' });
+    check(r.status === 400 && /valid clinic email/i.test(r.body.message ?? ''), 'change-email checks the address', `${r.status} ${r.body.message}`);
+    r = await call(PATIENT, { action: 'change-email', clinicId: 'x', email: 'x@asani.test' });
+    check(r.status === 403 && r.body.error === 'permission-denied', 'a patient cannot change a clinic login', `${r.status} ${r.body.error}`);
+
     const clinic = {
       email: 'rollback-smoke@asani.test', name: CLINIC_NAME, area: 'Test', city: 'Lahore', address: 'Test road', phone: '042-0',
       lat: 31.5, lng: 74.3, printFormat: 'thermal80', planAfterPilot: 'basic', pilotDays: 30, monthlyFee: 3000, billingDay: 1,
@@ -88,6 +94,21 @@ async function call(u, body) {
     const left = (await pg.query(`select count(*)::int n from public.clinics where name = $1`, [CLINIC_NAME])).rows[0].n;
     if (r.status === 200) {
       check(true, 'create worked (the invite email was accepted)', JSON.stringify(r.body));
+      // D-76: it waits as 'pending'; then the login moves to another address and the old one is gone.
+      const id = r.body.clinicId;
+      const one = async (sql, args) => (await pg.query(sql, args)).rows[0];
+      const made = await one('select status from public.clinics where id = $1', [id]);
+      check(made?.status === 'pending', 'a new clinic is pending until Create clinic', made?.status);
+      r = await call(ADMIN, { action: 'change-email', clinicId: id, email: 'rollback-smoke-2@asani.test' });
+      check(r.status === 200, 'change-email worked', `${r.status} ${JSON.stringify(r.body)}`);
+      const now = await one(
+        `select (select string_agg(x.email, ',') from public.clinic_accounts x where x.clinic_id = $1) logins,
+                (select count(*)::int from auth.users where email = 'rollback-smoke@asani.test') old_users,
+                (select u.raw_app_meta_data->>'clinic_id' from auth.users u where u.email = 'rollback-smoke-2@asani.test') new_claim`,
+        [id],
+      );
+      check(now.logins === 'rollback-smoke-2@asani.test' && now.old_users === 0 && now.new_claim === id,
+        'one login, on the new address; the old one is deleted', JSON.stringify({ logins: now.logins, oldUsers: now.old_users }));
     } else {
       check(left === 0, 'invite refused → the half-made clinic was removed (no clinic without a login)', `${r.status} ${r.body.message}`);
     }

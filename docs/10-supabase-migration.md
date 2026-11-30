@@ -16,7 +16,7 @@ Spark plan.
 
 | | Before (Firebase) | After (Supabase) |
 |---|---|---|
-| Patient login | Phone number + SMS OTP | **"Continue with email"** + 6-digit **email** code (no password, no magic link), valid **10 minutes** |
+| Patient login | Phone number + SMS OTP | **"Continue with email"** + 6-digit **email** code (no password, no magic link), valid **1 hour** (D-76; was 10 minutes) |
 | Patient phone | Verified by the SMS login | **Required** in profile setup (`+92 3XX XXXXXXX`), **not verified** (`phoneVerified = false`). **One phone = one app account** (`phone-taken`) |
 | Walk-in profiles with the same phone | Attached automatically on login (`linkPatientProfiles`) | **Never automatic.** Reception links them in person: search by phone → walk-in profiles + the app account → patient confirms → **Link to app account** (activity log) |
 | Clinic web login | Email + password (Firebase) | Email + password (Supabase). Super Admin creates the login → invite email → set password. **Forgot password** link on the login screen. Manager PIN unchanged |
@@ -137,7 +137,7 @@ Secret needed: the Firebase service account JSON of `asani-b2b17`, stored as a S
 
 **Patient app** — Supabase email OTP:
 - `signInWithOtp(email: …, shouldCreateUser: true)` then `verifyOTP(email: …, token: code, type: OtpType.email)`.
-- Email template "Magic Link" / "Confirm signup" changed to show `{{ .Token }}` only (no link). OTP expiry **600 s**.
+- Email template "Magic Link" / "Confirm signup" changed to show `{{ .Token }}` only (no link). OTP expiry **3600 s** (D-76).
 - Custom SMTP (Brevo or Resend free plan) in Supabase → Auth → SMTP; steps go in `docs/02-setup.md`.
 - `AuthRepository` contract for the UI:
 
@@ -268,7 +268,7 @@ Not yet: D-24 Next order, D-35 skip repeat, D-38 undo and `priority_at` live in 
 - `--dart-define=BACKEND=supabase` (URL and publishable key default to asani-dev in `Env`). In phase 4 only login is on
   Supabase; clinics, tokens and family still run on demo data. Pushes are off in this mode until phase 5 saves the
   device to Supabase. `BACKEND=firebase` can no longer log in (email needs Supabase).
-- Dashboard settings (OTP 600 s / 6 digits, code-only templates, Brevo SMTP): docs/02 §2b.
+- Dashboard settings (OTP 3600 s / 6 digits, code-only templates, Brevo SMTP): docs/02 §2b.
 
 **Phase 5 (2026-11-25): patient app data on Supabase.**
 - `lib/data/supabase/supabase_repositories.dart`: clinics, doctors, queue day, tokens (`book_token` / `cancel_token`),

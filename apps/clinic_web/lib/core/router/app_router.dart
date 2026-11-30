@@ -13,6 +13,7 @@ import '../../features/admin/defaulters_screen.dart';
 import '../../features/admin/new_clinic_screen.dart';
 import '../../features/admin/payments_screen.dart';
 import '../../features/admin/same_doctor_screen.dart';
+import '../../features/auth/clinic_waiting_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/set_password_screen.dart';
 import '../../features/billing/billing_screen.dart';
@@ -40,6 +41,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (prev?.uid != next?.uid || prev?.role != next?.role) refresh.value++;
   });
   ref.listen(needsNewPasswordProvider, (prev, next) => refresh.value++);
+  // D-76: leave (or enter) the waiting screen when the clinic's status changes.
+  ref.listen(ownClinicPendingProvider, (prev, next) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   NoTransitionPage<void> page(Widget child) => NoTransitionPage(child: child);
@@ -50,10 +53,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final user = ref.read(currentUserProvider);
       final path = state.uri.path;
-      if (user == null) return path == '/login' ? null : '/login';
+      if (user == null) {
+        // D-77: no button leads here; the Super Admin opens /admin (and returns to it after logging out).
+        if (path == '/admin' || path.startsWith('/admin/')) return path == '/admin/login' ? null : '/admin/login';
+        return path == '/login' ? null : '/login';
+      }
+      if (path == '/admin/login') return homeFor(user);
       // D-52: an invite / reset link signed this browser in; the password comes first.
       if (ref.read(needsNewPasswordProvider)) return path == '/set-password' ? null : '/set-password';
       if (path == '/set-password') return homeFor(user);
+      if (ref.read(ownClinicPendingProvider)) return path == '/waiting' ? null : '/waiting';
+      if (path == '/waiting') return homeFor(user);
       if (path == '/login' || path == '/') return homeFor(user);
       final isAdminArea = path.startsWith('/admin');
       if (user.role == UserRole.superAdmin) return isAdminArea ? null : '/admin';
@@ -64,7 +74,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', redirect: (c, s) => '/login'),
       GoRoute(path: '/login', pageBuilder: (c, s) => page(const LoginScreen())),
+      GoRoute(path: '/admin/login', pageBuilder: (c, s) => page(const LoginScreen(admin: true))),
       GoRoute(path: '/set-password', pageBuilder: (c, s) => page(const SetPasswordScreen())),
+      GoRoute(path: '/waiting', pageBuilder: (c, s) => page(const ClinicWaitingScreen())),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [
@@ -99,7 +111,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
     ],
-    errorPageBuilder: (c, s) => page(const Scaffold(body: Center(child: Text('Page not found')))),
+    // An email link's "#access_token=…" or "#error=…" is not a page: signed-out people get the login.
+    errorPageBuilder: (c, s) => page(ref.read(currentUserProvider) == null
+        ? const LoginScreen()
+        : const Scaffold(body: Center(child: Text('Page not found')))),
   );
 });
 

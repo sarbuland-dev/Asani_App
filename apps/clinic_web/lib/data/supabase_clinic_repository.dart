@@ -596,7 +596,7 @@ class SupabaseClinicRepository implements ClinicRepository {
     } catch (e) {
       throw _authError(e);
     }
-    await _call('clinic_password_changed');
+    if (_user?.isClinic ?? false) await _call('clinic_password_changed');
   }
 
   // ===================================================================
@@ -1094,13 +1094,49 @@ class SupabaseClinicRepository implements ClinicRepository {
     }
     return _account(id) ??
         ClinicAccount(
-          clinic: Clinic(id: id, name: draft.name, area: draft.area, city: draft.city, address: draft.address, phone: draft.phone, status: ClinicStatus.pilot),
+          clinic: Clinic(id: id, name: draft.name, area: draft.area, city: draft.city, address: draft.address, phone: draft.phone, status: ClinicStatus.pending),
           email: draft.email,
           ownerName: draft.ownerName,
           ownerPhone: draft.ownerPhone,
           createdAt: DateTime.now(),
         );
   }
+
+  @override
+  Future<ClinicSetup> clinicSetup(String clinicId) async {
+    final r = await _call('admin_clinic_setup', {'p_clinic_id': clinicId});
+    return ClinicSetup(
+      email: '${r['email'] ?? ''}',
+      linkOpened: r['linkOpened'] == true,
+      passwordSet: r['passwordSet'] == true,
+      disabled: r['disabled'] == true,
+    );
+  }
+
+  @override
+  Future<void> activateClinic(String clinicId) => _call('admin_activate_clinic', {'p_clinic_id': clinicId});
+
+  @override
+  Future<void> updateClinicDetails(String clinicId, NewClinicDraft details) => _call('admin_update_clinic', {
+        'p_clinic_id': clinicId,
+        'p': {
+          'name': details.name.trim(),
+          'area': details.area.trim(),
+          'city': details.city.trim(),
+          'address': details.address.trim(),
+          'phone': details.phone.trim(),
+          'lat': details.location?.lat,
+          'lng': details.location?.lng,
+          'printFormat': details.printFormat.name,
+          'ownerName': details.ownerName.trim(),
+          'ownerPhone': details.ownerPhone.trim(),
+          'billingDay': details.billingDay,
+        },
+      });
+
+  @override
+  Future<void> changeClinicEmail(String clinicId, String email) =>
+      _loginFn({'action': 'change-email', 'clinicId': clinicId, 'email': email.trim().toLowerCase()});
 
   @override
   Future<void> resendClinicInvite(String clinicId) => _loginFn({'action': 'resend', 'clinicId': clinicId});

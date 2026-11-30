@@ -28,7 +28,7 @@ abstract interface class AuthRepository {
   Stream<AuthState> watchAuth();
   AuthState get current;
 
-  /// Sends a 6-digit code to [email] (valid 10 minutes). Also used to resend.
+  /// Sends a 6-digit code to [email] (the app accepts it for 1 minute). Also used to resend.
   Future<void> sendEmailOtp(String email);
 
   /// Signs in with the code; the router then shows profile setup or Home.

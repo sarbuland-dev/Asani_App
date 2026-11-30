@@ -209,6 +209,7 @@ class ClinicStatusPill extends StatelessWidget {
   final ClinicStatus status;
 
   static (String, Color, Color) style(ClinicStatus s) => switch (s) {
+        ClinicStatus.pending => ('Setup', AppColors.warning, AppColors.warningContainer),
         ClinicStatus.pilot => ('Pilot', AppColors.info, AppColors.infoContainer),
         ClinicStatus.active => ('Active', AppColors.success, AppColors.successContainer),
         ClinicStatus.grace => ('Grace', AppColors.warning, AppColors.warningContainer),

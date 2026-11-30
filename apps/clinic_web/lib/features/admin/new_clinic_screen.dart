@@ -10,9 +10,11 @@ import '../../data/clinic_repository.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'admin_kit.dart';
+import 'clinic_setup.dart';
 
-/// A-13 / A-04: New clinic wizard (clinic → clinic login → plan → review),
-/// with a live preview beside the form.
+/// A-13 / A-04: New clinic wizard (clinic → clinic login → plan → send invite),
+/// with a live preview beside the form. The clinic is created afterwards, on its
+/// page, once it has set its password (D-76).
 class NewClinicScreen extends ConsumerStatefulWidget {
   const NewClinicScreen({super.key});
 
@@ -36,7 +38,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
   }
 
   /// A-04 (v0.4): doctors are not added here; the clinic adds them after its first login (D-19).
-  static const _titles = ['Clinic', 'Clinic login', 'Plan', 'Review'];
+  static const _titles = ['Clinic', 'Clinic login', 'Plan', 'Send invite'];
 
   bool _validate() {
     switch (_step) {
@@ -60,7 +62,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok && created != null) {
-      showSnack(context, '${created!.clinic.name} created. Invite sent to ${created!.email}.');
+      showSnack(context, 'Invite sent to ${created!.email}. Press Create clinic after they set their password.');
       context.go('/admin/clinics/${created!.id}');
     }
   }
@@ -89,7 +91,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
       "Details patients see in the app. The name can only be changed by the Super admin later.",
       "The clinic's email becomes the clinic's only login; the receptionist uses it too. The manager or senior doctor gets an email to set the password.",
       'The clinic starts free in the pilot, then moves to the plan below.',
-      'Check everything before the clinic is created.',
+      'Check everything, then send the invite link. You create the clinic after it has set its password.',
     ];
     final last = _step == _titles.length - 1;
 
@@ -128,7 +130,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
                             if (_validate()) setState(() => _step++);
                           },
                     child: last
-                        ? BusyLabel(busy: _busy, busyText: 'Creating…', color: AppColors.textSecondary, child: const Text('Create clinic'))
+                        ? BusyLabel(busy: _busy, busyText: 'Sending…', color: AppColors.textSecondary, child: const Text('Send invite link'))
                         : Text('Next: ${_titles[_step + 1]} ›'),
                   ),
                 ]),
@@ -225,12 +227,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
             hint: '31.4697, 74.2728',
             help: 'Paste a Google Maps link or type "lat, lng". Used for Directions and "nearest first".',
             set: (v) => _d.location = parseLatLng(v),
-            validator: (v) {
-              final p = parseLatLng(v ?? '');
-              if (p == null) return 'Paste a Google Maps link or type "lat, lng"';
-              if (!inPakistan(p)) return 'This location is not in Pakistan. Check the numbers.';
-              return null;
-            },
+            validator: clinicLocationError,
           ),
           const SizedBox(height: 14),
           LabeledField(
@@ -335,7 +332,8 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
         InfoLine('Manager mobile', Fmt.phone(_d.ownerPhone)),
         InfoLine('Plan', 'Pilot ${_d.pilotDays} days, then ${_d.planAfterPilot.label} at ${WebFmt.money(_d.monthlyFee)}/month (billing day ${_d.billingDay})'),
         const SizedBox(height: 14),
-        const NoteBox.tint('On Create, the clinic starts in Pilot and the invite goes to the clinic email. After the first login, the clinic adds its own doctors.',
+        const NoteBox.tint(
+            'The invite goes to the clinic email. When the clinic has set its password, press Create clinic: it then starts in Pilot and adds its own doctors.',
             icon: Icons.mail_outline_rounded),
       ]);
 }

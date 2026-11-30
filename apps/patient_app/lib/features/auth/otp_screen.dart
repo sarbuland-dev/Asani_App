@@ -13,7 +13,7 @@ import '../../data/providers.dart';
 import '../../data/repositories/repositories.dart';
 import 'email_screen.dart';
 
-/// S-03: 6-digit email code (D-52), valid 10 minutes, resend after 60 s (PRD F-01).
+/// S-03: 6-digit email code (D-52), accepted for 1 minute (D-78), resend after 60 s (PRD F-01).
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key});
 

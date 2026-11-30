@@ -197,6 +197,7 @@ class FilterDrop<T> extends StatelessWidget {
 }
 
 String clinicStatusLabel(ClinicStatus s) => switch (s) {
+      ClinicStatus.pending => 'Setup',
       ClinicStatus.pilot => 'Pilot',
       ClinicStatus.active => 'Active',
       ClinicStatus.grace => 'Grace',
@@ -211,6 +212,7 @@ Color clinicStatusBar(ClinicStatus s) => switch (s) {
       ClinicStatus.grace => ClinicColors.chartAmber,
       ClinicStatus.suspended => ClinicColors.chartRed,
       ClinicStatus.cancelled => ClinicColors.sideSection,
+      ClinicStatus.pending => ClinicColors.sideSection,
     };
 
 const _blueFg = AppColors.infoDark;
@@ -229,6 +231,7 @@ class ClinicStatusChip extends StatelessWidget {
       ClinicStatus.grace => CChip.amber(label),
       ClinicStatus.suspended => CChip.red(label),
       ClinicStatus.cancelled => CChip(label, dot: true),
+      ClinicStatus.pending => CChip.amber(label),
     };
   }
 }

@@ -9,6 +9,14 @@ abstract final class Env {
   static const String env = String.fromEnvironment('ENV', defaultValue: 'dev');
 
   static bool get useSupabase => backend == 'supabase';
+
+  /// The Super Admin login of the /admin page, which asks only for the password (D-75, D-77).
+  /// An address, not a secret: the password is checked by the server and is never in the code.
+  static String get adminEmail {
+    const set = String.fromEnvironment('ADMIN_EMAIL');
+    if (set.isNotEmpty) return set;
+    return useSupabase ? 'asanisupport@gmail.com' : 'admin@asani.app';
+  }
   static bool get isProd => env == 'prod';
 
   /// Supabase project (D-52). Public values (RLS protects the data). Defaults = asani-dev.

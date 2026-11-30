@@ -188,6 +188,7 @@ class ClinicAccount {
 
   ClinicAccount copyWith({
     Clinic? clinic,
+    String? email,
     String? ownerName,
     String? ownerPhone,
     Plan? plan,
@@ -201,7 +202,7 @@ class ClinicAccount {
   }) =>
       ClinicAccount(
         clinic: clinic ?? this.clinic,
-        email: email,
+        email: email ?? this.email,
         ownerName: ownerName ?? this.ownerName,
         ownerPhone: ownerPhone ?? this.ownerPhone,
         plan: plan ?? this.plan,

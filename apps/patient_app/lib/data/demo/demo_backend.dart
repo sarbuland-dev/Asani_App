@@ -222,7 +222,7 @@ class DemoBackend
   @override
   Stream<AuthState> watchAuth() => _watch(() => current);
 
-  /// Demo: no email is sent; the code is always [demoOtp] (valid 10 minutes, like Supabase).
+  /// Demo: no email is sent; the code is always [demoOtp] (valid 1 minute, like the real app, D-78).
   @override
   Future<void> sendEmailOtp(String email) async {
     if (!EmailUtils.isValid(email)) throw AppException.invalidEmail;
@@ -239,7 +239,7 @@ class DemoBackend
     final pending = _pendingEmail;
     if (pending == null || pending != EmailUtils.normalize(email)) throw AppException.codeExpired;
     if (_failedAttempts >= 5) throw AppException.tooManyAttempts;
-    if (DateTime.now().difference(_codeSentAt ?? DateTime.now()) > const Duration(minutes: 10)) throw AppException.codeExpired;
+    if (DateTime.now().difference(_codeSentAt ?? DateTime.now()) > const Duration(minutes: 1)) throw AppException.codeExpired;
     if (code != demoOtp) {
       _failedAttempts++;
       throw AppException.wrongCode;
