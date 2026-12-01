@@ -101,12 +101,35 @@ class PhoneNote extends StatelessWidget {
 }
 
 /// Formats as "3XX XXXXXXX" while typing. Typed or pasted "0300…", "92300…" and "+92 300…" are
-/// cleaned to the 10 local digits.
+/// cleaned to the 10 local digits. The cursor stays where the user is editing.
 class PkPhoneFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    // One key typed into a full number: refuse it, or the last digit would fall off the end.
+    if (PhoneUtils.digits(oldValue.text).length == 10 &&
+        oldValue.selection.isCollapsed &&
+        newValue.text.length == oldValue.text.length + 1) {
+      return oldValue;
+    }
+    final typed = PhoneUtils.digits(newValue.text);
     final digits = PhoneUtils.normalizeLocal(newValue.text);
     final text = PhoneUtils.formatLocal(digits);
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    // How many digits were cleaned off the front (0 or 92).
+    final dropped = typed.indexOf(digits);
+
+    // A cursor stays after the same digit it followed before formatting.
+    int place(int offset) {
+      if (offset < 0 || offset > newValue.text.length) return text.length;
+      final before = (PhoneUtils.digits(newValue.text.substring(0, offset)).length - dropped).clamp(0, digits.length);
+      return before <= 3 ? before : before + 1; // the space after the third digit
+    }
+
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection(
+        baseOffset: place(newValue.selection.baseOffset),
+        extentOffset: place(newValue.selection.extentOffset),
+      ),
+    );
   }
 }
