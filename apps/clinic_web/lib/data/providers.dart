@@ -1,3 +1,4 @@
+import '../core/utils/email_link.dart';
 import 'dart:async';
 
 import 'package:asani_core/asani_core.dart';
@@ -49,8 +50,30 @@ final ownClinicPendingProvider = Provider<bool>((ref) {
   return id != null && ref.watch(clinicProvider(id))?.status == ClinicStatus.pending;
 });
 
-/// Set when this page was opened from an email link that no longer works.
-final emailLinkExpiredProvider = Provider<bool>((ref) => false);
+/// Set in main() when this page was opened from an email link that did not work (D-79).
+final initialLinkProblemProvider = Provider<bool>((ref) => false);
+
+/// Whether that is still to be told to the person.
+class EmailLinkProblem extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(initialLinkProblemProvider);
+
+  void dismiss() => state = false;
+}
+
+final emailLinkProblemProvider = NotifierProvider<EmailLinkProblem, bool>(EmailLinkProblem.new);
+
+/// Set in main() for a link that still waits for "Continue" (D-81).
+final initialEmailLinkProvider = Provider<EmailLink?>((ref) => null);
+
+class PendingEmailLink extends Notifier<EmailLink?> {
+  @override
+  EmailLink? build() => ref.watch(initialEmailLinkProvider);
+
+  void done() => state = null;
+}
+
+final pendingEmailLinkProvider = NotifierProvider<PendingEmailLink, EmailLink?>(PendingEmailLink.new);
 final clinicsProvider = Provider<List<ClinicAccount>>((ref) => _live(ref, (r) => r.clinics()));
 final adminDataLoadingProvider = Provider<bool>((ref) => _live(ref, (r) => r.adminDataLoading));
 
@@ -75,6 +98,15 @@ final clinicPatientProvider =
 final followUpsProvider = Provider.family<List<FollowUp>, String>((ref, clinicId) => _live(ref, (r) => r.followUps(clinicId)));
 
 final clinicLoginProvider = Provider.family<UserAccount?, String>((ref, clinicId) => _live(ref, (r) => r.clinicLogin(clinicId)));
+
+/// D-82: clinics that asked for a password reset in the last 7 days and have not finished, newest first.
+final resetRequestsProvider = Provider<List<(ClinicAccount, DateTime)>>((ref) {
+  final since = DateTime.now().subtract(const Duration(days: 7));
+  return [
+    for (final c in ref.watch(clinicsProvider))
+      if (ref.watch(clinicLoginProvider(c.id))?.resetRequestedAt case final asked? when asked.isAfter(since)) (c, asked),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+});
 
 final invoicesProvider = Provider.family<List<Invoice>, String?>((ref, clinicId) => _live(ref, (r) => r.invoices(clinicId: clinicId)));
 

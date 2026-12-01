@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors/app_exception.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/launch.dart';
+import '../../core/widgets/age_picker.dart';
 import '../../data/providers.dart';
 import 'phone_field.dart';
 
@@ -50,10 +51,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   String get _cleanName => _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-  int? get _ageValue {
-    final a = int.tryParse(_age.text.trim());
-    return (a == null || a < 0 || a > 120) ? null : a;
-  }
+  int? get _ageValue => parseAge(_age.text);
 
   bool get _valid =>
       _cleanName.length >= 2 &&
@@ -93,18 +91,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   Future<void> _useAnotherEmail() => ref.read(authRepositoryProvider).signOut();
 
-  /// − / + next to the age field. Empty counts as 0, so + gives 1.
-  void _stepAge(int by) {
-    if (_age.text.isEmpty && by < 0) return;
-    final now = int.tryParse(_age.text.trim()) ?? 0;
-    setState(() => _age.text = '${(now + by).clamp(0, 120)}');
-  }
-
   @override
   Widget build(BuildContext context) {
     final link = AppText.bodyLarge.copyWith(
         color: AppColors.primary, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: AppColors.primary);
-    final ageInvalid = _age.text.isNotEmpty && _ageValue == null;
 
     return StatusBarScrim(
       child: Scaffold(
@@ -146,46 +136,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           ),
                           const SizedBox(height: Gap.lg),
                           _label('Age'),
-                          // Board: one box, minus on cream, the age, plus on green.
-                          Container(
-                            height: 56,
-                            padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(Radii.card),
-                              border: Border.all(color: ageInvalid ? AppColors.danger : AppColors.border),
-                            ),
-                            child: Row(children: [
-                              _RoundStep(icon: Icons.remove_rounded, label: 'One year less', onTap: _saving ? null : () => _stepAge(-1)),
-                              Expanded(
-                                child: TextField(
-                                  controller: _age,
-                                  enabled: !_saving,
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                                  style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w700),
-                                  decoration: const InputDecoration(
-                                    hintText: '28',
-                                    suffixText: 'years',
-                                    filled: false,
-                                    isDense: true,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    disabledBorder: InputBorder.none,
-                                  ),
-                                  onChanged: (_) => setState(() {}),
-                                ),
-                              ),
-                              _RoundStep(icon: Icons.add_rounded, label: 'One year more', dark: true, onTap: _saving ? null : () => _stepAge(1)),
-                            ]),
-                          ),
-                          if (ageInvalid)
-                            Padding(
-                              padding: const EdgeInsets.only(top: Gap.xs, left: Gap.xs),
-                              child: Text('Enter an age from 0 to 120', style: AppText.labelSmall.copyWith(color: AppColors.danger)),
-                            ),
+                          AgePicker(controller: _age, enabled: !_saving, onChanged: () => setState(() {})),
                           const SizedBox(height: Gap.lg),
                           _label('Gender'),
                           Row(children: [
@@ -385,42 +336,6 @@ class _SlipPreview extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Minus / plus inside the age box (board: 40 dp squares; the whole box is 56 high).
-class _RoundStep extends StatelessWidget {
-  const _RoundStep({required this.icon, required this.label, required this.onTap, this.dark = false});
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        // 40 dp square to look at, 48 dp to tap.
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: SizedBox.square(
-              dimension: 48,
-              child: Center(
-                child: Ink(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: dark ? AppColors.primary : AppColors.cream, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: dark ? AppColors.onPrimary : AppColors.primary),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
 }
 
 /// Big tappable gender tile: icon + label; selected = green outline and fill.

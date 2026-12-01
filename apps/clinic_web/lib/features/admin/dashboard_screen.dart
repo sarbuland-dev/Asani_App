@@ -75,6 +75,7 @@ class AdminDashboardScreen extends ConsumerWidget {
       children: [
         _hero(context, clinics, expected, collected),
         const SizedBox(height: 14),
+        const _ResetRequests(),
         CardRow(gap: 14, children: [
           _tile(
             icon: Icons.warning_amber_rounded,
@@ -295,6 +296,45 @@ class NewDoctorsCard extends ConsumerWidget {
               ),
             ),
       ]),
+    );
+  }
+}
+
+/// D-82: shown only while a clinic's password reset is unfinished.
+class _ResetRequests extends ConsumerWidget {
+  const _ResetRequests();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final requests = ref.watch(resetRequestsProvider);
+    if (requests.isEmpty) return const SizedBox.shrink();
+    final now = pktNow();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Panel(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.lock_reset_rounded, size: 20, color: AppColors.warningText),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Password reset requests', style: ClinicText.cardTitle.copyWith(fontSize: 16))),
+            CChip.amber('${requests.length}', dot: false),
+          ]),
+          const SizedBox(height: 4),
+          Text('These clinics asked for a reset link and have not set a new password yet. The link goes to them directly.',
+              style: ClinicText.small),
+          for (final (c, asked) in requests)
+            InkWell(
+              onTap: () => context.go('/admin/clinics/${c.id}'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(children: [
+                  Expanded(child: TwoLine(c.clinic.name, 'Asked ${WebFmt.ago(asked, now: now)}')),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                ]),
+              ),
+            ),
+        ]),
+      ),
     );
   }
 }

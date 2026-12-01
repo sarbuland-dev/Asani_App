@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors/app_exception.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../data/providers.dart';
+import '../../core/widgets/age_picker.dart';
 import '../../core/widgets/bottom_clearance.dart';
 
 /// S-14 profile form (PRD F-07). Used as a full screen and in a bottom sheet.
@@ -81,10 +82,10 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     return prev[b.length];
   }
 
-  int? get _ageValue => int.tryParse(_age.text.trim());
+  int? get _ageValue => parseAge(_age.text);
   bool get _phoneOk => _phone.text.trim().isEmpty || PhoneUtils.isValidLocal(_phone.text);
   bool get _valid =>
-      _name.text.trim().length >= 2 && _ageValue != null && _ageValue! <= 120 && _gender != null && _phoneOk;
+      _name.text.trim().length >= 2 && _ageValue != null && _gender != null && _phoneOk;
 
   Future<void> _save() async {
     if (!_valid || _saving) return;
@@ -110,12 +111,6 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  void _stepAge(int by) {
-    final now = _ageValue ?? 0;
-    if (_age.text.isEmpty && by < 0) return;
-    setState(() => _age.text = '${(now + by).clamp(0, 120)}');
   }
 
   @override
@@ -259,85 +254,48 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           ),
         ],
         const SizedBox(height: Gap.lg),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          SizedBox(
-            width: 148,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _label('Age (years)'),
-              Container(
-                height: 48,
-                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
-                child: Row(children: [
-                  _stepButton(Icons.remove_rounded, 'One year less', false, () => _stepAge(-1)),
-                  Expanded(
-                    child: TextField(
-                      controller: _age,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                      style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w700),
-                      decoration: const InputDecoration(
-                        hintText: '–',
-                        filled: false,
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 13),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
+        _label('Age'),
+        AgePicker(controller: _age, onChanged: () => setState(() {})),
+        const SizedBox(height: Gap.lg),
+        _label('Gender'),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            for (final g in Gender.values)
+              Expanded(
+                child: Semantics(
+                  selected: _gender == g,
+                  button: true,
+                  label: g.label,
+                  excludeSemantics: true,
+                  onTap: () => setState(() => _gender = g),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _gender = g),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _gender == g ? AppColors.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      onChanged: (_) => setState(() {}),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(g.label,
+                            style: AppText.labelMedium.copyWith(
+                                fontSize: 13,
+                                color: _gender == g ? AppColors.onPrimary : AppColors.textSecondary,
+                                fontWeight: _gender == g ? FontWeight.w700 : FontWeight.w600)),
+                      ),
                     ),
                   ),
-                  _stepButton(Icons.add_rounded, 'One year more', true, () => _stepAge(1)),
-                ]),
+                ),
               ),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _label('Gender'),
-              Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
-                child: Row(children: [
-                  for (final g in Gender.values)
-                    Expanded(
-                      child: Semantics(
-                        selected: _gender == g,
-                        button: true,
-                        label: g.label,
-                        excludeSemantics: true,
-                        onTap: () => setState(() => _gender = g),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _gender = g),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _gender == g ? AppColors.primary : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(g.label,
-                                  style: AppText.labelMedium.copyWith(
-                                      fontSize: 13,
-                                      color: _gender == g ? AppColors.onPrimary : AppColors.textSecondary,
-                                      fontWeight: _gender == g ? FontWeight.w700 : FontWeight.w600)),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
-            ]),
-          ),
-        ]),
+          ]),
+        ),
         if (!_isSelf) ...[
           const SizedBox(height: Gap.lg),
           _label('Phone (optional, if they have their own number)'),
@@ -426,32 +384,6 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       ),
     ]);
   }
-
-  Widget _stepButton(IconData icon, String label, bool dark, VoidCallback onTap) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        // 36 dp square to look at, 48 dp to tap.
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: SizedBox.square(
-              dimension: 48,
-              child: Center(
-                child: Ink(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(color: dark ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(icon, size: 20, color: dark ? AppColors.onPrimary : AppColors.primary),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(bottom: Gap.sm),

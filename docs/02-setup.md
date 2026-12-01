@@ -120,7 +120,10 @@ cd tools/db-test; npm install; node run.js
 **Clinic web on Supabase (D-52, phase 7): dashboard settings** (owner, once):
 1. **Authentication → URL Configuration**: Site URL `http://localhost:8092`; Redirect URLs add `http://localhost:8092/**`
    (later the real web address too).
-2. **Authentication → Emails → Templates → Invite user**: subject `Set your Asani password`; keep the
+2. Bodies: `branding/email/clinic-invite.html` and `branding/email/reset-password.html` (paste each whole file).
+   Their button opens `{{ .SiteURL }}/confirm#token_hash={{ .TokenHash }}&type=invite|recovery` (not
+   `{{ .ConfirmationURL }}`), so only **Continue** uses the one-time link (D-81). Update the website first.
+   **Authentication → Emails → Templates → Invite user**: subject `Set your Asani password`; keep the
    `{{ .ConfirmationURL }}` link (clinics click a link; patients get a code). **Reset password**: subject
    `Reset your Asani password`, same link.
 3. Dev logins without email: `node tools/db-test/create-login.js --role superAdmin --email … --name …` and

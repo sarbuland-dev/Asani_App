@@ -99,6 +99,23 @@ async function call(u, body) {
       const one = async (sql, args) => (await pg.query(sql, args)).rows[0];
       const made = await one('select status from public.clinics where id = $1', [id]);
       check(made?.status === 'pending', 'a new clinic is pending until Create clinic', made?.status);
+      // D-80 (P1): the address of an invite nobody opened must never be reused, and nothing may be lost.
+      const loginOf = async () => (await one('select string_agg(id::text, \',\') ids from public.clinic_accounts where clinic_id = $1', [id])).ids;
+      const before = await loginOf();
+      r = await call(ADMIN, { action: 'create', clinic: { ...clinic, name: CLINIC_NAME } });
+      const copies = (await one('select count(*)::int n from public.clinics where name = $1', [CLINIC_NAME])).n;
+      check(r.status === 409 && r.body.error === 'email-taken' && copies === 1 && (await loginOf()) === before,
+        'a second clinic with an unopened invite\'s email is refused; the first keeps its login', `${r.status} ${r.body.error} clinics=${copies}`);
+      await pg.query(`insert into public.clinics (id, name, city, status, lat, lng) values ('smoke_other', $1, 'Lahore', 'active', 31.5, 74.3)`, [CLINIC_NAME]);
+      await pg.query(
+        `insert into public.clinic_accounts (id, email, clinic_id, name, status) values ($1, 'smoke-admin@asani.test', 'smoke_other', 'X', 'invited')`,
+        [ADMIN.id],
+      );
+      r = await call(ADMIN, { action: 'change-email', clinicId: 'smoke_other', email: 'rollback-smoke@asani.test' });
+      const kept = (await one('select count(*)::int n from public.clinic_accounts where clinic_id in ($1, \'smoke_other\')', [id])).n;
+      check(r.status === 409 && r.body.error === 'email-taken' && kept === 2 && (await loginOf()) === before,
+        'changing another clinic to that email is refused; both keep their logins', `${r.status} ${r.body.error} logins=${kept}`);
+      await pg.query(`delete from public.clinics where id = 'smoke_other'`);
       r = await call(ADMIN, { action: 'change-email', clinicId: id, email: 'rollback-smoke-2@asani.test' });
       check(r.status === 200, 'change-email worked', `${r.status} ${JSON.stringify(r.body)}`);
       const now = await one(

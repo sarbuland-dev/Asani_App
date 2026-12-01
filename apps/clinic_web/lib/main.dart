@@ -4,6 +4,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
+import 'core/utils/email_link.dart';
 import 'data/clinic_repository.dart';
 import 'data/demo_clinic_repository.dart';
 import 'data/providers.dart';
@@ -19,14 +20,13 @@ Future<void> main() async {
   // D-77: plain addresses, so the Super Admin opens /admin. A hosted copy must serve index.html for every path.
   usePathUrlStrategy();
   ClinicRepository repo;
-  var linkExpired = false;
+  var linkProblem = false;
+  EmailLink? waitingLink;
   if (Env.useSupabase) {
-    // An invite / reset email link lands here with "#access_token=…&type=invite|recovery"; read the type before
-    // Supabase consumes the link, so the clinic is asked for a password first (D-52).
-    final link = Uri.splitQueryString(Uri.base.fragment.contains('=') ? Uri.base.fragment.replaceFirst(RegExp(r'^/?'), '') : '');
-    final linkType = link['type'];
-    // An old or used link arrives as "#error=…&error_code=otp_expired…".
-    linkExpired = link.containsKey('error_code') || link.containsKey('error');
+    // An invite / reset email link lands here with "#access_token=…&type=invite|recovery", or "#error=…" when it
+    // no longer works. Read it before Supabase consumes the link (D-52, D-79).
+    final link = EmailLink.parse(Uri.base.fragment);
+    if (link.tokenHash != null) waitingLink = link; // D-81: used only when the person presses Continue
     try {
       await Supabase.initialize(
         url: Env.supabaseUrl,
@@ -34,7 +34,8 @@ Future<void> main() async {
         // Server-sent links (invites, resets) carry the session in the URL fragment.
         authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
       );
-      repo = await SupabaseClinicRepository.create(linkType: linkType);
+      repo = await SupabaseClinicRepository.create(link: link);
+      linkProblem = link.problemFor(repo.currentUser?.uid);
     } catch (e) {
       runApp(MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -46,7 +47,9 @@ Future<void> main() async {
     repo = DemoClinicRepository();
   }
   runApp(ProviderScope(
-    overrides: [repositoryProvider.overrideWithValue(repo), emailLinkExpiredProvider.overrideWithValue(linkExpired)],
+    overrides: [repositoryProvider.overrideWithValue(repo), initialLinkProblemProvider.overrideWithValue(linkProblem),
+      initialEmailLinkProvider.overrideWithValue(waitingLink),
+    ],
     child: const ClinicWebApp(),
   ));
 }

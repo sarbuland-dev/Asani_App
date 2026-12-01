@@ -186,7 +186,7 @@ void main() {
     expect(find.text('Delete your account?'), findsNothing);
   });
 
-  testWidgets('P10 the mobile number panel counts the digits and saves only ten', (t) async {
+  testWidgets('P10 the mobile number panel saves only a full mobile number', (t) async {
     await start(t);
     await go(t, '/account');
     await t.tap(find.text('Edit'));
@@ -195,12 +195,11 @@ void main() {
     await t.enterText(find.byType(TextField), '30076543');
     await settle(t, 5);
     await shot(t, 'phone_8');
-    expect(find.text('8 of 10 · 2 more digits'), findsOneWidget);
     expect(t.widget<FilledButton>(save).onPressed, isNull);
     // A pasted "0300…" is cleaned to the ten local digits.
     await t.enterText(find.byType(TextField), '03007654321');
     await settle(t, 5);
-    expect(find.text('10 of 10'), findsOneWidget);
+    expect(t.widget<FilledButton>(save).onPressed, isNotNull);
     await t.ensureVisible(save);
     await t.tap(save);
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 800)));

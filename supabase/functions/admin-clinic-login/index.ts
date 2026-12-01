@@ -34,6 +34,36 @@ const fail = (status: number, error: string, message: string) => reply(status, {
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
+const TAKEN = 'An account with this email already exists. To email this clinic again, open it and use "Send link again".';
+
+/**
+ * D-80: invites [email] as a NEW login, or says why not. For an address that was invited but never opened,
+ * `inviteUserByEmail` does not fail: it hands back the EXISTING user. Using (and later deleting) that user destroyed
+ * another clinic's login, so any existing account is refused BEFORE inviting, and a user that already belongs
+ * somewhere is never touched.
+ */
+async function inviteNewLogin(email: string, name?: string): Promise<{ uid: string } | { refused: Response }> {
+  const known = await admin.rpc('svc_email_has_account', { p_email: email });
+  if (known.error) return { refused: fail(500, 'failed', `Could not check the email: ${known.error.message}`) };
+  if (known.data === true) return { refused: fail(409, 'email-taken', TAKEN) };
+
+  const invited = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: SET_PASSWORD,
+    ...(name === undefined ? {} : { data: { name } }),
+  });
+  if (invited.error || !invited.data.user) {
+    const taken = /already (been )?registered|already exists/i.test(invited.error?.message ?? '');
+    return {
+      refused: taken
+        ? fail(409, 'email-taken', TAKEN)
+        : fail(500, 'failed', `Could not send the invite: ${invited.error?.message ?? 'unknown error'}`),
+    };
+  }
+  // Someone else made it between the check and the invite: not ours, leave it alone.
+  if (invited.data.user.app_metadata?.role) return { refused: fail(409, 'email-taken', TAKEN) };
+  return { uid: invited.data.user.id };
+}
+
 /** Postgres raises the code as the message and the text as the hint (docs/10 §6b). */
 function dbError(e: { message?: string; hint?: string } | null) {
   return fail(400, e?.message ?? 'failed', e?.hint ?? e?.message ?? 'Something went wrong.');
@@ -68,22 +98,21 @@ Deno.serve(async (req) => {
     const email = String(c.email ?? '').trim().toLowerCase();
     if (!EMAIL.test(email) || email.length > 120) return fail(400, 'invalid-argument', 'Enter a valid clinic email.');
 
+    // Before anything is made: a used address makes no clinic at all.
+    const used = await admin.rpc('svc_email_has_account', { p_email: email });
+    if (used.error) return fail(500, 'failed', `Could not check the email: ${used.error.message}`);
+    if (used.data === true) return fail(409, 'email-taken', TAKEN);
+
     const made = await admin.rpc('svc_create_clinic', { p: { ...c, email }, p_actor: actor });
     if (made.error) return dbError(made.error);
     const clinicId = (made.data as { clinicId: string }).clinicId;
 
-    const invited = await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo: SET_PASSWORD,
-      data: { name: String(c.name ?? '') },
-    });
-    if (invited.error || !invited.data.user) {
+    const invited = await inviteNewLogin(email, String(c.name ?? ''));
+    if ('refused' in invited) {
       await admin.rpc('svc_delete_new_clinic', { p_clinic_id: clinicId });
-      const taken = /already (been )?registered|already exists/i.test(invited.error?.message ?? '');
-      return taken
-        ? fail(409, 'email-taken', 'An account with this email already exists.')
-        : fail(500, 'failed', `Could not send the invite: ${invited.error?.message ?? 'unknown error'}`);
+      return invited.refused;
     }
-    const uid = invited.data.user.id;
+    const uid = invited.uid;
 
     const roled = await admin.auth.admin.updateUserById(uid, { app_metadata: { role: 'clinic', clinic_id: clinicId } });
     const attached = roled.error
@@ -110,15 +139,14 @@ Deno.serve(async (req) => {
     if (!clinicId) return fail(400, 'invalid-argument', 'clinicId is required.');
     if (!EMAIL.test(email) || email.length > 120) return fail(400, 'invalid-argument', 'Enter a valid clinic email.');
 
+    // No login to replace: say so before any email goes out.
+    const current = await admin.rpc('svc_clinic_login_get', { p_clinic_id: clinicId });
+    if (current.error) return dbError(current.error);
+
     // Invite the new address first: if that fails, the old login still works.
-    const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SET_PASSWORD });
-    if (invited.error || !invited.data.user) {
-      const taken = /already (been )?registered|already exists/i.test(invited.error?.message ?? '');
-      return taken
-        ? fail(409, 'email-taken', 'An account with this email already exists.')
-        : fail(500, 'failed', `Could not send the invite: ${invited.error?.message ?? 'unknown error'}`);
-    }
-    const uid = invited.data.user.id;
+    const invited = await inviteNewLogin(email);
+    if ('refused' in invited) return invited.refused;
+    const uid = invited.uid;
     const roled = await admin.auth.admin.updateUserById(uid, { app_metadata: { role: 'clinic', clinic_id: clinicId } });
     const swapped = roled.error
       ? { error: roled.error, data: null }
@@ -138,15 +166,22 @@ Deno.serve(async (req) => {
   if (action === 'resend' || action === 'disable' || action === 'enable') {
     const clinicId = String(body.clinicId ?? '');
     if (!clinicId) return fail(400, 'invalid-argument', 'clinicId is required.');
-    const ev = await admin.rpc('svc_clinic_login_event', { p_clinic_id: clinicId, p_event: action, p_actor: actor });
-    if (ev.error) return dbError(ev.error);
-    const { uid, email } = ev.data as { uid: string; email: string };
+    const login = await admin.rpc('svc_clinic_login_get', { p_clinic_id: clinicId });
+    if (login.error) return dbError(login.error);
+    const { uid, email } = login.data as { uid: string; email: string };
 
     const res =
       action === 'resend'
         ? await admin.auth.resetPasswordForEmail(email, { redirectTo: SET_PASSWORD })
         : await admin.auth.admin.updateUserById(uid, { ban_duration: action === 'disable' ? '876000h' : 'none' });
-    if (res.error) return fail(500, 'failed', res.error.message);
+    if (res.error) {
+      // D-80: nothing is written to Activity for a link that was not sent.
+      return /security purposes|rate limit/i.test(res.error.message)
+        ? fail(429, 'too-soon', 'A link was just sent to this address. Wait one minute, then try again.')
+        : fail(500, 'failed', res.error.message);
+    }
+    const ev = await admin.rpc('svc_clinic_login_event', { p_clinic_id: clinicId, p_event: action, p_actor: actor });
+    if (ev.error) return dbError(ev.error);
     return reply(200, { ok: true, email });
   }
 

@@ -57,29 +57,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _forgot() async {
-    final c = TextEditingController(text: _email.text);
     final sent = await showDialog<bool>(
       context: context,
-      builder: (ctx) => ClinicThemed(
-        child: AppDialog(
-        title: 'Reset password',
-        subtitle: "We'll email you a link to set a new password.",
-        width: 440,
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              await ref.read(repositoryProvider).sendPasswordReset(c.text.trim());
-              if (ctx.mounted) Navigator.pop(ctx, true);
-            },
-            child: const Text('Send link'),
-          ),
-        ],
-        child: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Email')),
-      ),
-      ),
+      builder: (_) => ClinicThemed(child: _ResetDialog(email: _email.text.trim())),
     );
-    c.dispose();
     if (sent == true && mounted) showSnack(context, "If this email is registered, you'll get a link.");
   }
 
@@ -192,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Text(_admin ? 'Enter the admin password.' : 'Use the clinic email and password you set from the invite email.',
                 style: AppText.bodyMedium),
             const SizedBox(height: 22),
-            if (ref.watch(emailLinkExpiredProvider)) ...[
+            if (ref.watch(emailLinkProblemProvider)) ...[
               const NoteBox.error(
                   'That email link has expired or was already used. Use "Forgot password?", or ask the Asani team to send it again.',
                   icon: Icons.link_off_rounded),
@@ -306,5 +287,75 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ]),
         ),
+      );
+}
+
+/// "Forgot password?" for a clinic. Stays open, with the reason, when nothing
+/// was sent (no email typed, no connection, too many tries) (D-80).
+class _ResetDialog extends ConsumerStatefulWidget {
+  const _ResetDialog({required this.email});
+  final String email;
+
+  @override
+  ConsumerState<_ResetDialog> createState() => _ResetDialogState();
+}
+
+class _ResetDialogState extends ConsumerState<_ResetDialog> {
+  late final _email = TextEditingController(text: widget.email);
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final email = _email.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'Enter the clinic email.');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref.read(repositoryProvider).sendPasswordReset(email);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _error = AppException.messageOf(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppDialog(
+        title: 'Enter your clinic email',
+        subtitle: "We'll send you a link to set a new password.",
+        width: 440,
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: _sending ? null : _send, child: Text(_sending ? 'Sending…' : 'Send link')),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: _email,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(hintText: 'name@clinic.com'),
+            onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _send(),
+          ),
+          const SizedBox(height: 8),
+          Text('Use the email you log in with.', style: ClinicText.small),
+          if (_error != null) ...[const SizedBox(height: 12), NoteBox.error(_error!, icon: Icons.error_outline_rounded)],
+        ]),
       );
 }

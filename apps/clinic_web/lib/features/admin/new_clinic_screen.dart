@@ -27,6 +27,10 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
   final _forms = [GlobalKey<FormState>(), GlobalKey<FormState>(), GlobalKey<FormState>()];
   int _step = 0;
   bool _busy = false;
+  bool _checkingEmail = false;
+
+  /// An address the server said is already used (D-80).
+  String? _usedEmail;
   late final _fee = TextEditingController(text: '${ref.read(adminSettingsProvider).prices[Plan.basic]}');
   late final _pilot = TextEditingController(text: '${ref.read(adminSettingsProvider).pilotDays}');
 
@@ -35,6 +39,12 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
     _fee.dispose();
     _pilot.dispose();
     super.dispose();
+  }
+
+  /// The server's limits (svc_create_clinic), checked while typing is still in front of you.
+  static String? _within(String? v, int most, String message) {
+    final n = int.tryParse(v ?? '');
+    return n == null || n < 0 || n > most ? message : null;
   }
 
   /// A-04 (v0.4): doctors are not added here; the clinic adds them after its first login (D-19).
@@ -65,6 +75,27 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
       showSnack(context, 'Invite sent to ${created!.email}. Press Create clinic after they set their password.');
       context.go('/admin/clinics/${created!.id}');
     }
+  }
+
+  /// Moves on, after checking at the login step that the email is free.
+  Future<void> _next() async {
+    if (_checkingEmail || !_validate()) return;
+    if (_step == 1) {
+      final email = _d.email.trim().toLowerCase();
+      setState(() => _checkingEmail = true);
+      var used = false;
+      final ok = await runAction(context, () async => used = await ref.read(repositoryProvider).emailInUse(email));
+      if (!mounted) return;
+      setState(() {
+        _checkingEmail = false;
+        _usedEmail = used ? email : null;
+      });
+      if (!ok || used) {
+        _forms[1].currentState?.validate();
+        return;
+      }
+    }
+    setState(() => _step++);
   }
 
   String? _req(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
@@ -124,11 +155,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
                   const Spacer(),
                   FilledButton(
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28)),
-                    onPressed: last
-                        ? (_busy ? null : _create)
-                        : () {
-                            if (_validate()) setState(() => _step++);
-                          },
+                    onPressed: last ? (_busy ? null : _create) : (_checkingEmail ? null : _next),
                     child: last
                         ? BusyLabel(busy: _busy, busyText: 'Sending…', color: AppColors.textSecondary, child: const Text('Send invite link'))
                         : Text('Next: ${_titles[_step + 1]} ›'),
@@ -263,7 +290,11 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
             'Clinic email',
             keyboard: TextInputType.emailAddress,
             set: (v) => _d.email = v,
-            validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email',
+            validator: (v) {
+              final email = (v ?? '').trim().toLowerCase();
+              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return 'Enter a valid email';
+              return email == _usedEmail ? 'This email already has an account. Use another one.' : null;
+            },
           ),
         ]),
       );
@@ -279,7 +310,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(suffixText: 'days'),
-                validator: (v) => (int.tryParse(v ?? '') ?? -1) < 0 ? 'Enter days' : null,
+                validator: (v) => _within(v, 365, 'Enter 0 to 365 days'),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -315,7 +346,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(prefixText: 'Rs  '),
-              validator: (v) => int.tryParse(v ?? '') == null ? 'Enter an amount' : null,
+              validator: (v) => _within(v, 1000000, 'Enter Rs 0 to 1,000,000'),
               onChanged: (_) => setState(() {}),
             ),
           ),

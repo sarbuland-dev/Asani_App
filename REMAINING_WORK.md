@@ -55,6 +55,8 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       Supabase tests.
 
 ## 7. Clinic web
+- [ ] The Super Admin's 12-character minimum is checked on screen only (the server's minimum is 8, set 1 Dec). Check a
+      real invite and reset email in an inbox with the new Asani wording.
 - [ ] D-76 on asani-dev: apply migration `20261130000100`, deploy `admin-clinic-login`, and (dashboard, owner) set Site URL
       and redirect list to `http://localhost:8092`, Email OTP expiration 3600, and "1 hour" in the two code emails.
       Then try a real New clinic: invite, set password, Create clinic, edit, change email.

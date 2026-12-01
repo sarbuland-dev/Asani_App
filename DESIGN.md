@@ -211,7 +211,7 @@ Skip or Get started → S-02. Not shown again after sign-out.
 ### S-04 Tell us about you (first login only)
 Design "Live slip preview" (2026-11-17): green header ("Last step" chip, "This is how clinics will see you."), and a
 token-slip card overlapping it that fills in as the user types (initials avatar, name, "Self · age · gender").
-- Full name (person icon), Age (years, 0–120) with round − / + buttons either side of the field, Gender as three big
+- Full name (person icon), Age (0–120: a number box to type in beside a ruler to slide, D-84), Gender as three big
   icon tiles (Male / Female / Other) — D-15.
 - Consent and **Continue** stay pinned at the bottom; the form scrolls above them.
 - "Use another number" text button signs out.
@@ -447,7 +447,7 @@ Fields: Full name · Age (years, numeric) · Gender (Male / Female / Other segme
 - Sections: **Upcoming follow-ups**, **Visit history** (date, clinic, doctor, token #, status, wait time).
 
 ### S-16 Account
-**Boards P15 and P10 (D-70, replace what follows where they differ):** header with avatar, name and email; *Notifications*, City, Email, Mobile number; Privacy Policy and Terms open summary panels with *Got it* and a "Read the full …" link under it; Contact support opens an email (D-73); Log out (forest) and Delete account (soft red) cards open panels; footer "asani · Version". Edit mobile number is a forest panel with one box per digit.
+**Boards P15 and P10 (D-70, replace what follows where they differ):** header with avatar, name and email; *Notifications*, City, Email, Mobile number; Privacy Policy and Terms open summary panels with *Got it* and a "Read the full …" link under it; Contact support opens an email (D-73); Log out (forest) and Delete account (soft red) cards open panels; footer "asani · Version". Edit mobile number is a white panel with one +92 field (D-84).
 - Name (editable), phone (read-only).
 - Notifications: status + "Open settings" if denied.
 - "Using a Xiaomi/Redmi phone?" Autostart tip: shown **only** on Xiaomi / Redmi / POCO phones.

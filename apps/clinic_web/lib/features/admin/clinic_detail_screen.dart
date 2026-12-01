@@ -350,6 +350,11 @@ class _ClinicLoginCard extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(facts, style: ClinicText.small),
+        if (login?.resetRequestedAt case final asked?) ...[
+          const SizedBox(height: 10),
+          NoteBox('Asked for a password reset ${WebFmt.ago(asked, now: now)}. No new password has been set yet.',
+              icon: Icons.lock_reset_rounded),
+        ],
         const SizedBox(height: 12),
         if (login != null)
           Wrap(spacing: 8, runSpacing: 8, children: [

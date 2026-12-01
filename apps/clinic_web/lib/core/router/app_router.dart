@@ -14,6 +14,8 @@ import '../../features/admin/new_clinic_screen.dart';
 import '../../features/admin/payments_screen.dart';
 import '../../features/admin/same_doctor_screen.dart';
 import '../../features/auth/clinic_waiting_screen.dart';
+import '../../features/auth/confirm_link_screen.dart';
+import '../../features/auth/link_problem_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/set_password_screen.dart';
 import '../../features/billing/billing_screen.dart';
@@ -41,6 +43,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (prev?.uid != next?.uid || prev?.role != next?.role) refresh.value++;
   });
   ref.listen(needsNewPasswordProvider, (prev, next) => refresh.value++);
+  ref.listen(emailLinkProblemProvider, (prev, next) => refresh.value++);
+  ref.listen(pendingEmailLinkProvider, (prev, next) => refresh.value++);
   // D-76: leave (or enter) the waiting screen when the clinic's status changes.
   ref.listen(ownClinicPendingProvider, (prev, next) => refresh.value++);
   ref.onDispose(refresh.dispose);
@@ -53,15 +57,20 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final user = ref.read(currentUserProvider);
       final path = state.uri.path;
+      // D-81: an email link waits for "Continue", whoever is signed in here.
+      if (ref.read(pendingEmailLinkProvider) != null) return path == '/confirm' ? null : '/confirm';
       if (user == null) {
         // D-77: no button leads here; the Super Admin opens /admin (and returns to it after logging out).
         if (path == '/admin' || path.startsWith('/admin/')) return path == '/admin/login' ? null : '/admin/login';
         return path == '/login' ? null : '/login';
       }
       if (path == '/admin/login') return homeFor(user);
+      // D-79: a link that failed says so, instead of only showing whoever is signed in here.
+      if (ref.read(emailLinkProblemProvider)) return path == '/link-problem' ? null : '/link-problem';
+      if (path == '/link-problem') return homeFor(user);
       // D-52: an invite / reset link signed this browser in; the password comes first.
       if (ref.read(needsNewPasswordProvider)) return path == '/set-password' ? null : '/set-password';
-      if (path == '/set-password') return homeFor(user);
+      if (path == '/set-password' || path == '/confirm') return homeFor(user);
       if (ref.read(ownClinicPendingProvider)) return path == '/waiting' ? null : '/waiting';
       if (path == '/waiting') return homeFor(user);
       if (path == '/login' || path == '/') return homeFor(user);
@@ -77,6 +86,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/admin/login', pageBuilder: (c, s) => page(const LoginScreen(admin: true))),
       GoRoute(path: '/set-password', pageBuilder: (c, s) => page(const SetPasswordScreen())),
       GoRoute(path: '/waiting', pageBuilder: (c, s) => page(const ClinicWaitingScreen())),
+      GoRoute(path: '/link-problem', pageBuilder: (c, s) => page(const LinkProblemScreen())),
+      GoRoute(path: '/confirm', pageBuilder: (c, s) => page(const ConfirmLinkScreen())),
       ShellRoute(
         builder: (context, state, child) => AppShell(location: state.uri.path, child: child),
         routes: [

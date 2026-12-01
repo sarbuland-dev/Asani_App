@@ -136,6 +136,10 @@ abstract interface class ClinicRepository {
   /// D-52: this browser opened an invite or password-reset link; the clinic must choose a password now.
   bool get needsNewPassword;
 
+  /// D-81: uses the one-time email link ([type] `invite` or `recovery`) and signs its login in; the password
+  /// comes next. Throws, changing nothing, when the link no longer works.
+  Future<void> openEmailLink(String type, String tokenHash);
+
   /// Sets the password after an invite / reset link (at least 8 characters).
   Future<void> setNewPassword(String password);
 
@@ -223,6 +227,8 @@ abstract interface class ClinicRepository {
   // ---- Super admin ----
   /// Saves the details and emails the invite. The clinic is [ClinicStatus.pending] until [activateClinic].
   Future<ClinicAccount> createClinic(NewClinicDraft draft);
+  /// Whether [email] already has any account (D-80: a clinic needs a new one).
+  Future<bool> emailInUse(String email);
   Future<ClinicSetup> clinicSetup(String clinicId);
   /// "Create clinic": opens a pending clinic. Throws `password-not-set` until the clinic has chosen one.
   Future<void> activateClinic(String clinicId);

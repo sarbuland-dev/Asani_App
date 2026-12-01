@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:asani_core/asani_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/utils/email_link.dart';
 import '../core/errors/app_exception.dart';
 import 'clinic_repository.dart';
 import 'models.dart';
@@ -17,11 +19,15 @@ import 'models.dart';
 class SupabaseClinicRepository implements ClinicRepository {
   SupabaseClinicRepository._(this._needsPassword);
 
-  /// [linkType] = `invite` / `recovery` when this page was opened from an emailed link (read from the URL before
-  /// Supabase consumed it): the clinic must choose a password first.
-  static Future<SupabaseClinicRepository> create({String? linkType}) async {
-    final repo = SupabaseClinicRepository._(linkType == 'invite' || linkType == 'recovery');
+  /// [link] is what an emailed invite / reset link brought (read from the address before Supabase consumed it).
+  /// A password is asked only for the link's own login (D-79), never for whoever was already signed in.
+  static Future<SupabaseClinicRepository> create({EmailLink link = const EmailLink()}) async {
     final user = _db.auth.currentUser;
+    // D-80: a reload loses the link from the address, so the browser remembers that a password is still to be chosen.
+    final prefs = await SharedPreferences.getInstance();
+    final fromLink = link.asksPasswordOf(user?.id);
+    if (fromLink) await prefs.setString(_passwordFor, user!.id);
+    final repo = SupabaseClinicRepository._(user != null && (fromLink || prefs.getString(_passwordFor) == user.id));
     if (user != null) {
       try {
         await repo._startSession(user, touch: repo._needsPassword);
@@ -33,6 +39,8 @@ class SupabaseClinicRepository implements ClinicRepository {
     _db.auth.onAuthStateChange.listen((e) {
       if (e.event == AuthChangeEvent.passwordRecovery) {
         repo._needsPassword = true;
+        final id = e.session?.user.id;
+        if (id != null) prefs.setString(_passwordFor, id);
         repo._notify();
       }
       if (e.session == null && repo._user != null) repo._stopSession(); // banned / signed out elsewhere
@@ -41,6 +49,12 @@ class SupabaseClinicRepository implements ClinicRepository {
   }
 
   static SupabaseClient get _db => Supabase.instance.client;
+
+  static const _passwordFor = 'asani.password_to_choose';
+  static Future<void> _forgetPasswordToChoose() async => (await SharedPreferences.getInstance()).remove(_passwordFor);
+
+  /// Whether the signed-in clinic has ever saved a password (server truth, D-79).
+  bool _ownPasswordSaved = true;
 
   bool _needsPassword;
   final _changes = StreamController<void>.broadcast();
@@ -205,8 +219,20 @@ class SupabaseClinicRepository implements ClinicRepository {
         invitedAt: _date(r['invited_at']),
         lastLoginAt: _date(r['last_login_at']),
         passwordChangedAt: _date(r['password_changed_at']),
+        resetRequestedAt: _openRequest(r),
         pinSet: r['pin_set'] == true,
       );
+
+  /// D-82: a reset request newer than any password saved since.
+  static DateTime? _openRequest(Map<String, dynamic> r) {
+    final asked = _date(r['reset_requested_at']);
+    if (asked == null) return null;
+    for (final key in const ['password_set_at', 'password_changed_at']) {
+      final saved = _date(r[key]);
+      if (saved != null && !asked.isAfter(saved)) return null;
+    }
+    return asked;
+  }
 
   static Invoice _invoiceFrom(Map<String, dynamic> r) {
     final p = r['payment'] as Map?;
@@ -302,6 +328,7 @@ class SupabaseClinicRepository implements ClinicRepository {
       final acc = await _db.from('clinic_accounts').select().eq('id', user.id).maybeSingle();
       final login = acc == null ? null : _loginFrom(acc);
       if (login?.status == LoginStatus.disabled) throw AppException.disabled;
+      _ownPasswordSaved = acc == null || acc['password_set_at'] != null;
       _user = UserAccount(
         uid: user.id,
         name: login?.name ?? '',
@@ -383,6 +410,8 @@ class SupabaseClinicRepository implements ClinicRepository {
     });
     _watchSettings();
     _watch('login', _db.from('clinic_accounts').stream(primaryKey: ['id']), (rows) {
+      final own = rows.where((r) => r['id'] == _user?.uid).firstOrNull;
+      if (own != null) _ownPasswordSaved = own['password_set_at'] != null;
       for (final r in rows.where((r) => r['clinic_id'] == clinicId)) {
         _logins[clinicId] = _loginFrom(r);
       }
@@ -510,8 +539,16 @@ class SupabaseClinicRepository implements ClinicRepository {
   @override
   UserAccount? get currentUser => _user;
 
+  /// Also true for a clinic still being set up that never saved a password, whatever brought it here (D-80):
+  /// the waiting page must not say "Password saved" when nothing was.
   @override
-  bool get needsNewPassword => _needsPassword && _user != null;
+  bool get needsNewPassword {
+    final user = _user;
+    if (user == null) return false;
+    if (_needsPassword) return true;
+    final id = user.clinicId;
+    return user.isClinic && !_ownPasswordSaved && id != null && clinic(id)?.status == ClinicStatus.pending;
+  }
 
   static bool _isNetwork(Object e) {
     final s = e.toString();
@@ -552,6 +589,7 @@ class SupabaseClinicRepository implements ClinicRepository {
   Future<void> signOut() async {
     _stopSession();
     _needsPassword = false;
+    await _forgetPasswordToChoose();
     await _db.auth.signOut();
   }
 
@@ -559,10 +597,44 @@ class SupabaseClinicRepository implements ClinicRepository {
   @override
   Future<void> sendPasswordReset(String email) async {
     try {
-      await _db.auth.resetPasswordForEmail(email.trim().toLowerCase(), redirectTo: Uri.base.origin);
+      final address = email.trim().toLowerCase();
+      await _db.auth.resetPasswordForEmail(address, redirectTo: Uri.base.origin);
+      // D-82: tell the Super Admin's screens. The link has gone out, so a failure here is not the clinic's problem.
+      try {
+        await _db.rpc('clinic_reset_requested', params: {'p_email': address});
+      } catch (e) {
+        AppLogger.warn('reset request not recorded: $e');
+      }
     } catch (e) {
       final err = _authError(e);
       if (err.code == 'offline' || err.code == 'too-many-attempts') throw err;
+    }
+  }
+
+  static const _deadLink = AppException(
+      'link-expired', 'This link has expired or was already used. Ask the Asani team to send a new one, or use "Forgot password?".');
+
+  @override
+  Future<void> openEmailLink(String type, String tokenHash) async {
+    final User user;
+    try {
+      // Nothing about whoever is signed in here changes unless the link works.
+      final res = await _db.auth.verifyOTP(tokenHash: tokenHash, type: type == 'invite' ? OtpType.invite : OtpType.recovery);
+      user = res.user ?? (throw _deadLink);
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      final error = _authError(e);
+      throw const {'offline', 'too-many-attempts', 'disabled'}.contains(error.code) ? error : _deadLink;
+    }
+    _stopSession();
+    _needsPassword = true;
+    await (await SharedPreferences.getInstance()).setString(_passwordFor, user.id);
+    try {
+      await _startSession(user, touch: true);
+    } catch (e) {
+      await signOut();
+      rethrow;
     }
   }
 
@@ -572,10 +644,16 @@ class SupabaseClinicRepository implements ClinicRepository {
     try {
       await _db.auth.updateUser(UserAttributes(password: password));
     } catch (e) {
-      throw _authError(e);
+      final error = _authError(e);
+      // D-80: an earlier try saved the password and stopped before telling the server. Carry on.
+      if (error.code != 'same-password') throw error;
     }
+    // D-79: tells the server this clinic really chose a password ("Create clinic" waits for it). Opening the
+    // link is not enough: Supabase gives a login a throw-away password at that moment.
+    if (_user?.isClinic ?? false) await _call('clinic_password_saved');
+    _ownPasswordSaved = true;
     _needsPassword = false;
-    if (_user?.isClinic ?? false) unawaited(_db.rpc('clinic_login_touch').then((_) {}, onError: (Object _) {}));
+    await _forgetPasswordToChoose();
     _notify();
   }
 
@@ -1100,6 +1178,15 @@ class SupabaseClinicRepository implements ClinicRepository {
           ownerPhone: draft.ownerPhone,
           createdAt: DateTime.now(),
         );
+  }
+
+  @override
+  Future<bool> emailInUse(String email) async {
+    try {
+      return await _db.rpc('admin_email_in_use', params: {'p_email': email.trim()}) == true;
+    } catch (e) {
+      throw _dbError('admin_email_in_use', e);
+    }
   }
 
   @override

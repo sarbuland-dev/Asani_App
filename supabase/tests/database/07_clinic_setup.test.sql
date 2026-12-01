@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local asani.test_now = '2026-11-24 07:00:00+00';
 
-select plan(31);
+select plan(35);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-0000000007ad', 'pgtap-admin@asani.test', 'authenticated', 'authenticated'),
@@ -57,7 +57,20 @@ reset role;
 update auth.users set encrypted_password = 'x-test-hash', email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000007c1';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000007ad","role":"authenticated","app_metadata":{"role":"superAdmin"}}';
-select is((public.admin_clinic_setup((select id from made)) ->> 'passwordSet'), 'true', 'the password is seen');
+-- D-79: opening the link gives the login a throw-away password. That is not "set".
+select is((public.admin_clinic_setup((select id from made)) ->> 'linkOpened'), 'true', 'the opened link is seen');
+select is((public.admin_clinic_setup((select id from made)) ->> 'passwordSet'), 'false', 'an opened link is not a chosen password');
+select throws_ok($$ select public.admin_activate_clinic((select id from made)) $$, 'P0001', 'password-not-set',
+  'Create clinic still waits');
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000007a1","role":"authenticated","app_metadata":{}}';
+select throws_ok($$ select public.clinic_password_saved() $$, 'P0001', 'permission-denied', 'a patient cannot report it');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000007c1', 'role', 'authenticated',
+  'app_metadata', json_build_object('role', 'clinic', 'clinic_id', (select id from made)))::text, true);
+select public.clinic_password_saved();
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000007ad","role":"authenticated","app_metadata":{"role":"superAdmin"}}';
+select is((public.admin_clinic_setup((select id from made)) ->> 'passwordSet'), 'true', 'the saved password is seen');
 select lives_ok($$ select public.admin_activate_clinic((select id from made)) $$, 'Create clinic works');
 select is((select status from public.clinics where id = (select id from made)), 'pilot', 'the clinic is open');
 select is((select pilot_ends_at::date from public.clinic_billing where clinic_id = (select id from made)), date '2026-12-24',

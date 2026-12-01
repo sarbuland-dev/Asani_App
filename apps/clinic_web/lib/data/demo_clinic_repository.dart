@@ -95,11 +95,35 @@ class DemoClinicRepository implements ClinicRepository {
   /// D-76: pilot days chosen for clinics that are not open yet.
   final _pendingPilotDays = <String, int>{};
 
+  /// New clinics that have not saved a password yet.
+  final _passwordToChoose = <String>{};
+
+  /// Demo "emails": a link's hash is `invite-<clinicId>` and works once.
+  final usedEmailLinks = <String>{};
+
+  @override
+  Future<void> openEmailLink(String type, String tokenHash) async {
+    await _latency(300);
+    final id = tokenHash.startsWith('invite-') ? tokenHash.substring(7) : null;
+    if (id == null || clinicLogin(id) == null || !usedEmailLinks.add(tokenHash)) {
+      throw const AppException('link-expired', 'This link has expired or was already used.');
+    }
+    clinicOpensInviteLink(id);
+  }
+
+  /// What opening the invite link does: the clinic is signed in, with no password chosen yet.
+  void clinicOpensInviteLink(String clinicId) {
+    _user = clinicLogin(clinicId);
+    _notify();
+  }
+
   /// What the clinic does by opening its invite link and choosing a password.
   void clinicSetsPassword(String clinicId, String password) {
     final login = clinicLogin(clinicId)!;
+    _passwordSaved(clinicId);
     _passwords[login.email.toLowerCase()] = password;
-    _staff[login.uid] = login.copyWith(status: LoginStatus.active);
+    _passwordToChoose.remove(clinicId);
+    _staff[login.uid] = clinicLogin(clinicId)!.copyWith(status: LoginStatus.active);
     _notify();
   }
 
@@ -140,17 +164,62 @@ class DemoClinicRepository implements ClinicRepository {
   }
 
   @override
-  Future<void> sendPasswordReset(String email) => _latency(400);
+  Future<void> sendPasswordReset(String email) async {
+    await _latency(400);
+    final clean = email.trim().toLowerCase();
+    final key = _staff.keys.where((k) => _staff[k]!.email.toLowerCase() == clean && _staff[k]!.clinicId != null).firstOrNull;
+    if (key == null) return;
+    final login = _staff[key]!;
+    _staff[key] = login.withResetRequest(_now);
+    _logClinic(login, 'asked for a password reset');
+    _notify();
+  }
+
+  /// D-82: something a clinic did, also while signed out.
+  void _logClinic(UserAccount login, String action) => _activity.insert(
+        0,
+        ActivityLog(
+          id: _id('log'),
+          clinicId: login.clinicId,
+          actorName: login.name,
+          actorRole: UserRole.clinic,
+          action: action,
+          target: login.email,
+          at: _now,
+        ),
+      );
+
+  /// A new password answers an open request.
+  void _passwordSaved(String clinicId) {
+    final login = clinicLogin(clinicId);
+    if (login == null) return;
+    final again = login.resetRequestedAt != null || !_passwordToChoose.contains(clinicId);
+    final key = _staff.keys.firstWhere((k) => _staff[k]!.uid == login.uid);
+    _staff[key] = _staff[key]!.withResetRequest(null);
+    if (_user?.uid == login.uid) _user = _staff[key];
+    _logClinic(login, again ? 'set a new password' : 'set its password');
+  }
 
   // Demo: there are no invite / reset links.
   @override
-  bool get needsNewPassword => false;
+  bool get needsNewPassword {
+    final id = _user?.clinicId;
+    return id != null && _passwordToChoose.contains(id) && _clinics[id]?.status == ClinicStatus.pending;
+  }
 
   @override
   bool get adminDataLoading => false;
 
   @override
-  Future<void> setNewPassword(String password) => _latency(300);
+  Future<void> setNewPassword(String password) async {
+    await _latency(300);
+    final user = _user;
+    if (user?.clinicId == null) return;
+    _passwords[user!.email.toLowerCase()] = password;
+    _passwordSaved(user.clinicId!);
+    _passwordToChoose.remove(user.clinicId);
+    _notify();
+  }
 
   // ===================================================================
   // Reads
@@ -1029,6 +1098,7 @@ class DemoClinicRepository implements ClinicRepository {
     );
     _clinics[id] = clinic;
     _pendingPilotDays[id] = draft.pilotDays;
+    _passwordToChoose.add(id);
     _log(id, 'started clinic setup', clinic.clinic.name);
     _staff['u_${id}_main'] = UserAccount(
       uid: 'u_${id}_main',
@@ -1043,6 +1113,12 @@ class DemoClinicRepository implements ClinicRepository {
     _log(id, 'invited clinic login', '${draft.ownerName.trim()} <$email>');
     _notify();
     return _clinics[id]!;
+  }
+
+  @override
+  Future<bool> emailInUse(String email) async {
+    final clean = email.trim().toLowerCase();
+    return _staff.values.any((s) => s.email.toLowerCase() == clean);
   }
 
   @override

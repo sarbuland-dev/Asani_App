@@ -35,7 +35,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
 
   Future<void> _save() async {
     final shortest = _shortest(ref.read(currentUserProvider));
-    if (_password.text.length < shortest) {
+    if (_password.text.trim().length < shortest) {
       setState(() => _error = 'The password needs at least $shortest characters.');
       return;
     }

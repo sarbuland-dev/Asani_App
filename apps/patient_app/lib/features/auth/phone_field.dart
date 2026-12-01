@@ -14,7 +14,9 @@ class PkPhoneField extends StatelessWidget {
     this.onSubmitted,
     this.autofocus = false,
     this.error = false,
+    this.fill = AppColors.background,
   });
+  final Color fill;
   final TextEditingController controller;
   final bool enabled;
   final VoidCallback onChanged;
@@ -29,7 +31,7 @@ class PkPhoneField extends StatelessWidget {
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: fill,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: error ? AppColors.danger : AppColors.primary, width: 1.5),
       ),
