@@ -51,15 +51,6 @@ class NowServing extends ConsumerWidget {
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: ClinicText.caps.copyWith(color: AppColors.primarySoft, fontSize: 12)),
           ),
           if (c?.token.calledAt != null) _WithDoctor(since: c!.token.calledAt!),
-          if (onFollowUp != null && c != null) ...[
-            const SizedBox(width: 8),
-            TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary, backgroundColor: AppColors.onPrimary.withValues(alpha: 0.12), shape: const StadiumBorder()),
-              onPressed: onFollowUp,
-              icon: const Icon(Icons.event_repeat_rounded, size: 16),
-              label: Text(header.maxWidth >= 640 ? 'Set follow-up for ${c.label}' : 'Follow-up'),
-            ),
-          ],
         ])),
         const SizedBox(height: 14),
         LayoutBuilder(builder: (context, box) {
@@ -99,6 +90,15 @@ class NowServing extends ConsumerWidget {
             CChip.onDark(c.source.label),
             if (visit != null) CChip.onDark(visit == 1 ? 'First visit' : 'Visit $visit'),
           ]),
+          if (onFollowUp != null) ...[
+            const SizedBox(height: 8),
+            // Board W-10: the hint sits under the patient; the lime button is beside Next patient.
+            Text.rich(TextSpan(style: ClinicText.small.copyWith(fontSize: 12, color: AppColors.primarySoft, height: 1.4), children: [
+              const TextSpan(text: 'Doctor wants a revisit? Press '),
+              TextSpan(text: 'Set follow-up', style: TextStyle(fontWeight: FontWeight.w800, color: ClinicColors.limeSoft)),
+              const TextSpan(text: ' before Next.'),
+            ])),
+          ],
         ]),
       ),
     );

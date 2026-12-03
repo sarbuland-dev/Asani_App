@@ -126,6 +126,23 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
       showSnack(context, AppException.offline.message);
       return;
     }
+    // D-85: a patient is with the doctor and no follow-up was set or declined yet: ask first.
+    final serving = ref
+        .read(todayTokensProvider(widget.clinicId))
+        .where((t) => t.token.doctorId == doctorId && t.status == TokenStatus.called)
+        .firstOrNull;
+    if (serving != null && !ref.read(followUpHandledProvider).contains(serving.id)) {
+      _nextBusy = true; // a second tap of Next (or the N key) must not open a second question
+      try {
+        final answer = await showFollowUpQuestion(context, ref, serving);
+        if (answer == null || !mounted) return;
+        if (answer == FollowUpAnswer.yes && !await showFollowUpDialog(context, ref, serving, beforeNext: true)) return;
+        ref.read(followUpHandledProvider.notifier).add(serving.id);
+      } finally {
+        _nextBusy = false;
+      }
+      if (!mounted) return;
+    }
     setState(() => _nextBusy = true);
     final expected = _nextUpOf(ref.read(todayTokensProvider(widget.clinicId)).where((t) => t.token.doctorId == doctorId).toList());
     _callingTimer = Timer(const Duration(milliseconds: 250), () {
@@ -446,6 +463,8 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     final online = ref.watch(isOnlineProvider);
 
     return [
+      _sessionBar(d, day, user.role.canRunQueue && !widget.readOnly, !readOnly && online, list),
+      const SizedBox(height: 14),
       NowServing(
         doctor: d,
         day: day,
@@ -456,7 +475,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
         total: total,
         onOpenToken: (t) => setState(() => _selectedTokenId = t.id),
         onFollowUp: called != null && user.role.canRunQueue && !readOnly ? () => showFollowUpDialog(context, ref, called) : null,
-        actions: user.role.canRunQueue && !widget.readOnly ? _heroActions(d, day, list, !readOnly && online, readOnly) : null,
+        actions: user.role.canRunQueue && !widget.readOnly ? _heroActions(d, day, list, !readOnly && online, readOnly, called) : null,
       ),
       const SizedBox(height: 14),
       QueueStats(
@@ -472,8 +491,78 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     ];
   }
 
-  /// Next, Undo, Start / Pause / Resume and End.
-  Widget _heroActions(Doctor d, QueueDay day, List<QueueToken> list, bool canAct, bool readOnly) {
+  /// Board W-10: the session card above Now serving. Its buttons stop or end the whole
+  /// queue, not one patient; the big button below starts it (Start queue) and calls Next.
+  Widget _sessionBar(Doctor d, QueueDay day, bool canRun, bool canAct, List<QueueToken> list) {
+    final s = day.sessionStatus;
+    final busy = _nextBusy;
+    final name = d.name.split(' ').take(2).join(' ');
+    final schedule = d.scheduleOn(pktNow());
+    final chip = switch (s) {
+      SessionStatus.running => const CChip.green('Running'),
+      SessionStatus.paused => const CChip.amber('Paused'),
+      SessionStatus.ended => const CChip('Ended', dot: true),
+      SessionStatus.notStarted => const CChip('Not started', dot: true),
+    };
+    final hint = switch (s) {
+      SessionStatus.running || SessionStatus.paused =>
+        '${schedule == null ? '' : '${Fmt.timeRangeShort(schedule)} · '}these buttons stop or end the whole queue, not one patient',
+      SessionStatus.notStarted => 'Press Start queue below when the doctor is ready.',
+      SessionStatus.ended => 'Session ended for today.',
+    };
+    ButtonStyle style({bool red = false}) => OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          foregroundColor: red ? AppColors.dangerText : AppColors.textPrimary,
+          side: BorderSide(color: red ? const Color(0xFFF5C2C2) : AppColors.border, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+          textStyle: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700, fontSize: 13),
+        );
+    final running = s == SessionStatus.running;
+    final paused = s == SessionStatus.paused;
+    return Panel(
+      radius: 16,
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+      child: Row(children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(11)),
+          child: const Icon(Icons.schedule_rounded, size: 20, color: AppColors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Flexible(child: Text("$name's session", maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700))),
+              const SizedBox(width: 8),
+              chip,
+            ]),
+            Text(hint, maxLines: 2, overflow: TextOverflow.ellipsis, style: ClinicText.small),
+          ]),
+        ),
+        if (canRun && (running || paused)) ...[
+          const SizedBox(width: 12),
+          OutlinedButton.icon(
+            style: style(),
+            onPressed: canAct && !busy ? () => _session(d, running ? SessionAction.pause : SessionAction.start, list) : null,
+            icon: Icon(running ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 18),
+            label: Text(running ? 'Pause session' : 'Resume session'),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            style: style(red: true),
+            onPressed: canAct && !busy ? () => _session(d, SessionAction.end, list) : null,
+            icon: const Icon(Icons.stop_rounded, size: 18),
+            label: const Text('End session'),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  /// Board W-10: the big button (Start queue, then Next patient), the lime Set follow-up and Undo.
+  Widget _heroActions(Doctor d, QueueDay day, List<QueueToken> list, bool canAct, bool readOnly, QueueToken? called) {
     final s = day.sessionStatus;
     final running = s == SessionStatus.running;
     final canUndo = ref.watch(repositoryProvider).canUndoNext(d.id);
@@ -481,74 +570,61 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     final busy = _nextBusy;
     final startIsMain = s == SessionStatus.notStarted || s == SessionStatus.paused;
 
-    ButtonStyle style({required bool main}) => FilledButton.styleFrom(
-          backgroundColor: main ? AppColors.cream : AppColors.onPrimary.withValues(alpha: 0.1),
-          foregroundColor: main ? AppColors.primary : AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.onPrimary.withValues(alpha: main ? 0.25 : 0.06),
+    ButtonStyle style({Color? bg, Color? fg, bool border = false}) => FilledButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          disabledBackgroundColor: AppColors.onPrimary.withValues(alpha: 0.25),
           disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.5),
-          side: main ? null : BorderSide(color: AppColors.onPrimary.withValues(alpha: 0.16)),
-          minimumSize: const Size(0, 52),
-          textStyle: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700, fontSize: main ? 16 : 14),
+          side: border ? BorderSide(color: AppColors.onPrimary.withValues(alpha: 0.16)) : null,
+          minimumSize: const Size(0, 54),
+          textStyle: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700, fontSize: bg == AppColors.cream ? 16 : 14),
         );
 
-    final next = FilledButton(
-      // While it is calling, the button keeps its look and cannot be pressed twice.
-      style: _calling != null
-          ? style(main: true).copyWith(
-              backgroundColor: const WidgetStatePropertyAll(AppColors.cream),
-              foregroundColor: const WidgetStatePropertyAll(AppColors.primary),
-            )
-          : style(main: !startIsMain),
-      onPressed: canAct && running && !busy ? () => _next(d.id) : null,
-      child: BusyLabel(
-        busy: _calling != null,
-        busyText: _calling ?? '',
-        color: AppColors.primary,
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [Text('Next patient'), SizedBox(width: 8), Kbd('N')]),
-      ),
-    );
+    final Widget main;
+    if (startIsMain) {
+      main = FilledButton.icon(
+        style: style(bg: AppColors.cream, fg: AppColors.primary),
+        onPressed: canAct && !busy ? () => _session(d, SessionAction.start, list) : null,
+        icon: const Icon(Icons.play_arrow_rounded, size: 22),
+        label: Text(s == SessionStatus.paused ? 'Resume queue' : 'Start queue'),
+      );
+    } else if (s == SessionStatus.ended) {
+      main = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Text('Session ended for today', style: AppText.labelLarge.copyWith(color: AppColors.onPrimaryMuted)),
+      );
+    } else {
+      main = FilledButton(
+        // While it is calling, the button keeps its look and cannot be pressed twice.
+        style: style(bg: AppColors.cream, fg: AppColors.primary),
+        onPressed: canAct && running && !busy ? () => _next(d.id) : null,
+        child: BusyLabel(
+          busy: _calling != null,
+          busyText: _calling ?? '',
+          color: AppColors.primary,
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [Text('Next patient'), SizedBox(width: 6), Icon(Icons.chevron_right_rounded, size: 22)]),
+        ),
+      );
+    }
 
     return Row(children: [
-      if (startIsMain) ...[
-        Expanded(
-          child: FilledButton.icon(
-            style: style(main: true),
-            onPressed: canAct && !busy ? () => _session(d, SessionAction.start, list) : null,
-            icon: const Icon(Icons.play_arrow_rounded, size: 20),
-            label: Text(s == SessionStatus.paused ? 'Resume session' : 'Start session'),
-          ),
-        ),
+      Expanded(child: main),
+      if (called != null && !readOnly) ...[
         const SizedBox(width: 8),
-        next,
-      ] else if (s == SessionStatus.ended)
-        Expanded(child: Text('Session ended for today', style: AppText.labelLarge.copyWith(color: AppColors.onPrimaryMuted)))
-      else
-        Expanded(child: next),
+        FilledButton.icon(
+          style: style(bg: ClinicColors.lime, fg: ClinicColors.limeInk),
+          onPressed: busy ? null : () => showFollowUpDialog(context, ref, called),
+          icon: const Icon(Icons.event_repeat_rounded, size: 18),
+          label: const Text('Set follow-up'),
+        ),
+      ],
       if (canUndo && !readOnly) ...[
         const SizedBox(width: 8),
         FilledButton.icon(
-          style: style(main: false),
+          style: style(bg: AppColors.onPrimary.withValues(alpha: 0.1), fg: AppColors.onPrimary, border: true),
           onPressed: busy ? null : () => runAction(context, () => ref.read(repositoryProvider).undoNext(d.id), success: 'Last Next undone.'),
           icon: const Icon(Icons.undo_rounded, size: 18),
           label: const Text('Undo'),
-        ),
-      ],
-      if (running) ...[
-        const SizedBox(width: 8),
-        FilledButton.icon(
-          style: style(main: false),
-          onPressed: canAct && !busy ? () => _session(d, SessionAction.pause, list) : null,
-          icon: const Icon(Icons.pause_rounded, size: 18),
-          label: const Text('Pause'),
-        ),
-      ],
-      if (running || s == SessionStatus.paused) ...[
-        const SizedBox(width: 8),
-        FilledButton.icon(
-          style: style(main: false),
-          onPressed: canAct && !busy ? () => _session(d, SessionAction.end, list) : null,
-          icon: const Icon(Icons.stop_rounded, size: 18),
-          label: const Text('End'),
         ),
       ],
     ]);

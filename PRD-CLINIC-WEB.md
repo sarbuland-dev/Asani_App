@@ -191,7 +191,7 @@ Priority: **P0** = must have for pilot · **P1** = should have · **P2** = later
 - Filter: *All / Arrived only / App bookings / Walk-ins*.
 
 ### C-02 Session controls (P0)
-- **Start session** → patients see "Running".
+- **Start queue** (the big button until the queue runs; **Resume queue** when paused) → patients see "Running". Then the big button is **Next patient** (D-85).
 - **Pause** (e.g. doctor on a break) → patients see "Queue is paused".
 - **End session** → remaining *Booked* tokens become **No-show**; confirmation required ("5 tokens will be marked No-show").
 
@@ -255,6 +255,7 @@ The search only looks at **today's tokens of this clinic**, so a code is always 
 - Privacy: a clinic never sees the patient's visits at other clinics.
 
 ### C-09 Follow-ups (P1)
+- **Next patient** asks "Does <name> need a follow-up?" when none was set or declined for the visit (D-85). Yes opens the panel below with a reminder and **Save and call next**.
 - When completing a visit (from the Called token or history): **Set follow-up** → 3 days / 1 week / 2 weeks / 1 month / pick date, optional short note (non-medical, e.g. "Review").
 - **Follow-ups screen**: *Today*, *Upcoming*, *Missed* tabs; patient name, phone (tap to copy), doctor, due date, status (Pending / Booked / Done / Missed).
 - Missed list helps the clinic call patients back.

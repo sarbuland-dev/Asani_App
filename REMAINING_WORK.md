@@ -62,6 +62,8 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       Then try a real New clinic: invite, set password, Create clinic, edit, change email.
 - [ ] Before release: the admin login at /admin (D-77) is password only; consider a second sign-in step. Hosting
       must serve `index.html` for every path (plain addresses, D-77).
+- [ ] Board W-10b/W-10c (D-85): **Change doctor** in Set follow-up (needs a backend change: a follow-up with another doctor) and
+      "Started 5:02 PM" in the session bar (store the session start time). Ask before building.
 - [ ] Real print test on a thermal 80 mm printer and A5 with `--kiosk-printing`.
 - [ ] Web domain / hosting (Q-W09).
 

@@ -11,6 +11,8 @@ import '../../data/providers.dart';
 import '../print/clinic_form.dart';
 import 'check_in_dialog.dart';
 
+export 'follow_up_dialogs.dart';
+
 /// Token actions shared by the Queue Board, token panel, check-in and
 /// patient pages (C-04). The backend validates everything again (BW-1).
 abstract final class QueueActions {
@@ -169,60 +171,4 @@ abstract final class QueueActions {
       if (d != null) 'Doctor: ${d.name}',
     ].join('\n');
   }
-}
-
-/// C-09: Set follow-up (3 days / 1 week / 2 weeks / 1 month / pick date).
-Future<void> showFollowUpDialog(BuildContext context, WidgetRef ref, QueueToken t) async {
-  final today = parseDayKey(dayKey(pktNow()));
-  final presets = <String, int>{'3 days': 3, '1 week': 7, '2 weeks': 14, '1 month': 30};
-  var due = today.add(const Duration(days: 7));
-  final note = TextEditingController();
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AppDialog(
-        title: 'Set follow-up',
-        subtitle: '${t.token.patientSnapshot.name} · ${t.label}',
-        width: 480,
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              final ok = await runAction(ctx, () => ref.read(repositoryProvider).setFollowUp(t.id, dayKey(due), note: note.text));
-              if (ok && ctx.mounted) Navigator.pop(ctx, true);
-            },
-            child: const Text('Save follow-up'),
-          ),
-        ],
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(spacing: Gap.sm, runSpacing: Gap.sm, children: [
-            for (final e in presets.entries)
-              ChoiceChip(
-                label: Text(e.key),
-                selected: dayKey(due) == dayKey(today.add(Duration(days: e.value))),
-                onSelected: (_) => setState(() => due = today.add(Duration(days: e.value))),
-              ),
-            ActionChip(
-              avatar: const Icon(Icons.calendar_month_rounded, size: 18),
-              label: const Text('Pick date'),
-              onPressed: () async {
-                final d = await showDatePicker(context: ctx, firstDate: today.add(const Duration(days: 1)), lastDate: today.add(const Duration(days: 365)), initialDate: due);
-                if (d != null) setState(() => due = d);
-              },
-            ),
-          ]),
-          const SizedBox(height: Gap.lg),
-          Banner2(text: 'Due on ${Fmt.longDay(dayKey(due))}', icon: Icons.event_rounded, fg: AppColors.primary, bg: AppColors.primaryContainer),
-          const SizedBox(height: Gap.lg),
-          FieldLabel(
-            'Note (optional, non-medical)',
-            child: TextField(controller: note, maxLength: 40, decoration: const InputDecoration(hintText: 'e.g. Review, Bring reports')),
-          ),
-          Text('The patient gets an app reminder automatically.', style: AppText.labelSmall),
-        ]),
-      ),
-    ),
-  );
-  note.dispose();
-  if (saved == true && context.mounted) showSnack(context, 'Follow-up set.');
 }
