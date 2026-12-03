@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:asani_core/asani_core.dart';
 import 'package:asani_ui/asani_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/clinic_theme.dart';
 import 'desktop.dart' show TableColumn;
@@ -18,6 +19,11 @@ export 'desktop.dart' hide AppColors;
 
 /// Text styles of the board that the shared scale does not have.
 abstract final class ClinicText {
+  /// The clinic name on the sidebar (board W-10: Fraunces 600). Plain serif when fonts are not fetched (tests).
+  static TextStyle serif(double size, {Color? color}) => AppText.useGoogleFonts
+      ? GoogleFonts.fraunces(fontSize: size, fontWeight: FontWeight.w600, height: 1.08, letterSpacing: -0.01 * size, color: color)
+      : TextStyle(fontFamily: 'Georgia', fontSize: size, fontWeight: FontWeight.w600, height: 1.08, letterSpacing: -0.01 * size, color: color);
+
   static TextStyle get pageTitle => AppText.titleLarge.copyWith(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3);
   static TextStyle get cardTitle => AppText.titleSmall.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
   static TextStyle get body => AppText.bodyMedium.copyWith(color: AppColors.textPrimary);

@@ -83,56 +83,74 @@ class _Sidebar extends ConsumerWidget {
       child: Material(
         type: MaterialType.transparency,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // Scrolls on short screens; the login stays at the bottom.
+          // Board W-10: a cream block with the clinic's name, then the menu, then Log out.
+          if (clinic != null) _ClinicHead(clinic: clinic!) else const SizedBox(height: 22),
+          // Scrolls on short screens; Log out stays at the bottom.
           Expanded(
-            child: ListView(padding: const EdgeInsets.fromLTRB(14, 22, 14, 8), children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 2, 8, 18),
-                child: Row(children: [
-                  const AsaniLogoTile(size: 38),
-                  const SizedBox(width: 10),
-                  Text('asani', style: AppText.titleLarge.copyWith(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.onPrimary)),
-                ]),
-              ),
-              if (clinic != null) _clinicCard(clinic!),
+            child: ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 8), children: [
               _section('TODAY'),
               for (final i in _today) tile(i),
               _section('CLINIC'),
               for (final i in _clinic) tile(i),
             ]),
           ),
-          Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 18), child: _LoginCard(user: user)),
+          Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 18), child: _LogOut(user: user)),
         ]),
       ),
     );
   }
 
-  Widget _clinicCard(ClinicAccount c) => Container(
-        margin: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.onPrimary.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.onPrimary.withValues(alpha: 0.1)),
-        ),
-        child: Row(children: [
-          const IconTile(Icons.add_rounded, size: 34, bg: AppColors.primaryMid, fg: AppColors.onPrimary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.clinic.name,
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, height: 1.25)),
-              Text('${c.clinic.area}, ${c.clinic.city}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.primarySoft)),
-            ]),
-          ),
-        ]),
-      );
-
   Widget _section(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
         child: Text(text, style: ClinicText.caps.copyWith(color: ClinicColors.sideSection)),
       );
+}
+
+/// Top of the sidebar (board W-10): asani and the Open chip, the clinic's name in a serif
+/// type, the area, and a lime line.
+class _ClinicHead extends StatelessWidget {
+  const _ClinicHead({required this.clinic});
+  final ClinicAccount clinic;
+
+  /// "Al-Shifa Clinic" is shown as "Al-Shifa" and "Clinic" on two lines.
+  static String _twoLines(String name) {
+    final i = name.trim().lastIndexOf(' ');
+    return i <= 0 ? name.trim() : '${name.trim().substring(0, i)}\n${name.trim().substring(i + 1)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final open = clinic.status.acceptsBookings;
+    final c = clinic.clinic;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: const BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.only(bottomRight: Radius.circular(22))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const AsaniMark(size: 22, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Text('asani', style: AppText.titleMedium.copyWith(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primary)),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(color: open ? const Color(0xFFDCEFE3) : AppColors.warningContainer, borderRadius: BorderRadius.circular(999)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 6, height: 6, decoration: BoxDecoration(color: open ? const Color(0xFF1E5E3A) : AppColors.warningText, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+              Text(open ? 'Open' : 'Paused', style: AppText.labelSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: open ? const Color(0xFF1E5E3A) : AppColors.warningText)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        Text(_twoLines(c.name), maxLines: 3, overflow: TextOverflow.ellipsis, style: ClinicText.serif(30, color: AppColors.navy)),
+        const SizedBox(height: 4),
+        Text('${c.area}, ${c.city}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ClinicText.small.copyWith(fontSize: 12)),
+        const SizedBox(height: 10),
+        Container(width: 44, height: 4, decoration: BoxDecoration(color: ClinicColors.lime, borderRadius: BorderRadius.circular(2))),
+      ]),
+    );
+  }
 }
 
 class _NavTile extends StatelessWidget {
@@ -183,43 +201,41 @@ class _NavTile extends StatelessWidget {
   }
 }
 
-/// The clinic has one shared login (D-18), so no person's name is shown.
-class _LoginCard extends ConsumerWidget {
-  const _LoginCard({required this.user});
+/// The clinic has one shared login (D-18), so no person is named: just Log out (board W-10).
+class _LogOut extends ConsumerWidget {
+  const _LogOut({required this.user});
   final UserAccount user;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-        decoration: BoxDecoration(
-          color: AppColors.onPrimary.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.onPrimary.withValues(alpha: 0.1)),
-        ),
-        child: Row(children: [
-          const Av('Reception', size: 34, bg: AppColors.cream),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Tooltip(
-              message: user.email,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Reception', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.onPrimary)),
-                Text('Clinic login', style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.primarySoft)),
-              ]),
+  Widget build(BuildContext context, WidgetRef ref) => Tooltip(
+        message: user.email,
+        child: Semantics(
+          button: true,
+          label: 'Log out',
+          excludeSemantics: true,
+          child: Material(
+            color: AppColors.onPrimary.withValues(alpha: 0.08),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: AppColors.onPrimary.withValues(alpha: 0.1))),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () async {
+                final ok = await confirmDialog(context, title: 'Log out?', message: 'You will need your email and password to log in again.', confirmLabel: 'Log out');
+                if (!ok || !context.mounted) return;
+                // A queue banner names a patient: it must not follow to the login page.
+                ScaffoldMessenger.of(context).clearSnackBars();
+                await ref.read(repositoryProvider).signOut();
+              },
+              child: SizedBox(
+                height: 44,
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.logout_rounded, size: 16, color: AppColors.onPrimary),
+                  const SizedBox(width: 7),
+                  Text('Log out', style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onPrimary)),
+                ]),
+              ),
             ),
           ),
-          IconButton(
-            tooltip: 'Log out',
-            icon: const Icon(Icons.logout_rounded, size: 18, color: AppColors.primarySoft),
-            onPressed: () async {
-              final ok = await confirmDialog(context, title: 'Log out?', message: 'You will need your email and password to log in again.', confirmLabel: 'Log out');
-              if (!ok || !context.mounted) return;
-              // A queue banner names a patient: it must not follow to the login page.
-              ScaffoldMessenger.of(context).clearSnackBars();
-              await ref.read(repositoryProvider).signOut();
-            },
-          ),
-        ]),
+        ),
       );
 }
 
