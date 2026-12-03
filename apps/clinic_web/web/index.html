@@ -31,8 +31,31 @@
 
   <title>Asani Clinic</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* D-36 (board W-24): the drawing logo while the app starts. Green on cream; gone at the first frame. */
+    body { margin: 0; background: #F5F2EA; }
+    #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+            background: #F5F2EA; color: #004741; font: 700 14px Inter, system-ui, sans-serif; z-index: 10; }
+    #boot svg { overflow: visible; }
+    #boot path { fill: none; stroke: currentColor; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round;
+                 stroke-dasharray: 100 100; animation: boot-draw 2.4s infinite; }
+    #boot path + path { animation-delay: .15s; }
+    @keyframes boot-draw {
+      0% { stroke-dashoffset: 100; opacity: 0; animation-timing-function: cubic-bezier(.37,0,.63,1); }
+      6% { opacity: 1; }
+      50% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: cubic-bezier(.37,0,.63,1); }
+      94% { opacity: 1; }
+      100% { stroke-dashoffset: -100; opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { #boot path { animation: none; stroke-dashoffset: 0; } }
+  </style>
 </head>
 <body>
+  <div id="boot" role="status" aria-label="Loading">
+    <svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(2,-4)"><path pathLength="100" d="M43.8 34.3A22 22 0 1 0 60.9 62.8"></path><path pathLength="100" d="M62 34V64Q62 80 75 74L86 62"></path></g></svg>
+    <span>Loading…</span>
+  </div>
+  <script>window.addEventListener('flutter-first-frame', function () { var b = document.getElementById('boot'); if (b) b.remove(); });</script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

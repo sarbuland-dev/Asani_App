@@ -267,6 +267,7 @@ The search only looks at **today's tokens of this clinic**, so a code is always 
 
 ### C-17 Upcoming bookings (P1, clinic login) (D-42)
 - Pick a day: tomorrow up to the longest booking window of the clinic's doctors (default 7 days).
+- Two cards above the list (board W-26): a donut of the picked day's follow-ups (booked / not booked yet) and **Bookings per day** for the whole window; an empty day shows the "No bookings yet" card (D-86).
 - Per doctor: "N of max booked", then each token (letter-number, patient name, App / Walk-in, booked at, CANCELLED + reason).
 - View only. Check-in by code stays limited to today (BW-5); tokens move to the Queue Board on their day.
 

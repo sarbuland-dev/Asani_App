@@ -29,7 +29,7 @@ class PatientDetail extends ConsumerWidget {
     String doctorName(String id) => doctors.where((d) => d.id == id).firstOrNull?.name ?? '—';
     if (cp == null) {
       if (ref.watch(repositoryProvider).isLoadingPatient(patientId)) {
-        return const Padding(padding: EdgeInsets.all(Gap.xxl), child: SkeletonList(count: 4));
+        return const Padding(padding: EdgeInsets.all(Gap.xxl), child: PageLoading(message: 'Loading the patient…'));
       }
       return const Center(child: EmptyState(icon: Icons.person_off_outlined, title: 'Patient not found', message: 'This patient has no visits at this clinic.'));
     }

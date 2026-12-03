@@ -55,16 +55,7 @@ class AdminLoading extends StatelessWidget {
         subtitle: 'Loading…',
         search: false,
         children: [
-          Semantics(
-            label: 'Loading',
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Shimmer(height: 190),
-              SizedBox(height: 14),
-              Shimmer(height: 130),
-              SizedBox(height: 14),
-              Shimmer(height: 260),
-            ]),
-          ),
+          PageLoading(message: 'Loading the ${title.toLowerCase()}…', height: 460),
         ],
       );
 }

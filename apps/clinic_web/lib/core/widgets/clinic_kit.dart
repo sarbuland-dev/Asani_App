@@ -2,6 +2,8 @@
 /// instead of `desktop.dart`: here `AppColors` is Deep forest.
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:asani_core/asani_core.dart';
 import 'package:asani_ui/asani_ui.dart';
 import 'package:flutter/material.dart';
@@ -491,6 +493,57 @@ class BusyLabel extends StatelessWidget {
           Flexible(child: Text(busyText, overflow: TextOverflow.ellipsis, style: TextStyle(color: color))),
         ])
       : child;
+}
+
+/// W-24, opening a page: a blurred placeholder of the page, the logo loader in the middle and a
+/// short message at the bottom. The real data is not there yet, so the blurred layer is a placeholder.
+class PageLoading extends StatelessWidget {
+  const PageLoading({super.key, required this.message, this.height = 420});
+  final String message;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget block(double h, {Color color = AppColors.surface}) => Container(
+          height: h,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12), border: color == AppColors.surface ? Border.all(color: AppColors.border) : null),
+        );
+    return Semantics(
+      label: message,
+      child: SizedBox(
+        height: height,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(fit: StackFit.expand, children: [
+            ExcludeSemantics(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                child: Opacity(
+                  opacity: 0.75,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    block(40),
+                    const SizedBox(height: 10),
+                    Row(children: [Expanded(child: block(44)), const SizedBox(width: 8), Expanded(child: block(44))]),
+                    const SizedBox(height: 10),
+                    block(130, color: AppColors.primary),
+                    const SizedBox(height: 10),
+                    Expanded(child: block(80)),
+                  ]),
+                ),
+              ),
+            ),
+            const Center(child: AsaniLoader(size: 56)),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 22,
+              child: Text(message, textAlign: TextAlign.center, style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 /// Shimmering block that keeps a card's shape while it loads (W-24).
