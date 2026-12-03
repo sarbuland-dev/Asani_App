@@ -1,7 +1,10 @@
 // D-85, on demo data: the main queue button.
 import 'dart:io';
 
+import 'package:asani_core/asani_core.dart' show dayKey, pktNow;
 import 'package:asani_ui/asani_ui.dart';
+import 'package:clinic_web/data/clinic_repository.dart' show SessionAction, TokenAction;
+import 'package:flutter/material.dart' show FilledButton;
 import 'package:clinic_web/app.dart';
 import 'package:clinic_web/core/router/app_router.dart';
 import 'package:clinic_web/data/demo_clinic_repository.dart';
@@ -114,5 +117,21 @@ void main() {
     await press(t, find.text('Save follow-up'));
     await press(t, find.text('Next patient'));
     expect(find.textContaining('need a follow-up?'), findsNothing);
+  });
+
+  testWidgets('D-85 a running queue with nobody waiting shows a disabled No one waiting', (t) async {
+    await start(t);
+    await real(t, () => repo.signIn('clinic@alshifa.pk', DemoClinicRepository.demoPassword));
+    final today = dayKey(pktNow());
+    final sana = (await real(t, () => repo.loadTokens('c_alshifa', today, today))).where((x) => x.token.doctorId == 'd_sana');
+    for (final tk in sana) {
+      await real(t, () => repo.tokenAction(tk.id, TokenAction.cancel, reason: 'Test'));
+    }
+    await real(t, () => repo.session('c_alshifa', 'd_sana', SessionAction.start));
+    await press(t, find.textContaining('Dr. Sana'));
+    final button = find.widgetWithText(FilledButton, 'No one waiting');
+    expect(button, findsOneWidget);
+    expect(find.text('Next patient'), findsNothing);
+    expect(t.widget<FilledButton>(button).onPressed, isNull);
   });
 }

@@ -475,7 +475,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
         total: total,
         onOpenToken: (t) => setState(() => _selectedTokenId = t.id),
         onFollowUp: called != null && user.role.canRunQueue && !readOnly ? () => showFollowUpDialog(context, ref, called) : null,
-        actions: user.role.canRunQueue && !widget.readOnly ? _heroActions(d, day, list, !readOnly && online, readOnly, called) : null,
+        actions: user.role.canRunQueue && !widget.readOnly ? _heroActions(d, day, list, !readOnly && online, readOnly, called, nobodyWaiting: coming.isEmpty) : null,
       ),
       const SizedBox(height: 14),
       QueueStats(
@@ -562,7 +562,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
   }
 
   /// Board W-10: the big button (Start queue, then Next patient), the lime Set follow-up and Undo.
-  Widget _heroActions(Doctor d, QueueDay day, List<QueueToken> list, bool canAct, bool readOnly, QueueToken? called) {
+  Widget _heroActions(Doctor d, QueueDay day, List<QueueToken> list, bool canAct, bool readOnly, QueueToken? called, {required bool nobodyWaiting}) {
     final s = day.sessionStatus;
     final running = s == SessionStatus.running;
     final canUndo = ref.watch(repositoryProvider).canUndoNext(d.id);
@@ -592,6 +592,13 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
       main = Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Text('Session ended for today', style: AppText.labelLarge.copyWith(color: AppColors.onPrimaryMuted)),
+      );
+    } else if (running && called == null && nobodyWaiting) {
+      // Running, nobody with the doctor and nobody to call: nothing for Next to do.
+      main = FilledButton(
+        style: style(bg: AppColors.cream, fg: AppColors.primary),
+        onPressed: null,
+        child: const Text('No one waiting'),
       );
     } else {
       main = FilledButton(

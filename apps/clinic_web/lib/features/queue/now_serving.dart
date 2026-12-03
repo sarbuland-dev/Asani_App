@@ -70,7 +70,7 @@ class NowServing extends ConsumerWidget {
   Widget _patient(WidgetRef ref, QueueToken? c) {
     if (c == null) {
       return Text(
-        day.sessionStatus == SessionStatus.running ? 'Press Next to call a patient' : 'No one called yet',
+        day.sessionStatus == SessionStatus.running ? (upcoming.isEmpty ? 'No one is waiting yet' : 'Press Next to call a patient') : 'No one called yet',
         style: AppText.titleMedium.copyWith(color: AppColors.onPrimary),
       );
     }
