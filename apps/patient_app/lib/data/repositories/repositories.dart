@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:asani_core/asani_core.dart';
 
 /// Repository contracts. Screens and providers depend only on these, so the
@@ -107,6 +109,23 @@ abstract interface class PatientRepository {
   Future<Patient> addPatient({required String name, int? age, required Gender gender, required Relation relation, String? patientPhone});
   Future<void> updatePatient(Patient patient, {int? age});
   Future<void> removePatient(String patientId);
+}
+
+/// Profile photos (D-87, board P17): one small JPEG per person, private to the family.
+abstract interface class PhotoRepository {
+  /// Who has a photo (profile id → when it last changed).
+  Stream<Map<String, DateTime>> watchStamps();
+
+  /// The photo's bytes, or null when it cannot be read now.
+  Future<Uint8List?> load(String patientId, DateTime stamp);
+
+  /// Stores [jpeg] as the person's photo, replacing the old one.
+  Future<void> save(String patientId, Uint8List jpeg);
+
+  Future<void> remove(String patientId);
+
+  /// Every photo of this account (account deletion).
+  Future<void> removeAll();
 }
 
 abstract interface class FollowUpRepository {

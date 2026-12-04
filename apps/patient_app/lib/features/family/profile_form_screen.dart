@@ -49,6 +49,8 @@ class ProfileFormScreen extends ConsumerWidget {
                         );
                         if (!ok || !context.mounted) return;
                         try {
+                          // The photo goes first: afterwards the profile is no longer the account's to write to.
+                          await ref.read(photoRepositoryProvider).remove(existing.id).catchError((Object _) {});
                           await ref.read(patientRepositoryProvider).removePatient(existing.id);
                           if (context.mounted) context.go('/family');
                         } catch (e) {

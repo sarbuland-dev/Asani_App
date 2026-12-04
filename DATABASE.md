@@ -24,6 +24,7 @@ Never edit a migration that was already pushed.
 | `devices` | the app (own) | own |
 | `notifications` | backend (`notify_user`) | own |
 | `patients` | the app (own family: insert / edit / soft-delete), backend | owner; a clinic whose id is in `clinic_ids` |
+| `patient_photos` | `set_patient_photo` / `remove_patient_photo` (D-87) | owner only (no clinic, no Super Admin) |
 | `clinics` | backend / Super Admin | every signed-in user |
 | `clinic_billing` | backend / Super Admin | own clinic, Super Admin |
 | `clinic_stats` | backend | own clinic, Super Admin |
@@ -111,6 +112,17 @@ One row per person who sees a doctor. Walk-ins have no account (`owner_uid` null
   `link_walk_in_to_account`.
 
 ---
+
+### `patient_photos` (D-87)
+`patient_id` (PK, → `patients`, cascade), `owner_uid` (→ `users`, cascade), `updated_at`. Says who has a photo and when it
+changed (the app caches by that time). Select for the owner only; no direct writes: `set_patient_photo(p_patient_id)`
+checks the profile is the caller's and active and that the file exists in storage; `remove_patient_photo` deletes the row.
+The trigger `patients_drop_photo` deletes the row when a profile stops being active.
+
+**Storage bucket `patient-photos`** (private, 1 MB, `image/jpeg`): one file per person at
+`<login id>/<patient id>.jpg`. Policies on `storage.objects` (via `private.own_photo_path`): the owner reads, writes and
+replaces the file of an active profile; the owner can delete any file in their own folder; nobody else has access, clinics
+included. The app deletes the files itself (the storage API) before removing a profile or the account.
 
 ## 4. Clinics and doctors
 
@@ -201,7 +213,8 @@ Active = `booked`, `arrived`, `called`, `onHold`. "Ahead" = booked / arrived / o
 ## 8. Functions, triggers, jobs
 
 The full list with inputs, outputs and error codes is in **docs/10-supabase-migration.md §6b**. In short:
-- Patient app: `book_token`, `cancel_token`, `create_profile`, `update_phone`, `delete_my_account`.
+- Patient app: `book_token`, `cancel_token`, `create_profile`, `update_phone`, `delete_my_account`,
+  `set_patient_photo`, `remove_patient_photo`.
 - Clinic web: `queue_action`, `clinic_create_walk_in`, `clinic_lookup_phone`, `clinic_update_patient`, `set_follow_up`,
   `save_doctor`, `set_doctor_active`, `set_doctor_leave`, `cancel_doctor_tokens`, `update_clinic_settings`,
   `log_export`, `clinic_set_pin`, `clinic_verify_pin`, `clinic_login_touch`, `clinic_password_changed`,

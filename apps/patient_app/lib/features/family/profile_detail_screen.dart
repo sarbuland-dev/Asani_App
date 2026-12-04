@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../data/providers.dart';
 import '../home/home_screen.dart' show followUpBookingPath;
-import 'profile_form.dart';
+import '../photos/photo_flow.dart';
 import '../../core/widgets/bottom_clearance.dart';
 
 /// S-15 profile detail (PRD F-08, F-09; board P6): green header with back,
@@ -66,76 +66,57 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: on ? AppColors.onPrimary : Colors.transparent, width: 3)),
+                  border: Border(bottom: BorderSide(color: on ? AppColors.primary : AppColors.border, width: on ? 3 : 1)),
                 ),
                 child: Text(label,
                     textAlign: TextAlign.center,
-                    style: AppText.labelMedium.copyWith(color: on ? AppColors.onPrimary : AppColors.primarySoft, fontWeight: FontWeight.w700)),
+                    style: AppText.labelMedium.copyWith(color: on ? AppColors.primary : AppColors.textSecondary, fontWeight: FontWeight.w700)),
               ),
             ),
           ),
         );
 
+    // Board P17 (step 4): a full photo header, glass cards on the dark green, then the visits on a light sheet.
+    final clinics = completed.map((t) => t.clinicId).toSet().length;
+    final lastVisit = completed.isEmpty ? null : (completed.map((t) => t.date).toList()..sort()).last;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final subtitle = [if (patient.age() != null) '${patient.age()}', patient.gender.label, '$visits ${visits == 1 ? 'visit' : 'visits'}'].join(' · ');
+
     return StatusBarScrim(
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.navy,
         body: ListView(
           padding: EdgeInsets.zero,
           children: [
+            _MemberHero(patient: patient, subtitle: subtitle),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (followUps.isNotEmpty) ...[_DueCard(followUp: followUps.first), const SizedBox(height: 12)],
+                Row(children: [
+                  Expanded(child: _GlassStat(value: '$visits', label: 'Visits')),
+                  const SizedBox(width: 10),
+                  Expanded(child: _GlassStat(value: '$clinics', label: 'Clinics')),
+                  const SizedBox(width: 10),
+                  Expanded(child: _GlassStat(value: lastVisit == null ? '—' : months[(int.tryParse(lastVisit.substring(5, 7)) ?? 1) - 1], label: 'Last visit')),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 18),
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      const HeaderBackButton(),
-                      Expanded(
-                        child: Text('Profile',
-                            textAlign: TextAlign.center,
-                            style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
-                        onPressed: () => context.push('/family/${patient.id}/edit'),
-                        child: const Text('Edit'),
-                      ),
-                    ]),
-                    const SizedBox(height: 14),
-                    Row(children: [
-                      Container(
-                        width: 60,
-                        height: 60,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                        child: Text(Fmt.initials(patient.name),
-                            style: AppText.titleMedium.copyWith(color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w700)),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(patient.name,
-                              style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontSize: 20, fontWeight: FontWeight.w700)),
-                          Text(patientSubtitle(patient), style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13)),
-                        ]),
-                      ),
-                    ]),
-                    const SizedBox(height: Gap.sm),
-                    Row(children: [
-                      tab('Visits · $visits', !_followUps, () => setState(() => _followUps = false)),
-                      tab('Follow-ups · ${followUps.length}', _followUps, () => setState(() => _followUps = true)),
-                    ]),
+              constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * 0.4),
+              decoration: const BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Row(children: [
+                    tab('Visits · $visits', !_followUps, () => setState(() => _followUps = false)),
+                    tab('Follow-ups · ${followUps.length}', _followUps, () => setState(() => _followUps = true)),
                   ]),
                 ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, bottomClearance(context)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, 16, 20, bottomClearance(context)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (_followUps) ...[
                   if (followUps.isEmpty)
                     Padding(
@@ -168,7 +149,185 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                 ],
               ]),
             ),
+              ]),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Photo header of a person (board P17): the photo fills it (or soft initials until one is added),
+/// with back and edit on top, and the name, Change photo and Edit details at the bottom.
+class _MemberHero extends ConsumerWidget {
+  const _MemberHero({required this.patient, required this.subtitle});
+  final Patient patient;
+  final String subtitle;
+
+  Widget _glass({required Widget child, required VoidCallback onTap, required String label, double radius = 999}) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: AppColors.cream.withValues(alpha: 0.14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: AppColors.cream.withValues(alpha: 0.22))),
+          child: InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: child),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bytes = ref.watch(photoProvider(patient.id)).value;
+    final height = (MediaQuery.sizeOf(context).height * 0.55).clamp(360.0, 470.0);
+    return SizedBox(
+      height: height,
+      child: Stack(fit: StackFit.expand, children: [
+        if (bytes != null)
+          ExcludeSemantics(child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true))
+        else
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF00221F), AppColors.navy, AppColors.primaryMid], stops: [0, 0.55, 1]),
+            ),
+            child: Align(
+              alignment: const Alignment(0, -0.35),
+              child: Container(
+                width: 132,
+                height: 132,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
+                child: Text(Fmt.initials(patient.name), style: AppText.headline.copyWith(color: AppColors.primary, fontSize: 46, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x5900221F), Color(0x0000221F), Color(0x2600221F), AppColors.navy],
+              stops: [0, 0.3, 0.55, 1],
+            ),
+          ),
+        ),
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const HeaderBackButton(),
+                _glass(
+                  label: 'Edit details',
+                  onTap: () => context.push('/family/${patient.id}/edit'),
+                  child: const SizedBox.square(dimension: 48, child: Icon(Icons.edit_outlined, color: AppColors.onPrimary, size: 22)),
+                ),
+              ]),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: AppColors.cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999), border: Border.all(color: AppColors.cream.withValues(alpha: 0.22))),
+                child: Text(patient.isSelf ? 'You' : patient.relation.label, style: AppText.labelSmall.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: 8),
+              Text(patient.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: AppText.headline.copyWith(color: AppColors.onPrimary, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+              Text(subtitle, style: AppText.bodyMedium.copyWith(color: AppColors.onPrimaryMuted)),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.cream, foregroundColor: AppColors.primary, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  onPressed: () => changePhoto(context, ref, patient),
+                  icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                  label: Text(bytes == null ? 'Add photo' : 'Change photo'),
+                ),
+                _glass(
+                  label: 'Edit details',
+                  radius: 16,
+                  onTap: () => context.push('/family/${patient.id}/edit'),
+                  child: SizedBox(
+                    height: 48,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text('Edit details', style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A glass number card: Visits, Clinics, Last visit.
+class _GlassStat extends StatelessWidget {
+  const _GlassStat({required this.value, required this.label});
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: '$label: $value',
+        excludeSemantics: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: AppColors.cream.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.cream.withValues(alpha: 0.22))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(value, style: AppText.headline.copyWith(color: AppColors.onPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
+            Text(label, style: AppText.labelSmall.copyWith(color: AppColors.primarySoft, fontSize: 12)),
+          ]),
+        ),
+      );
+}
+
+/// "Follow-up due Tue, 24 Nov" on a glass card; tap books it.
+class _DueCard extends ConsumerWidget {
+  const _DueCard({required this.followUp});
+  final FollowUp followUp;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final doctor = ref.watch(doctorProvider(followUp.doctorId)).value;
+    final clinic = ref.watch(clinicProvider(followUp.clinicId)).value;
+    final doc = (doctor?.name ?? '').split(' ').take(2).join(' ');
+    return Semantics(
+      button: true,
+      label: 'Follow-up due ${Fmt.shortDay(followUp.dueDate)}. Book it.',
+      excludeSemantics: true,
+      onTap: () => context.push(followUpBookingPath(followUp)),
+      child: Material(
+        color: AppColors.cream.withValues(alpha: 0.14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.cream.withValues(alpha: 0.22))),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => context.push(followUpBookingPath(followUp)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.event_repeat_rounded, color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Follow-up due ${Fmt.shortDay(followUp.dueDate)}', style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+                  Text([doc, clinic?.name ?? ''].where((e) => e.isNotEmpty).join(' · '), style: AppText.labelSmall.copyWith(color: AppColors.primarySoft, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.primarySoft),
+            ]),
+          ),
         ),
       ),
     );

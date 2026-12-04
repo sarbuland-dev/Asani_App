@@ -9,6 +9,7 @@ import 'core/config/firebase_setup.dart';
 import 'core/push/push_service.dart';
 import 'package:asani_core/asani_core.dart';
 import 'data/demo/demo_backend.dart';
+import 'data/photos/supabase_photo_repository.dart';
 import 'data/providers.dart';
 import 'data/repositories/repositories.dart';
 import 'data/supabase/supabase_auth_repository.dart';
@@ -61,6 +62,7 @@ Future<void> main() async {
     overrides.add(clinicRepositoryProvider.overrideWithValue(SupabaseClinicRepository(tokens)));
     overrides.add(queueRepositoryProvider.overrideWithValue(SupabaseQueueRepository()));
     overrides.add(patientRepositoryProvider.overrideWithValue(SupabasePatientRepository()));
+    overrides.add(photoRepositoryProvider.overrideWithValue(SupabasePhotoRepository()));
     overrides.add(followUpRepositoryProvider.overrideWithValue(SupabaseFollowUpRepository()));
     overrides.add(notificationRepositoryProvider.overrideWithValue(SupabaseNotificationRepository()));
   }

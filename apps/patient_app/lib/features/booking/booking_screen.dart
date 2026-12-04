@@ -10,6 +10,7 @@ import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/net/connectivity.dart';
 import 'package:asani_ui/asani_ui.dart';
+import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
 import '../family/profile_form.dart';
 import '../../core/widgets/dead_end.dart';
@@ -343,22 +344,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: existing != null
-                                ? AppColors.cream
-                                : (selected ? AppColors.primary : AppColors.primaryContainer),
-                          ),
-                          child: Text(Fmt.initials(p.name),
-                              style: AppText.labelMedium.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: existing != null
-                                      ? AppColors.textSecondary
-                                      : (selected ? AppColors.onPrimary : AppColors.primary))),
+                        PersonPhoto(
+                          patientId: p.id,
+                          name: p.name,
+                          size: 44,
+                          background: existing != null ? AppColors.cream : (selected ? AppColors.primary : AppColors.primaryContainer),
+                          foreground: existing != null ? AppColors.textSecondary : (selected ? AppColors.onPrimary : AppColors.primary),
                         ),
                         const SizedBox(width: Gap.md),
                         Expanded(
@@ -723,14 +714,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
           decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(18)),
           child: Row(children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-              child: Text(Fmt.initials(patient.name),
-                  style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-            ),
+            PersonPhoto(patientId: patient.id, name: patient.name, size: 44, dark: true),
             const SizedBox(width: Gap.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

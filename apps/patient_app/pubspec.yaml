@@ -62,6 +62,9 @@ dependencies:
   # D-52: Supabase backend (email code login, Postgres, Realtime). Firebase stays for FCM only.
   supabase_flutter: ^2.10.0
   gal: ^3.0.1
+  # D-87: profile photos (camera or gallery, fitted and shrunk to a small JPEG).
+  image_picker: ^1.1.2
+  image: ^4.5.4
 
 dev_dependencies:
   flutter_test:

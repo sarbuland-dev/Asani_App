@@ -209,6 +209,7 @@ Skip or Get started → S-02. Not shown again after sign-out.
 - "Wrong number? Change" link back to S-02.
 
 ### S-04 Tell us about you (first login only)
+**Step 1 of 2 (board P17, D-87): "Put a face to your profile"** comes first: an empty polaroid ("Tap to add"), Camera and Gallery, three reasons, and "Skip for now". The photo is fitted on "Fit your photo" (pinch to zoom, drag to move, Retake / Use photo) and saved once the profile exists. What follows is **Step 2 of 2**.
 Design "Live slip preview" (2026-11-17): green header ("Last step" chip, "This is how clinics will see you."), and a
 token-slip card overlapping it that fills in as the user types (initials avatar, name, "Self · age · gender").
 - Full name (person icon), Age (0–120: a number box to type in beside a ruler to slide, D-84), Gender as three big
@@ -434,7 +435,7 @@ Empty: "No saved tokens". The global offline banner is not shown on these screen
 
 ### S-13 Family tab
 - **Summary card** over the header's lower edge (board P13, D-65): "N visits so far" + one bar per member (most first, four fit, more scroll sideways; first names), then two buttons, "N live token(s)" and "N follow-up(s)" (lime tint). Zero buttons hidden. The card always shows (D-69): with no visits, "No visits yet" over an empty bar per member.
-- List of profiles: avatar initials, name, relation, age/gender, "4 visits".
+- **Board P17 (D-87):** a dark "family album" header ("Your family album · N people", a glass "+") with a polaroid for each person (photo, or an empty striped one with initials), then the summary card, then one row per person: 48 px rounded photo (or initials), name, relation · age · sex, and "N visits" or "Follow-up".
 - FAB / button: "+ Add family member".
 
 ### S-14 Profile form (add/edit)
@@ -443,7 +444,8 @@ Fields: Full name · Age (years, numeric) · Gender (Male / Female / Other segme
 - Edit mode has "Remove profile" (not for Self).
 
 ### S-15 Profile detail
-- Header: name, relation, age/gender.
+- **Board P17 (D-87):** a full photo header (initials until there is a photo) with back and edit, the relation chip, name, "age · gender · N visits", **Change photo** (or **Add photo**) and **Edit details**; glass cards for the next follow-up and Visits · Clinics · Last visit; the Visits / Follow-ups lists below on a light sheet. **Change photo** is a glass sheet: Camera, Gallery, Remove (only with a photo), and "Photos stay in your family's app".
+- Header (before D-87): name, relation, age/gender.
 - Sections: **Upcoming follow-ups**, **Visit history** (date, clinic, doctor, token #, status, wait time).
 
 ### S-16 Account

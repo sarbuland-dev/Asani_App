@@ -234,6 +234,7 @@ void main() {
     await go(t, '/family/$patientId');
     expect(find.text('Visits · $completed'), findsOneWidget);
     expect(find.text('Active token'), findsOneWidget);
-    expect(find.text('Visits'), completed > 0 ? findsOneWidget : findsNothing);
+    // One "Visits" is the number card at the top (D-87); the other is the list heading.
+    expect(find.text('Visits'), findsNWidgets(completed > 0 ? 2 : 1));
   });
 }

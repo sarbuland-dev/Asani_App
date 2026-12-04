@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +11,10 @@ import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/launch.dart';
 import '../../core/widgets/age_picker.dart';
 import '../../data/providers.dart';
+import '../../app.dart' show scaffoldMessengerKey;
+import '../../data/repositories/repositories.dart';
 import 'phone_field.dart';
+import 'photo_step.dart';
 
 /// S-04 first login ("sign up"): name, age, gender, phone + consent (PRD F-01, D-15, D-52).
 /// The phone is required but not verified; one phone = one app account (`phone-taken`).
@@ -33,6 +38,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _phone = TextEditingController();
   Gender? _gender;
   bool _agreed = false;
+
+  /// Step 1 of 2 (board P17): the photo, then the details. [_photo] is saved once the profile exists.
+  bool _photoStep = true;
+  Uint8List? _photo;
   bool _saving = false;
   String? _error;
   String? _phoneError;
@@ -69,10 +78,15 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       _error = null;
       _phoneError = null;
     });
+    // Taken now: this screen is gone as soon as the profile exists and the app moves on.
+    final patients = ref.read(patientRepositoryProvider);
+    final photos = ref.read(photoRepositoryProvider);
+    final photo = _photo;
     try {
       await ref
           .read(authRepositoryProvider)
           .createProfile(name: _cleanName, age: _ageValue!, gender: _gender!, phone: _phone.text);
+      if (photo != null) unawaited(_savePhoto(patients, photos, photo));
     } on AppException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -91,8 +105,31 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   Future<void> _useAnotherEmail() => ref.read(authRepositoryProvider).signOut();
 
+  /// The photo needs the new profile's id, so it goes up right after the profile exists.
+  static Future<void> _savePhoto(PatientRepository patients, PhotoRepository photos, Uint8List jpeg) async {
+    try {
+      final list = await patients.watchMyPatients().firstWhere((l) => l.any((p) => p.isSelf)).timeout(const Duration(seconds: 20));
+      await photos.save(list.firstWhere((p) => p.isSelf).id, jpeg);
+    } catch (e) {
+      AppLogger.warn('first photo not saved: $e');
+      scaffoldMessengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('We could not save your photo. You can add it from the Family tab.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_photoStep) {
+      return PhotoStep(
+        onChosen: (jpeg) => setState(() {
+          _photo = jpeg;
+          _photoStep = false;
+        }),
+        onSkip: () => setState(() => _photoStep = false),
+        onBack: _useAnotherEmail,
+      );
+    }
     final link = AppText.bodyLarge.copyWith(
         color: AppColors.primary, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: AppColors.primary);
 
@@ -267,12 +304,30 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                         textAlign: TextAlign.center,
                         style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
                   ),
-                  const SizedBox(width: 44),
+                  // The photo chosen in step 1 (tap: back to step 1 to change it).
+                  Semantics(
+                    button: true,
+                    label: _photo == null ? 'Add a photo' : 'Change your photo',
+                    excludeSemantics: true,
+                    onTap: _saving ? null : () => setState(() => _photoStep = true),
+                    child: GestureDetector(
+                      onTap: _saving ? null : () => setState(() => _photoStep = true),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(color: AppColors.primaryMid, shape: BoxShape.circle, border: Border.all(color: AppColors.onPrimary.withValues(alpha: 0.3))),
+                        child: _photo == null
+                            ? const Icon(Icons.photo_camera_outlined, color: AppColors.onPrimary, size: 22)
+                            : Image.memory(_photo!, fit: BoxFit.cover, gaplessPlayback: true),
+                      ),
+                    ),
+                  ),
                 ]),
                 const SizedBox(height: Gap.lg),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text('Last step · this is how clinics will see you.',
+                  child: Text('Step 2 of 2 · this is how clinics will see you.',
                       style: AppText.bodyMedium.copyWith(color: AppColors.onPrimaryMuted)),
                 ),
               ],

@@ -20,6 +20,12 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [ ] iPhone: not tested at all.
 - [ ] With the app open, a cancel or skip push shows no in-app banner (the screens update live). Decide if it should.
 
+## 2b. Profile photos (D-87)
+- [ ] Try on a real Android phone and an iPhone: Camera and Gallery (permission asks, the photo fits and saves), the
+      Family album, Change photo / Remove, and the first sign-up step. Photos are stored in Supabase (dev project), private.
+- [ ] Account → Delete account does not list the photos on its panel (board P15 unchanged); the privacy page says they go.
+- [ ] Offline: a photo that was never opened on this phone shows the initials until the phone is online (no disk cache).
+
 ## 3. Left from the 28 November QA run (`qa-bug-hunt/`, local only)
 - [ ] Clinic QR / deep link (F-11): left out on purpose; waits for a real domain (Q-06).
 - [ ] Support phone / WhatsApp number for the clinic Help page (it shows the support email only, D-73).

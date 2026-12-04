@@ -13,6 +13,7 @@ import '../../core/widgets/drawn_map.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/launch.dart';
 import '../../data/location_service.dart';
+import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
 import '../clinic/clinic_card.dart' show clinicInitials;
 import '../../core/widgets/dead_end.dart';
@@ -955,13 +956,7 @@ class _FinishedView extends ConsumerWidget {
               ),
               section('Visit', [
                 Row(children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                    child: Text(Fmt.initials(s.name), style: AppText.labelMedium.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w700)),
-                  ),
+                  PersonPhoto(patientId: token.patientId, name: s.name, size: 46, background: AppColors.cream, foreground: AppColors.textSecondary),
                   const SizedBox(width: Gap.md),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

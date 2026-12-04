@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/push/push_service.dart';
 import 'demo/demo_backend.dart';
+import 'photos/memory_photo_repository.dart';
 import 'repositories/repositories.dart';
 
 /// The backend instance. Overridden in main() with the created DemoBackend;
@@ -14,6 +17,8 @@ final clinicRepositoryProvider = Provider<ClinicRepository>((ref) => ref.watch(b
 final queueRepositoryProvider = Provider<QueueRepository>((ref) => ref.watch(backendProvider));
 final tokenRepositoryProvider = Provider<TokenRepository>((ref) => ref.watch(backendProvider));
 final patientRepositoryProvider = Provider<PatientRepository>((ref) => ref.watch(backendProvider));
+/// Demo mode keeps photos in memory; Supabase mode stores them privately (D-87).
+final photoRepositoryProvider = Provider<PhotoRepository>((ref) => MemoryPhotoRepository());
 final followUpRepositoryProvider = Provider<FollowUpRepository>((ref) => ref.watch(backendProvider));
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => ref.watch(backendProvider));
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) => ref.watch(backendProvider));
@@ -169,6 +174,24 @@ final myPatientsProvider = StreamProvider<List<Patient>>((ref) {
   ref.watch(currentUserProvider.select((u) => u?.uid));
   return ref.watch(patientRepositoryProvider).watchMyPatients();
 });
+
+// ---- profile photos (D-87)
+
+/// Who has a photo and when it last changed.
+final photoStampsProvider = StreamProvider<Map<String, DateTime>>((ref) {
+  ref.watch(currentUserProvider.select((u) => u?.uid)); // per signed-in user
+  return ref.watch(photoRepositoryProvider).watchStamps();
+});
+
+/// One person's photo; null while there is none or it cannot be read (the initials show instead).
+final photoProvider = FutureProvider.family<Uint8List?, String>((ref, patientId) async {
+  final stamp = ref.watch(photoStampsProvider.select((s) => s.value?[patientId]));
+  if (stamp == null) return null;
+  return ref.read(photoRepositoryProvider).load(patientId, stamp);
+});
+
+/// The signed-in person's own profile (Self), once it is loaded.
+final selfPatientProvider = Provider<Patient?>((ref) => ref.watch(myPatientsProvider).value?.where((p) => p.isSelf).firstOrNull);
 
 final myFollowUpsProvider = StreamProvider<List<FollowUp>>((ref) {
   ref.watch(currentUserProvider.select((u) => u?.uid)); // per signed-in user

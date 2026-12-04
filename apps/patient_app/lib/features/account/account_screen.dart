@@ -10,6 +10,7 @@ import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/device.dart';
+import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
 import 'account_sheets.dart';
 import 'phone_sheet.dart';
@@ -65,14 +66,19 @@ class AccountScreen extends ConsumerWidget {
                   Text('Account', style: AppText.headline.copyWith(color: AppColors.onPrimary, fontSize: 26, fontWeight: FontWeight.w800)),
                   const SizedBox(height: Gap.lg),
                   Row(children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                      child: Text(Fmt.initials(user.name),
-                          style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
-                    ),
+                    Builder(builder: (context) {
+                      final self = ref.watch(selfPatientProvider);
+                      if (self != null) {
+                        return PersonPhoto(patientId: self.id, name: user.name, size: 52, background: AppColors.cream, foreground: AppColors.primary);
+                      }
+                      return Container(
+                        width: 52,
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
+                        child: Text(Fmt.initials(user.name), style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                      );
+                    }),
                     const SizedBox(width: Gap.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -259,6 +265,7 @@ class AccountScreen extends ConsumerWidget {
     final profiles = ref.read(myPatientsProvider).value?.length ?? 1;
     if (!await showDeletePanel(context, profiles: profiles)) return;
     try {
+      await ref.read(photoRepositoryProvider).removeAll(); // the photos are files: the database cannot delete them
       await ref.read(authRepositoryProvider).deleteAccount();
     } catch (e) {
       if (context.mounted) showSnack(context, AppException.messageOf(e));

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:asani_ui/asani_ui.dart';
+import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
 import '../clinic/clinic_card.dart';
 import 'city_sheet.dart';
@@ -154,18 +155,23 @@ class _Header extends ConsumerWidget {
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: () => context.go('/account'),
-                    child: Container(
-                      width: 56,
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.cream,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.primaryLight, width: 2),
-                      ),
-                      child: Text(Fmt.initials(name),
-                          style: AppText.titleMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
-                    ),
+                    child: Consumer(builder: (context, ref, _) {
+                      final self = ref.watch(selfPatientProvider);
+                      return Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: AppColors.cream,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.primaryLight, width: 2),
+                        ),
+                        child: self == null
+                            ? Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800))
+                            : PersonPhoto(patientId: self.id, name: name, size: 56, background: AppColors.cream, foreground: AppColors.primary),
+                      );
+                    }),
                   ),
                 ),
                 const Spacer(),

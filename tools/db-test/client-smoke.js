@@ -173,6 +173,34 @@ async function signIn(u) {
     check(docEvents.byClinic >= 1 && docEvents.byActive >= 1 && docEvents.byCity >= 1,
       'Realtime filters the app uses (clinic_id, active, city) fire', JSON.stringify(docEvents));
 
+    // ---- profile photos (D-87): private bucket, owner only
+    const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+    r = await a.from('patients').select('id').eq('relation', 'self').single();
+    const selfId = r.data?.id;
+    const photoPath = `${A.id}/${selfId}.jpg`;
+    r = await a.storage.from('patient-photos').upload(photoPath, JPEG, { contentType: 'image/jpeg', upsert: true });
+    check(!r.error, 'A uploads a photo for own profile', r.error?.message);
+    r = await a.rpc('set_patient_photo', { p_patient_id: selfId });
+    check(!r.error && r.data.ok === true, 'A: set_patient_photo', r.error?.message);
+    r = await a.from('patient_photos').select('patient_id, updated_at');
+    check(!r.error && r.data.length === 1 && r.data[0].patient_id === selfId, 'A sees the photo entry');
+    r = await a.storage.from('patient-photos').download(photoPath);
+    check(!r.error && (await r.data.arrayBuffer()).byteLength === JPEG.length, 'A downloads the same bytes', r.error?.message);
+    r = await b.storage.from('patient-photos').download(photoPath);
+    check(!!r.error, "B cannot download A's photo", r.error?.message);
+    r = await b.from('patient_photos').select('patient_id');
+    check(!r.error && r.data.length === 0, 'B sees no photo entries');
+    r = await b.storage.from('patient-photos').upload(`${A.id}/${selfId}.jpg`, JPEG, { contentType: 'image/jpeg', upsert: true });
+    check(!!r.error, "B cannot write into A's folder", r.error?.message);
+    r = await a.storage.from('patient-photos').upload(`${A.id}/${selfId}.jpg`, Buffer.from('not a jpeg'), { contentType: 'text/plain', upsert: true });
+    check(!!r.error, 'only JPEG is accepted', r.error?.message);
+    r = await a.storage.from('patient-photos').remove([photoPath]);
+    check(!r.error, 'A removes the file', r.error?.message);
+    r = await a.rpc('remove_patient_photo', { p_patient_id: selfId });
+    check(!r.error, 'A: remove_patient_photo', r.error?.message);
+    r = await a.from('patient_photos').select('patient_id');
+    check(!r.error && r.data.length === 0, 'the entry is gone');
+
     // ---- device for pushes (PushService → devices)
     r = await a.from('devices').upsert({ user_id: A.id, device_id: 'smoke', fcm_token: 'x', platform: 'android', app_version: 'smoke' }, { onConflict: 'user_id,device_id' });
     check(!r.error, 'A saves a device token', r.error?.message);

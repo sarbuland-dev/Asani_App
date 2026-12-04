@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Asani uses the camera when you take a profile photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Asani opens your photos when you choose a profile photo. Photos stay private to your family.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Asani saves your token slip to your photos when you tap Save to gallery.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
