@@ -151,7 +151,7 @@ class _DayDialogState extends State<_DayDialog> {
         title: dayNames[widget.day]!,
         width: 400,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          CancelButton(onPressed: () => Navigator.pop(context)),
           FilledButton(onPressed: _valid ? _done : null, child: const Text('Done')),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

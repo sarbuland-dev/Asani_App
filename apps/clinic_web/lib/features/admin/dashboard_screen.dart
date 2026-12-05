@@ -76,6 +76,7 @@ class AdminDashboardScreen extends ConsumerWidget {
         _hero(context, clinics, expected, collected),
         const SizedBox(height: 14),
         const _ResetRequests(),
+        const _PinRequests(),
         CardRow(gap: 14, children: [
           _tile(
             icon: Icons.warning_amber_rounded,
@@ -329,6 +330,44 @@ class _ResetRequests extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(children: [
                   Expanded(child: TwoLine(c.clinic.name, 'Asked ${WebFmt.ago(asked, now: now)}')),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                ]),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// D-90: shown only while a clinic's manager PIN reset is waiting for the Super Admin.
+class _PinRequests extends ConsumerWidget {
+  const _PinRequests();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final requests = ref.watch(pinRequestsProvider);
+    if (requests.isEmpty) return const SizedBox.shrink();
+    final now = pktNow();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Panel(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.pin_outlined, size: 20, color: AppColors.warningText),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Manager PIN reset requests', style: ClinicText.cardTitle.copyWith(fontSize: 16))),
+            CChip.amber('${requests.length}', dot: false),
+          ]),
+          const SizedBox(height: 4),
+          Text('Phone the manager to check it is them, then open the clinic and press Reset PIN.', style: ClinicText.small),
+          for (final (c, asked) in requests)
+            InkWell(
+              onTap: () => context.go('/admin/clinics/${c.id}'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(children: [
+                  Expanded(child: TwoLine(c.clinic.name, 'Asked ${WebFmt.ago(asked, now: now)} · ${c.ownerName} · ${Fmt.phone(c.ownerPhone)}')),
                   const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
                 ]),
               ),

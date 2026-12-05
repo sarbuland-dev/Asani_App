@@ -210,7 +210,7 @@ class _EditClinicDialogState extends State<_EditClinicDialog> {
       subtitle: 'Plan and monthly fee have their own button.',
       width: 640,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        CancelButton(onPressed: () => Navigator.pop(context)),
         FilledButton(onPressed: _save, child: const Text('Save changes')),
       ],
       child: Form(

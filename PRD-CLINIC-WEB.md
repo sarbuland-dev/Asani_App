@@ -256,6 +256,7 @@ The search only looks at **today's tokens of this clinic**, so a code is always 
 
 ### C-09 Follow-ups (P1)
 - **Next patient** asks "Does <name> need a follow-up?" when none was set or declined for the visit (D-85). Yes opens the panel below with a reminder and **Save and call next**.
+- The note can hold several suggestions (Review, BP check, …), up to 80 letters (D-89).
 - When completing a visit (from the Called token or history): **Set follow-up** → 3 days / 1 week / 2 weeks / 1 month / pick date, optional short note (non-medical, e.g. "Review").
 - **Follow-ups screen**: *Today*, *Upcoming*, *Missed* tabs; patient name, phone (tap to copy), doctor, due date, status (Pending / Booked / Done / Missed).
 - Missed list helps the clinic call patients back.

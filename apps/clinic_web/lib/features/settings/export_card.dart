@@ -6,6 +6,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/web/download.dart';
 import '../../core/widgets/clinic_kit.dart';
 import '../../core/widgets/pin_gate.dart';
+import '../../core/widgets/range_dialog.dart';
 import '../../data/providers.dart';
 
 /// C-14: export a date range of visits to CSV (opens in Excel). On Settings
@@ -64,7 +65,8 @@ class _ExportCardState extends ConsumerState<ExportCard> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
-              final r = await showDateRangePicker(context: context, firstDate: _today.subtract(const Duration(days: 365)), lastDate: _today, initialDateRange: _range);
+              final r = await showRangeDialog(context,
+                  first: _today.subtract(const Duration(days: 365)), last: _today, initial: _range, title: 'Dates to export', confirmLabel: 'Use these dates');
               if (r != null) setState(() => _range = r);
             },
             icon: const Icon(Icons.date_range_rounded, size: 18),

@@ -217,8 +217,8 @@ The full list with inputs, outputs and error codes is in **docs/10-supabase-migr
   `set_patient_photo`, `remove_patient_photo`, `patient_email_allowed` (callable signed out: says no to clinic / Super Admin emails, D-88).
 - Clinic web: `queue_action`, `clinic_create_walk_in`, `clinic_lookup_phone`, `clinic_update_patient`, `set_follow_up`,
   `save_doctor`, `set_doctor_active`, `set_doctor_leave`, `cancel_doctor_tokens`, `update_clinic_settings`,
-  `log_export`, `clinic_set_pin`, `clinic_verify_pin`, `clinic_login_touch`, `clinic_password_changed`,
-  `link_walk_in_to_account`.
+  `log_export`, `clinic_set_pin`, `clinic_verify_pin`, `clinic_request_pin_reset` (D-90), `clinic_login_touch`,
+  `clinic_password_changed`, `link_walk_in_to_account`.
 - Super Admin: `admin_set_clinic_status`, `admin_change_plan`, `admin_extend_pilot`, `admin_reset_clinic_pin`,
   `record_payment`, `waive_invoice`, `give_extension`, `save_admin_settings`, `admin_run_billing_jobs`,
   `admin_link_doctors`, `admin_mark_not_same`, `admin_unlink_doctor`.

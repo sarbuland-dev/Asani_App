@@ -501,6 +501,24 @@ class BusyLabel extends StatelessWidget {
       : child;
 }
 
+/// Cancel (D-91): always red, so it is never mistaken for the main button. [outlined] for forms that use outlined
+/// buttons.
+class CancelButton extends StatelessWidget {
+  const CancelButton({super.key, required this.onPressed, this.label = 'Cancel', this.outlined = false});
+  final VoidCallback? onPressed;
+  final String label;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) => outlined
+      ? OutlinedButton(
+          style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: Color(0xFFF5C2C2), width: 1.5)),
+          onPressed: onPressed,
+          child: Text(label),
+        )
+      : TextButton(style: TextButton.styleFrom(foregroundColor: AppColors.danger), onPressed: onPressed, child: Text(label));
+}
+
 /// W-24, opening a page: a blurred placeholder of the page, the logo loader in the middle and a
 /// short message at the bottom. The real data is not there yet, so the blurred layer is a placeholder.
 class PageLoading extends StatelessWidget {

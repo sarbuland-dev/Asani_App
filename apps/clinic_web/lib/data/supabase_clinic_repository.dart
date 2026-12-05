@@ -220,6 +220,7 @@ class SupabaseClinicRepository implements ClinicRepository {
         lastLoginAt: _date(r['last_login_at']),
         passwordChangedAt: _date(r['password_changed_at']),
         resetRequestedAt: _openRequest(r),
+        pinResetRequestedAt: r['pin_set'] == true ? _date(r['pin_reset_requested_at']) : null,
         pinSet: r['pin_set'] == true,
       );
 
@@ -1135,6 +1136,9 @@ class SupabaseClinicRepository implements ClinicRepository {
 
   @override
   Future<void> verifyPin(String pin) => _pinCall('clinic_verify_pin', {'p_pin': pin});
+
+  @override
+  Future<void> requestPinReset() => _call('clinic_request_pin_reset');
 
   @override
   Future<void> resetClinicPin(String clinicId) => _call('admin_reset_clinic_pin', {'p_clinic_id': clinicId});

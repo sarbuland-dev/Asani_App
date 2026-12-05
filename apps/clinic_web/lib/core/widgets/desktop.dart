@@ -448,7 +448,11 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       title: widget.title,
       width: 440,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Back')),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           style: widget.danger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
           onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),

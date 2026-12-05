@@ -221,6 +221,9 @@ abstract interface class ClinicRepository {
   Future<void> setPin(String pin, {String? currentPin});
   /// Unlocks the protected actions for 15 minutes. Throws on wrong / locked.
   Future<void> verifyPin(String pin);
+  /// The manager forgot the PIN: asks the Asani team to reset it (D-90). Nothing is reset by asking.
+  Future<void> requestPinReset();
+
   /// Super Admin: forgotten PIN.
   Future<void> resetClinicPin(String clinicId);
 

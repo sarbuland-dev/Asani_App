@@ -159,7 +159,7 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
           title: 'Change plan / fee',
           width: 440,
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            CancelButton(onPressed: () => Navigator.pop(ctx)),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
           ],
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -395,10 +395,15 @@ class _ClinicLoginCard extends ConsumerWidget {
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
                 onPressed: () => runAction(context, () => repo.resetClinicPin(c.id), success: 'Manager PIN reset. The clinic can set a new one.'),
-                child: const Text('Reset'),
+                child: const Text('Reset PIN'),
               ),
             ],
           ]),
+          if (login.pinResetRequestedAt case final asked?) ...[
+            const SizedBox(height: 10),
+            NoteBox('Asked to reset the manager PIN ${WebFmt.ago(asked, now: now)}. Phone ${c.ownerName} on ${Fmt.phone(c.ownerPhone)} to check it is them, then press Reset PIN.',
+                icon: Icons.pin_outlined),
+          ],
         ],
       ]),
     );

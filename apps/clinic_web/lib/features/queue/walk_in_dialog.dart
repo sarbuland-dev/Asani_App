@@ -216,7 +216,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
             const Divider(),
             const SizedBox(height: 14),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              CancelButton(onPressed: () => Navigator.pop(context)),
               const SizedBox(width: 10),
               SizedBox(
                 height: 48,
@@ -252,7 +252,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
       ]);
 
   /// A selectable white card with a trailing radio mark.
-  Widget _choice({required bool selected, required VoidCallback onTap, required Widget leading, required String title, required String subtitle, bool radio = true}) =>
+  Widget _choice({required bool selected, required VoidCallback onTap, required Widget leading, required String title, required String subtitle, bool radio = true, Widget? extra}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Semantics(
@@ -268,7 +268,12 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
             child: Row(children: [
               leading,
               const SizedBox(width: 12),
-              Expanded(child: TwoLine(title, subtitle)),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  TwoLine(title, subtitle),
+                  if (extra != null) ...[const SizedBox(height: 6), extra],
+                ]),
+              ),
               if (radio)
                 Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                     color: selected ? AppColors.primary : AppColors.textMuted),
@@ -290,6 +295,41 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
       leading: selected ? Av.solid(p.patient.name) : Av(p.patient.name),
       title: p.patient.name,
       subtitle: '${p.patient.relation.label} · ${age ?? '—'} ${p.patient.gender.short} · $visits',
+      extra: _followUpNote(p.patient.id),
+    );
+  }
+
+  /// D-89: reception sees that this person has a follow-up: lime when it is due today.
+  Widget? _followUpNote(String patientId) {
+    final today = ref.watch(todayProvider).value ?? dayKey(pktNow());
+    final f = ref
+        .watch(followUpsProvider(widget.clinicId))
+        .where((f) => f.patientId == patientId && f.status == FollowUpStatus.pending)
+        .firstOrNull;
+    if (f == null) return null;
+    final doctor = ref.watch(allDoctorsProvider(widget.clinicId)).where((d) => d.id == f.doctorId).firstOrNull;
+    final due = f.dueDate == today;
+    final late = f.dueDate.compareTo(today) < 0;
+    final text = due
+        ? 'Follow-up today${doctor == null ? '' : ' · ${doctor.name}'}'
+        : (late ? 'Follow-up was due ${Fmt.shortDay(f.dueDate)}' : 'Follow-up due ${Fmt.shortDay(f.dueDate)}');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: due ? ClinicColors.lime : ClinicColors.limeTint,
+        borderRadius: BorderRadius.circular(999),
+        border: due ? null : Border.all(color: ClinicColors.limeSoft),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.event_repeat_rounded, size: 14, color: due ? ClinicColors.limeInk : ClinicColors.limeText),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.labelSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: due ? ClinicColors.limeInk : ClinicColors.limeText)),
+        ),
+      ]),
     );
   }
 

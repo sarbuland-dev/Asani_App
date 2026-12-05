@@ -47,10 +47,22 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
       _busy = true;
       _error = null;
     });
+    // A new clinic (invite) waits for the Asani team: the "Password saved" page follows by itself. Anyone else
+    // (a reset email) gets "Your new password is set" and logs in again (D-89).
+    final user = ref.read(currentUserProvider);
+    final invite = ref.read(ownClinicPendingProvider);
+    if (!invite) ref.read(passwordDoneProvider.notifier).begin(user?.role == UserRole.superAdmin ? 'admin' : 'clinic');
     try {
-      await ref.read(repositoryProvider).setNewPassword(_password.text);
-      // The router moves on once needsNewPassword is false.
+      final repo = ref.read(repositoryProvider);
+      await repo.setNewPassword(_password.text);
+      if (!invite) {
+        // Saved: sign out (so the new password is used from a fresh login), then say so.
+        await repo.signOut();
+        ref.read(passwordDoneProvider.notifier).saved();
+      }
+      // A new clinic: the router moves on once needsNewPassword is false.
     } catch (e) {
+      ref.read(passwordDoneProvider.notifier).clear();
       if (mounted) setState(() => _error = AppException.messageOf(e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -110,7 +122,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                     onPressed: _busy ? null : _save,
                     child: BusyLabel(busy: _busy, busyText: 'Saving…', color: AppColors.textSecondary, child: const Text('Save password')),
                   ),
-                  TextButton(onPressed: _busy ? null : () => ref.read(repositoryProvider).signOut(), child: const Text('Cancel and log out')),
+                  CancelButton(label: 'Cancel and log out', onPressed: _busy ? null : () => ref.read(repositoryProvider).signOut()),
                 ]),
               ),
             ),

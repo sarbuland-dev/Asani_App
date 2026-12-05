@@ -577,6 +577,20 @@ void showSnack(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// Colour of the Cancel button in [confirmDialog]. The clinic web sets it to red (D-91); without it Cancel keeps the
+/// ordinary text button colour (the patient app).
+class CancelColor extends ThemeExtension<CancelColor> {
+  const CancelColor(this.color);
+  final Color color;
+
+  @override
+  CancelColor copyWith({Color? color}) => CancelColor(color ?? this.color);
+
+  @override
+  CancelColor lerp(ThemeExtension<CancelColor>? other, double t) =>
+      other is CancelColor ? CancelColor(Color.lerp(color, other.color, t) ?? color) : this;
+}
+
 /// Confirmation dialog; returns true when confirmed.
 Future<bool> confirmDialog(
   BuildContext context, {
@@ -592,7 +606,11 @@ Future<bool> confirmDialog(
       title: Text(title, style: AppText.titleLarge),
       content: Text(message, style: AppText.bodyLarge),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancelLabel)),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          style: Theme.of(ctx).extension<CancelColor>() == null ? null : TextButton.styleFrom(foregroundColor: Theme.of(ctx).extension<CancelColor>()!.color),
+          child: Text(cancelLabel),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: TextButton.styleFrom(foregroundColor: danger ? AppColors.danger : AppColors.primary),

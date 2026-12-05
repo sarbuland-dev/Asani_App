@@ -38,7 +38,7 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
   Future<void> _save() async {
     if (!(_form.currentState?.validate() ?? false)) return;
     final clinicId = ref.read(currentUserProvider)?.clinicId;
-    if (clinicId != null && (!await requireManagerPin(context, ref, clinicId) || !mounted)) return; // D-41
+    if (clinicId != null && (!await requireManagerPin(context, ref, clinicId, always: true) || !mounted)) return; // D-41, D-91: every time
     setState(() => _busy = true);
     final ok = await runAction(
       context,

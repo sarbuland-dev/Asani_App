@@ -148,10 +148,9 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
                 const Divider(color: AppColors.cream),
                 const SizedBox(height: 16),
                 Row(children: [
-                  OutlinedButton(
-                    onPressed: _step == 0 ? () => context.go('/admin/clinics') : () => setState(() => _step--),
-                    child: Text(_step == 0 ? 'Cancel' : 'Back'),
-                  ),
+                  _step == 0
+                      ? CancelButton(outlined: true, onPressed: () => context.go('/admin/clinics'))
+                      : OutlinedButton(onPressed: () => setState(() => _step--), child: const Text('Back')),
                   const Spacer(),
                   FilledButton(
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28)),

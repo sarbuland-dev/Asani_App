@@ -67,28 +67,19 @@ Future<FollowUpAnswer?> showFollowUpQuestion(BuildContext context, WidgetRef ref
               label: const Text('Yes, set follow-up'),
             ),
             const SizedBox(height: 10),
-            // Focus starts here, so a quick Enter never creates a follow-up by mistake.
-            _FocusRing(
-              child: FilledButton(
-                autofocus: true,
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), textStyle: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-                onPressed: () => Navigator.pop(ctx, FollowUpAnswer.no),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [Text('No, call next patient'), SizedBox(width: 6), Icon(Icons.chevron_right_rounded, size: 20)]),
+            // The focus starts here, so a quick Enter never creates a follow-up by mistake.
+            FilledButton(
+              autofocus: true,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                textStyle: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
               ),
+              onPressed: () => Navigator.pop(ctx, FollowUpAnswer.no),
+              child: const Text('No, call next patient'),
             ),
-            const SizedBox(height: 10),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Kbd('Enter'),
-              const SizedBox(width: 6),
-              Text('= No, call next (focus starts here)', style: AppText.labelSmall.copyWith(fontSize: 11)),
-            ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Center(
-              child: TextButton(
-                style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary, textStyle: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700)),
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
+              child: CancelButton(onPressed: () => Navigator.pop(ctx)),
             ),
             Text('Stays on ${t.label}. Nothing changes.', textAlign: TextAlign.center, style: AppText.labelSmall.copyWith(fontSize: 11, color: _faint)),
           ]),
@@ -96,34 +87,6 @@ Future<FollowUpAnswer?> showFollowUpQuestion(BuildContext context, WidgetRef ref
       ),
     ),
   );
-}
-
-/// A lime ring around the button that has the focus (board: 3 px, 3 px away).
-class _FocusRing extends StatefulWidget {
-  const _FocusRing({required this.child});
-  final Widget child;
-
-  @override
-  State<_FocusRing> createState() => _FocusRingState();
-}
-
-class _FocusRingState extends State<_FocusRing> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) => Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onFocusChange: (v) => setState(() => _focused = v),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _focused ? ClinicColors.lime : Colors.transparent, width: 3),
-          ),
-          child: widget.child,
-        ),
-      );
 }
 
 class _IconTile extends StatelessWidget {
@@ -142,6 +105,12 @@ class _IconTile extends StatelessWidget {
 }
 
 // --------------------------------------------------------------- set follow-up
+
+/// A note holds several short suggestions (D-89), up to this many letters.
+const _noteMax = 80;
+
+/// The suggestions in a note: "Review, BP check" → [Review, BP check].
+List<String> _noteParts(String text) => [for (final p in text.split(',')) if (p.trim().isNotEmpty) p.trim()];
 
 /// C-09: Set follow-up (board W-10b). With [beforeNext] (W-10c, step 2) it also reminds
 /// the receptionist and the button reads "Save and call next". Returns true when saved.
@@ -205,20 +174,43 @@ Future<bool> showFollowUpDialog(BuildContext context, WidgetRef ref, QueueToken 
                   TextSpan(text: '(optional)', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
                 ])),
                 const SizedBox(height: 8),
-                TextField(controller: note, maxLength: 40, decoration: const InputDecoration(hintText: 'e.g. Review', counterText: '')),
+                TextField(
+                  controller: note,
+                  maxLength: _noteMax,
+                  decoration: const InputDecoration(hintText: 'e.g. Review, BP check', counterText: ''),
+                ),
                 const SizedBox(height: 8),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (final s in const ['Review', 'BP check', 'Sugar test', 'Bring reports'])
-                    ActionChip(
-                      label: Text(s),
-                      backgroundColor: AppColors.cream,
-                      side: BorderSide.none,
-                      shape: const StadiumBorder(),
-                      onPressed: () => note.text = s,
-                    ),
-                ]),
+                // Tap as many as you need: each one is added to the note, and taken out again with another tap.
+                ListenableBuilder(
+                  listenable: note,
+                  builder: (context, _) {
+                    final chosen = _noteParts(note.text);
+                    return Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final s in const ['Review', 'BP check', 'Sugar test', 'Bring reports'])
+                        FilterChip(
+                          label: Text(s),
+                          selected: chosen.contains(s),
+                          showCheckmark: true,
+                          checkmarkColor: ClinicColors.limeInk,
+                          selectedColor: ClinicColors.limeSoft,
+                          backgroundColor: AppColors.cream,
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                          onSelected: (_) {
+                            final now = _noteParts(note.text); // read again: two quick taps must not use an old list
+                            final next = [...now.where((p) => p != s), if (!now.contains(s)) s].join(', ');
+                            if (next.length > _noteMax) {
+                              showSnack(context, 'The note can be $_noteMax letters long.');
+                              return;
+                            }
+                            note.text = next;
+                          },
+                        ),
+                    ]);
+                  },
+                ),
                 const SizedBox(height: 6),
-                Text('Short and not medical. No diagnosis or medicine names.', style: ClinicText.small),
+                Text('Pick one or more, or type your own. Short and not medical: no diagnosis or medicine names.', style: ClinicText.small),
                 if (!beforeNext) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -235,7 +227,7 @@ Future<bool> showFollowUpDialog(BuildContext context, WidgetRef ref, QueueToken 
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.cream))),
             child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              OutlinedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              CancelButton(outlined: true, onPressed: () => Navigator.pop(ctx)),
               const SizedBox(width: 10),
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: ClinicColors.lime, foregroundColor: ClinicColors.limeInk),

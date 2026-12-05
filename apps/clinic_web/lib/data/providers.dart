@@ -40,6 +40,25 @@ String _today(Ref ref) => ref.watch(todayProvider).value ?? dayKey(pktNow());
 final currentUserProvider = Provider<UserAccount?>((ref) => _live(ref, (r) => r.currentUser));
 
 /// D-52: opened from an invite / reset email link → choose a password first.
+/// D-89: a new password is being chosen from a reset email. [where] is where Log in goes afterwards ('clinic' or
+/// 'admin'); [saved] turns true once it is really saved and the browser is signed out: then "Your new password
+/// is set" shows. Until then the person stays on the password form.
+typedef PasswordDoneState = ({String where, bool saved});
+
+class PasswordDone extends Notifier<PasswordDoneState?> {
+  @override
+  PasswordDoneState? build() => null;
+  void begin(String where) => state = (where: where, saved: false);
+  void saved() {
+    final s = state;
+    if (s != null) state = (where: s.where, saved: true);
+  }
+
+  void clear() => state = null;
+}
+
+final passwordDoneProvider = NotifierProvider<PasswordDone, PasswordDoneState?>(PasswordDone.new);
+
 final needsNewPasswordProvider = Provider<bool>((ref) => _live(ref, (r) => r.needsNewPassword));
 
 final clinicProvider = Provider.family<ClinicAccount?, String>((ref, id) => _live(ref, (r) => r.clinic(id)));
@@ -105,6 +124,15 @@ final resetRequestsProvider = Provider<List<(ClinicAccount, DateTime)>>((ref) {
   return [
     for (final c in ref.watch(clinicsProvider))
       if (ref.watch(clinicLoginProvider(c.id))?.resetRequestedAt case final asked? when asked.isAfter(since)) (c, asked),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+});
+
+/// D-90: clinics that asked for a manager PIN reset (in the last 30 days) and are waiting, newest first.
+final pinRequestsProvider = Provider<List<(ClinicAccount, DateTime)>>((ref) {
+  final since = DateTime.now().subtract(const Duration(days: 30));
+  return [
+    for (final c in ref.watch(clinicsProvider))
+      if (ref.watch(clinicLoginProvider(c.id))?.pinResetRequestedAt case final asked? when asked.isAfter(since)) (c, asked),
   ]..sort((a, b) => b.$2.compareTo(a.$2));
 });
 

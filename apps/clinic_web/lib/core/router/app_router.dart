@@ -15,6 +15,7 @@ import '../../features/admin/payments_screen.dart';
 import '../../features/admin/same_doctor_screen.dart';
 import '../../features/auth/clinic_waiting_screen.dart';
 import '../../features/auth/confirm_link_screen.dart';
+import '../../features/auth/password_done_screen.dart';
 import '../../features/auth/link_problem_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/set_password_screen.dart';
@@ -45,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(needsNewPasswordProvider, (prev, next) => refresh.value++);
   ref.listen(emailLinkProblemProvider, (prev, next) => refresh.value++);
   ref.listen(pendingEmailLinkProvider, (prev, next) => refresh.value++);
+  ref.listen(passwordDoneProvider, (prev, next) => refresh.value++);
   // D-76: leave (or enter) the waiting screen when the clinic's status changes.
   ref.listen(ownClinicPendingProvider, (prev, next) => refresh.value++);
   ref.onDispose(refresh.dispose);
@@ -59,6 +61,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final path = state.uri.path;
       // D-81: an email link waits for "Continue", whoever is signed in here.
       if (ref.read(pendingEmailLinkProvider) != null) return path == '/confirm' ? null : '/confirm';
+      // D-89: a new password was just set from a reset email: say so, then log in again.
+      final done = ref.read(passwordDoneProvider);
+      if (done != null) {
+        final target = done.saved ? '/password-set' : '/set-password';
+        return path == target ? null : target;
+      }
+      if (path == '/password-set') return user == null ? '/login' : homeFor(user);
       if (user == null) {
         // D-77: no button leads here; the Super Admin opens /admin (and returns to it after logging out).
         if (path == '/admin' || path.startsWith('/admin/')) return path == '/admin/login' ? null : '/admin/login';
@@ -85,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', pageBuilder: (c, s) => page(const LoginScreen())),
       GoRoute(path: '/admin/login', pageBuilder: (c, s) => page(const LoginScreen(admin: true))),
       GoRoute(path: '/set-password', pageBuilder: (c, s) => page(const SetPasswordScreen())),
+      GoRoute(path: '/password-set', pageBuilder: (c, s) => page(const PasswordDoneScreen())),
       GoRoute(path: '/waiting', pageBuilder: (c, s) => page(const ClinicWaitingScreen())),
       GoRoute(path: '/link-problem', pageBuilder: (c, s) => page(const LinkProblemScreen())),
       GoRoute(path: '/confirm', pageBuilder: (c, s) => page(const ConfirmLinkScreen())),

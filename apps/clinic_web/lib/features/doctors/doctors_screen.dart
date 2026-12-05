@@ -186,10 +186,10 @@ Future<void> addDoctorLeave(BuildContext context, WidgetRef ref, Doctor doctor) 
   await runAction(context, () => repo.cancelTokensOn(doctor.id, key, reason), success: 'Leave added and $tokens tokens cancelled.');
 }
 
-/// Deactivate (manager PIN, D-41) or reactivate a doctor.
+/// Deactivate or reactivate a doctor: both ask for the manager PIN, every time (D-41, D-91).
 Future<void> toggleDoctorActive(BuildContext context, WidgetRef ref, Doctor d) async {
+  if (!await requireManagerPin(context, ref, d.clinicId, always: true) || !context.mounted) return;
   if (d.active) {
-    if (!await requireManagerPin(context, ref, d.clinicId) || !context.mounted) return; // D-41
     final ok = await confirmDialog(context,
         title: 'Deactivate ${d.name}?', message: 'No new bookings. Visit history is kept. You can reactivate later.', confirmLabel: 'Deactivate', danger: true);
     if (!ok || !context.mounted) return;

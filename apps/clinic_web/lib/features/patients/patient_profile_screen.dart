@@ -2,14 +2,12 @@ import 'package:asani_core/asani_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/utils/formatters.dart';
 import '../../core/web/download.dart';
 import '../../core/widgets/clinic_kit.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import '../queue/walk_in_dialog.dart';
 import 'link_account_dialog.dart';
 
 /// W-14 / C-08: one patient's history at this clinic only (the right side of
@@ -44,7 +42,6 @@ class PatientDetail extends ConsumerWidget {
     // The board's buttons here are fully round.
     final outlined = OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary, shape: const StadiumBorder(), side: const BorderSide(color: AppColors.border));
-    final filled = FilledButton.styleFrom(shape: const StadiumBorder());
 
     final identity = Row(children: [
       Av.solid(p.name, size: 60),
@@ -79,17 +76,6 @@ class PatientDetail extends ConsumerWidget {
           style: outlined,
           onPressed: writable ? () => showLinkAccountDialog(context, clinicId: clinicId, walkIn: p) : null,
           child: const Text('Link to app account'),
-        ),
-      if (user.role.canRunQueue)
-        FilledButton(
-          style: filled,
-          onPressed: writable
-              ? () async {
-                  final t = await showWalkInDialog(context, clinicId, phone: p.phone, patientId: p.id);
-                  if (t != null && context.mounted) context.go('/queue');
-                }
-              : null,
-          child: const Text('Book token'),
         ),
     ]);
 
@@ -173,7 +159,7 @@ class PatientDetail extends ConsumerWidget {
           subtitle: 'For typo fixes. The change is logged.',
           width: 460,
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            CancelButton(onPressed: () => Navigator.pop(ctx)),
             FilledButton(
               onPressed: () async {
                 final a = int.tryParse(age.text);

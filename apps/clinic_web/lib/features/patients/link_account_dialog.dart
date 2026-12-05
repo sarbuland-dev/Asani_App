@@ -87,7 +87,7 @@ class _LinkAccountDialogState extends ConsumerState<_LinkAccountDialog> {
       subtitle: '${widget.walkIn.name} · walk-in profile. The app number is not verified: link only after the patient confirms.',
       width: 560,
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        CancelButton(onPressed: _busy ? null : () => Navigator.pop(context)),
         FilledButton(
           onPressed: _choice != null && _confirmed && !_busy ? _link : null,
           child: Text(_busy ? 'Linking…' : 'Link to app account'),

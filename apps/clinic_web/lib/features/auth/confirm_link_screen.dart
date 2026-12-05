@@ -80,10 +80,9 @@ class _ConfirmLinkScreenState extends ConsumerState<ConfirmLinkScreen> {
                     onPressed: _opening ? null : () => _continue(link),
                     child: BusyLabel(busy: _opening, busyText: 'Opening…', color: AppColors.textSecondary, child: const Text('Continue')),
                   ),
-                  TextButton(
-                    onPressed: _opening ? null : () => ref.read(pendingEmailLinkProvider.notifier).done(),
-                    child: Text(signedIn == null ? 'Go to log in' : 'Cancel'),
-                  ),
+                  signedIn == null
+                      ? TextButton(onPressed: _opening ? null : () => ref.read(pendingEmailLinkProvider.notifier).done(), child: const Text('Go to log in'))
+                      : CancelButton(onPressed: _opening ? null : () => ref.read(pendingEmailLinkProvider.notifier).done()),
                 ]),
               ),
             ),

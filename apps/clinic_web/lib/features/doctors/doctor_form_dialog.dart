@@ -105,7 +105,7 @@ class _DoctorFormState extends State<_DoctorForm> {
           : 'Token letter ${widget.initial!.tokenPrefix} (never changes).',
       width: 680,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        CancelButton(onPressed: () => Navigator.pop(context)),
         FilledButton(onPressed: _save, child: Text(isNew ? 'Add doctor' : 'Save changes')),
       ],
       child: Form(

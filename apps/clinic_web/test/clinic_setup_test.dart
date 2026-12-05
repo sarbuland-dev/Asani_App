@@ -132,7 +132,7 @@ void main() {
     await real(t, () => repo.signIn('typo@newclinic.pk', 'the-clinic-password'));
     await shot(t, 'clinic_waiting');
     expect(location, '/waiting');
-    expect(find.text('Password saved'), findsOneWidget);
+    expect(find.text('Your password is set'), findsOneWidget);
     container.read(routerProvider).go('/doctors');
     await settle(t);
     expect(location, '/waiting', reason: 'nothing else is reachable');

@@ -341,7 +341,7 @@ class _ResetDialogState extends ConsumerState<_ResetDialog> {
         subtitle: "We'll send you a link to set a new password.",
         width: 440,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          CancelButton(onPressed: () => Navigator.pop(context)),
           FilledButton(onPressed: _sending ? null : _send, child: Text(_sending ? 'Sending…' : 'Send link')),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [

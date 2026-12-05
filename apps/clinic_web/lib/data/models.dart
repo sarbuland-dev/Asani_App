@@ -33,6 +33,7 @@ class UserAccount {
     this.lastLoginAt,
     this.passwordChangedAt,
     this.resetRequestedAt,
+    this.pinResetRequestedAt,
     this.pinSet = false,
   });
 
@@ -52,6 +53,9 @@ class UserAccount {
   /// D-82: when this clinic asked for a password reset that it has not finished.
   final DateTime? resetRequestedAt;
 
+  /// D-90: when this clinic asked the Asani team to reset its manager PIN, if that is still open.
+  final DateTime? pinResetRequestedAt;
+
   /// D-41: a manager PIN exists (the PIN itself never leaves the server).
   final bool pinSet;
 
@@ -69,6 +73,7 @@ class UserAccount {
         lastLoginAt: lastLoginAt ?? this.lastLoginAt,
         passwordChangedAt: passwordChangedAt ?? this.passwordChangedAt,
         resetRequestedAt: resetRequestedAt,
+        pinResetRequestedAt: pinSet == false ? null : pinResetRequestedAt,
         pinSet: pinSet ?? this.pinSet,
       );
 
@@ -85,6 +90,24 @@ class UserAccount {
         lastLoginAt: lastLoginAt,
         passwordChangedAt: passwordChangedAt,
         resetRequestedAt: at,
+        pinResetRequestedAt: pinResetRequestedAt,
+        pinSet: pinSet,
+      );
+
+  /// The same login with its PIN reset request set, or (null) answered.
+  UserAccount withPinResetRequest(DateTime? at) => UserAccount(
+        uid: uid,
+        name: name,
+        email: email,
+        role: role,
+        clinicId: clinicId,
+        status: status,
+        createdAt: createdAt,
+        invitedAt: invitedAt,
+        lastLoginAt: lastLoginAt,
+        passwordChangedAt: passwordChangedAt,
+        resetRequestedAt: resetRequestedAt,
+        pinResetRequestedAt: at,
         pinSet: pinSet,
       );
 }

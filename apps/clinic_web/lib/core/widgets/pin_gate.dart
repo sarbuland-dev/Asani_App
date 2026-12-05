@@ -1,17 +1,19 @@
 import 'dart:async';
 
+import 'package:asani_core/asani_core.dart' show Fmt, pktNow;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../errors/app_exception.dart';
+import '../utils/formatters.dart';
 import 'clinic_kit.dart';
 
 /// Manager PIN (PRD D-41, board W-23).
-/// Protected: Billing, Export, Add / Deactivate doctor, Change password.
-/// Never: queue work, leave, timings. A correct PIN unlocks for 15 minutes,
-/// except Billing, which asks on every visit (D-54).
+/// Protected: Billing, Export, Add doctor, Deactivate / Reactivate doctor, Change password.
+/// Never: queue work, leave, timings. A correct PIN unlocks for 15 minutes (Export, Add doctor),
+/// except Billing (D-54), Deactivate / Reactivate doctor and Change password (D-91), which ask every time.
 DateTime? _unlockedUntil;
 
 /// The server locks the PIN for 15 minutes after 5 wrong tries. It does not
@@ -51,6 +53,7 @@ class PinBoxes extends StatefulWidget {
     this.autofocus = false,
     this.error = false,
     this.centered = true,
+    this.reveal = false,
     this.onChanged,
     this.onSubmitted,
   });
@@ -61,6 +64,9 @@ class PinBoxes extends StatefulWidget {
   final bool autofocus;
   final bool error;
   final bool centered;
+
+  /// Show the digits instead of dots (the manager chose "Show PIN", D-89).
+  final bool reveal;
   final VoidCallback? onChanged;
   final VoidCallback? onSubmitted;
 
@@ -107,7 +113,9 @@ class _PinBoxesState extends State<PinBoxes> {
           border: Border.all(color: line, width: cursor ? 2 : 1.5),
           boxShadow: cursor ? const [BoxShadow(color: ClinicColors.tint, spreadRadius: 4)] : null,
         ),
-        child: filled || widget.error ? Text('•', style: ClinicText.big(28, color: widget.error ? AppColors.danger : AppColors.primary)) : null,
+        child: filled || widget.error
+            ? Text(filled && widget.reveal && !widget.error ? widget.controller.text[i] : '•', style: ClinicText.big(28, color: widget.error ? AppColors.danger : AppColors.primary))
+            : null,
       );
     }
 
@@ -144,6 +152,21 @@ class _PinBoxesState extends State<PinBoxes> {
   }
 }
 
+/// "Show PIN" / "Hide PIN", like the eye on a password (D-89).
+class PinRevealButton extends StatelessWidget {
+  const PinRevealButton({super.key, required this.shown, required this.onChanged});
+  final bool shown;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary, minimumSize: const Size(48, 48)),
+        onPressed: () => onChanged(!shown),
+        icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
+        label: Text(shown ? 'Hide PIN' : 'Show PIN'),
+      );
+}
+
 class _PinDialog extends ConsumerStatefulWidget {
   const _PinDialog({required this.clinicId});
   final String clinicId;
@@ -159,6 +182,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
   bool _locked = false;
   bool _busy = false;
   bool _showBusy = false;
+  bool _reveal = false;
   Timer? _busyTimer;
   Timer? _countdown;
 
@@ -265,7 +289,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
               const SizedBox(height: 12),
               const NoteBox.error('Too many wrong PINs. Try again in 15 minutes.'),
               const SizedBox(height: 10),
-              Text('Forgot the PIN? Ask Asani to reset it from the admin panel.', textAlign: TextAlign.center, style: ClinicText.small),
+              Text('Forgot the PIN? Open Settings → Manager PIN and press Forgot PIN?', textAlign: TextAlign.center, style: ClinicText.small),
               const SizedBox(height: 14),
               OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Close')),
             ] else ...[
@@ -278,9 +302,11 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
                 label: 'PIN',
                 autofocus: true,
                 error: bad && _pin.text.isEmpty,
+                reveal: _reveal,
                 onChanged: () => setState(() => _error = null),
                 onSubmitted: _check,
               ),
+              Center(child: PinRevealButton(shown: _reveal, onChanged: (v) => setState(() => _reveal = v))),
               if (bad) ...[const SizedBox(height: 12), NoteBox.error(_error!)],
               const SizedBox(height: 14),
               SizedBox(
@@ -292,11 +318,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
                 ),
               ),
               const SizedBox(height: 4),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
+              CancelButton(onPressed: () => Navigator.pop(context, false)),
             ],
           ]),
         ),
@@ -362,6 +384,7 @@ class _PinGuardState extends ConsumerState<PinGuard> {
 
   /// Keeps the create form on screen while the new PIN is being saved.
   bool _creating = false;
+  bool _reveal = false;
   String? _error;
 
   @override
@@ -424,9 +447,10 @@ class _PinGuardState extends ConsumerState<PinGuard> {
         SizedBox(
           width: 260,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            LabeledField('New PIN', child: PinBoxes(controller: _new, label: 'New PIN', autofocus: true)),
+            LabeledField('New PIN', child: PinBoxes(controller: _new, label: 'New PIN', autofocus: true, reveal: _reveal)),
             const SizedBox(height: 12),
-            LabeledField('Type it again', child: PinBoxes(controller: _repeat, label: 'Repeat PIN', onSubmitted: _create)),
+            LabeledField('Type it again', child: PinBoxes(controller: _repeat, label: 'Repeat PIN', reveal: _reveal, onSubmitted: _create)),
+            Center(child: PinRevealButton(shown: _reveal, onChanged: (v) => setState(() => _reveal = v))),
             if (_error != null) ...[const SizedBox(height: 12), NoteBox.error(_error!)],
             const SizedBox(height: 14),
             FilledButton(
@@ -435,7 +459,7 @@ class _PinGuardState extends ConsumerState<PinGuard> {
             ),
             const SizedBox(height: 10),
             Text(
-              'The same PIN protects Export, Add / Deactivate doctor and Change password. If it is forgotten, only Asani can reset it.',
+              'The same PIN protects Export, Add doctor, Deactivate / Reactivate doctor and Change password. If it is forgotten, press Forgot PIN? in Settings.',
               textAlign: TextAlign.center,
               style: ClinicText.small,
             ),
@@ -482,6 +506,7 @@ class _ManagerPinCardState extends ConsumerState<ManagerPinCard> {
   final _next = TextEditingController();
   String? _msg;
   bool _ok = false;
+  bool _reveal = false;
 
   @override
   void dispose() {
@@ -515,9 +540,45 @@ class _ManagerPinCardState extends ConsumerState<ManagerPinCard> {
     }
   }
 
+  /// D-90: "Forgot PIN?" asks the Asani team; once asked, this says what happens next.
+  Widget _forgot() {
+    final login = ref.read(repositoryProvider).clinicLogin(widget.clinicId);
+    final asked = login?.pinResetRequestedAt;
+    final phone = ref.watch(clinicProvider(widget.clinicId))?.ownerPhone;
+    if (asked != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: NoteBox.tint(
+          'Reset requested ${WebFmt.ago(asked, now: pktNow())}. The Asani team will phone ${phone == null || phone.isEmpty ? 'the clinic' : Fmt.phone(phone)} to check it is you, then reset the PIN. '
+          'Until then the old PIN still works.',
+          icon: Icons.schedule_rounded,
+        ),
+      );
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton(
+        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary, minimumSize: const Size(48, 48)),
+        onPressed: () async {
+          final ok = await confirmDialog(
+            context,
+            title: 'Ask Asani to reset your PIN?',
+            message: 'The Asani team will phone ${phone == null || phone.isEmpty ? 'the clinic' : Fmt.phone(phone)} to check it is the manager, then reset the PIN. '
+                'After that you set a new PIN here. Until then the old PIN still works.',
+            confirmLabel: 'Send request',
+          );
+          if (!ok || !mounted) return;
+          await runAction(context, () => ref.read(repositoryProvider).requestPinReset(), success: 'Request sent. The Asani team will call you.');
+        },
+        child: const Text('Forgot PIN?'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(currentUserProvider);
+    ref.watch(repoTickProvider);
     final has = _pinSet(ref, widget.clinicId);
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -530,18 +591,20 @@ class _ManagerPinCardState extends ConsumerState<ManagerPinCard> {
         const SizedBox(height: 12),
         Text(
           has
-              ? 'Protects Billing, Export, Add / Deactivate doctor and Change password. Billing asks every time; the others stay unlocked for 15 minutes. Forgot it? Ask Asani to reset it.'
-              : 'Set a 4-digit PIN so the reception cannot open Billing, Export, Add / Deactivate doctor or Change password.',
+              ? 'Protects Billing, Export, Add doctor, Deactivate / Reactivate doctor and Change password. Billing, Deactivate / Reactivate and Change password ask every time; Export and Add doctor stay unlocked for 15 minutes.'
+              : 'Set a 4-digit PIN so the reception cannot open Billing, Export, Add or Deactivate / Reactivate a doctor, or Change password.',
           style: AppText.bodyMedium.copyWith(fontSize: 13),
         ),
         const SizedBox(height: 14),
         if (has) ...[
-          LabeledField('Current PIN', child: PinBoxes(controller: _current, label: 'Current PIN', centered: false)),
+          LabeledField('Current PIN', child: PinBoxes(controller: _current, label: 'Current PIN', centered: false, reveal: _reveal)),
           const SizedBox(height: 12),
         ],
-        LabeledField('New PIN', child: PinBoxes(controller: _next, label: 'New PIN', centered: false, onSubmitted: () => _save(has))),
-        const SizedBox(height: 14),
+        LabeledField('New PIN', child: PinBoxes(controller: _next, label: 'New PIN', centered: false, reveal: _reveal, onSubmitted: () => _save(has))),
+        Align(alignment: Alignment.centerLeft, child: PinRevealButton(shown: _reveal, onChanged: (v) => setState(() => _reveal = v))),
+        const SizedBox(height: 6),
         FilledButton(onPressed: () => _save(has), child: Text(has ? 'Change PIN' : 'Set PIN')),
+        if (has) _forgot(),
         if (_msg != null) ...[
           const SizedBox(height: 10),
           _ok ? NoteBox.tint(_msg!) : NoteBox.error(_msg!),

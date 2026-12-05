@@ -93,7 +93,7 @@ void main() {
       await settle(t);
       expect(location, '/set-password', reason: path);
     }
-    expect(find.text('Password saved'), findsNothing);
+    expect(find.text('Your password is set'), findsNothing);
 
     await t.enterText(find.byType(TextField).first, '        ');
     await t.enterText(find.byType(TextField).last, '        ');
@@ -104,7 +104,7 @@ void main() {
     await t.enterText(find.byType(TextField).last, 'a-real-password');
     await press(t, find.text('Save password'));
     expect(location, '/waiting');
-    expect(find.text('Password saved'), findsOneWidget);
+    expect(find.text('Your password is set'), findsOneWidget);
   });
 
   testWidgets('P7 "Forgot password?" needs an email', (t) async {

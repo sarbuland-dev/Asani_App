@@ -81,6 +81,8 @@ ThemeData buildClinicTheme() {
       error: AppColors.danger,
     ),
     scaffoldBackgroundColor: ClinicColors.page,
+    // D-91: every Cancel is red, also in the shared confirm dialog and the system date picker.
+    extensions: const [CancelColor(AppColors.danger)],
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
@@ -148,7 +150,11 @@ ThemeData buildClinicTheme() {
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.onPrimary : AppColors.textSecondary),
       trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.primary : AppColors.borderStrong),
     ),
-    datePickerTheme: const DatePickerThemeData(backgroundColor: AppColors.surface, surfaceTintColor: Colors.transparent),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      cancelButtonStyle: TextButton.styleFrom(foregroundColor: AppColors.danger),
+    ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(8)),

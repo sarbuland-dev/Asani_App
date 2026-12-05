@@ -98,16 +98,19 @@ class DemoClinicRepository implements ClinicRepository {
   /// New clinics that have not saved a password yet.
   final _passwordToChoose = <String>{};
 
-  /// Demo "emails": a link's hash is `invite-<clinicId>` and works once.
+  /// Demo "emails": a link's hash is `invite-<clinicId>` (a new clinic) or `reset-<clinicId>` (a forgotten password)
+  /// and works once.
   final usedEmailLinks = <String>{};
 
   @override
   Future<void> openEmailLink(String type, String tokenHash) async {
     await _latency(300);
-    final id = tokenHash.startsWith('invite-') ? tokenHash.substring(7) : null;
+    final reset = tokenHash.startsWith('reset-');
+    final id = tokenHash.startsWith('invite-') ? tokenHash.substring(7) : (reset ? tokenHash.substring(6) : null);
     if (id == null || clinicLogin(id) == null || !usedEmailLinks.add(tokenHash)) {
       throw const AppException('link-expired', 'This link has expired or was already used.');
     }
+    if (reset) _passwordToChoose.add(id);
     clinicOpensInviteLink(id);
   }
 
@@ -204,7 +207,7 @@ class DemoClinicRepository implements ClinicRepository {
   @override
   bool get needsNewPassword {
     final id = _user?.clinicId;
-    return id != null && _passwordToChoose.contains(id) && _clinics[id]?.status == ClinicStatus.pending;
+    return id != null && _passwordToChoose.contains(id);
   }
 
   @override
@@ -1039,6 +1042,22 @@ class DemoClinicRepository implements ClinicRepository {
     } finally {
       _notify();
     }
+  }
+
+  @override
+  Future<void> requestPinReset() async {
+    final u = _requireUser();
+    final clinicId = u.clinicId ?? (throw AppException.notAllowed);
+    await _latency();
+    if (!_pins.containsKey(clinicId)) throw const AppException('no-pin', 'No manager PIN is set yet.');
+    final login = clinicLogin(clinicId)!;
+    if (login.pinResetRequestedAt != null && _now.difference(login.pinResetRequestedAt!) < const Duration(minutes: 5)) return;
+    for (final e in _staff.entries.toList()) {
+      if (e.value.clinicId == clinicId && e.value.isClinic) _staff[e.key] = e.value.withPinResetRequest(_now);
+    }
+    if (_user?.clinicId == clinicId && _user!.isClinic) _user = _user!.withPinResetRequest(_now);
+    _log(clinicId, 'asked to reset the manager PIN', login.email);
+    _notify();
   }
 
   @override
