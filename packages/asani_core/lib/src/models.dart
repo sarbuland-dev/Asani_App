@@ -1,3 +1,4 @@
+import 'formatters.dart';
 import 'dates.dart';
 import 'speciality.dart';
 import 'enums.dart';
@@ -183,6 +184,7 @@ class Clinic {
     this.location,
     this.status = ClinicStatus.active,
     this.doctorCount = 0,
+    this.hours = const {},
   });
 
   final String id;
@@ -194,6 +196,32 @@ class Clinic {
   final GeoPoint? location;
   final ClinicStatus status;
   final int doctorCount;
+
+  /// Opening hours (D-92): keys mon…sun → hours, or null / missing when closed.
+  /// Information for patients only; booking follows the doctors' timings.
+  final Map<String, DaySchedule?> hours;
+
+  bool get hasHours => hours.values.any((h) => h != null);
+
+  /// Hours for the clinic page, e.g. ["Mon–Sat · 9 AM–9 PM", "Sun · Closed"]. Neighbouring days with the same
+  /// hours are joined. Empty when the clinic has not set any hours.
+  List<String> get hoursLines {
+    if (!hasHours) return const [];
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    String text(DaySchedule? s) => s == null ? 'Closed' : Fmt.timeRangeShort(s);
+    final lines = <String>[];
+    var i = 0;
+    while (i < 7) {
+      var j = i;
+      final here = hours[weekdayKeys[i]];
+      while (j + 1 < 7 && text(hours[weekdayKeys[j + 1]]) == text(here)) {
+        j++;
+      }
+      lines.add('${i == j ? names[i] : '${names[i]}–${names[j]}'} · ${text(here)}');
+      i = j + 1;
+    }
+    return lines;
+  }
 
   /// F-02: name or area, case-insensitive, partial match.
   bool matches(String query) {
@@ -213,6 +241,7 @@ class Clinic {
         'location': location == null ? null : {'lat': location!.lat, 'lng': location!.lng},
         'status': status.name,
         'doctorCount': doctorCount,
+        'hours': {for (final e in hours.entries) e.key: e.value?.toMap()},
         'timezone': 'Asia/Karachi',
       };
 
@@ -228,6 +257,9 @@ class Clinic {
       location: loc == null ? null : GeoPoint((loc['lat'] as num).toDouble(), (loc['lng'] as num).toDouble()),
       status: ClinicStatus.parse(m['status']),
       doctorCount: (m['doctorCount'] as int?) ?? 0,
+      hours: {
+        for (final e in ((m['hours'] as Map?) ?? const {}).entries) e.key as String: DaySchedule.fromMap(e.value),
+      },
     );
   }
 }

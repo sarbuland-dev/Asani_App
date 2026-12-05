@@ -62,7 +62,7 @@ class SupabaseClinicRepository implements ClinicRepository {
   final _answered = <String>{};
 
   /// What the Super Admin's dashboard and clinics list are built from.
-  static const _adminStreams = ['clinics', 'billing', 'stats', 'doctors', 'logins', 'invoices', 'activity'];
+  static const _adminStreams = ['clinics', 'billing', 'stats', 'doctors', 'logins', 'invoices', 'activity', 'notifications'];
   Timer? _notifyTimer;
 
   UserAccount? _user;
@@ -90,6 +90,7 @@ class SupabaseClinicRepository implements ClinicRepository {
   final _logins = <String, UserAccount>{};
   final _invoices = <String, Invoice>{};
   final _activity = <ActivityLog>[];
+  final _notifications = <AdminNotification>[];
   final _stats = <String, (int, int)>{};
   AdminSettings _settings = const AdminSettings();
 
@@ -143,6 +144,7 @@ class SupabaseClinicRepository implements ClinicRepository {
       'location': (lat is num && lng is num) ? {'lat': lat, 'lng': lng} : null,
       'status': r['status'],
       'doctorCount': (r['doctor_count'] as num?)?.toInt() ?? 0,
+      'hours': r['hours'],
     });
   }
 
@@ -270,6 +272,17 @@ class SupabaseClinicRepository implements ClinicRepository {
     );
   }
 
+  static AdminNotification _notificationFrom(Map<String, dynamic> r) => AdminNotification(
+        id: r['id'] as String,
+        kind: NotificationKind.parse(r['kind']),
+        clinicId: r['clinic_id'] as String,
+        clinicName: (r['clinic_name'] as String?) ?? '',
+        body: (r['body'] as String?) ?? '',
+        createdAt: _date(r['created_at']) ?? DateTime.now(),
+        readAt: _date(r['read_at']),
+        resolvedAt: _date(r['resolved_at']),
+      );
+
   static AdminSettings _settingsFrom(Map<String, dynamic>? m) {
     if (m == null) return const AdminSettings();
     final p = (m['prices'] as Map?) ?? const {};
@@ -373,6 +386,7 @@ class SupabaseClinicRepository implements ClinicRepository {
     _hasPmdc.clear();
     _loadedDates.clear();
     _activity.clear();
+    _notifications.clear();
     _user = null;
     _notify();
   }
@@ -511,6 +525,11 @@ class SupabaseClinicRepository implements ClinicRepository {
       _activity
         ..clear()
         ..addAll(rows.map(_logFrom));
+    });
+    _watch('notifications', _db.from('admin_notifications').stream(primaryKey: ['id']).order('created_at', ascending: false).limit(300), (rows) {
+      _notifications
+        ..clear()
+        ..addAll(rows.map(_notificationFrom));
     });
     _watchSettings();
     _watchToday(); // "View queue" of any clinic
@@ -920,6 +939,18 @@ class SupabaseClinicRepository implements ClinicRepository {
   List<ActivityLog> activity({String? clinicId}) => _activity.where((a) => clinicId == null || a.clinicId == clinicId).toList();
 
   @override
+  List<AdminNotification> adminNotifications() => List.unmodifiable(_notifications);
+
+  @override
+  Future<void> markClinicNotificationsRead(String clinicId) async {
+    if (!_notifications.any((n) => n.clinicId == clinicId && n.unread)) return;
+    await _call('admin_mark_clinic_notifications_read', {'p_clinic_id': clinicId});
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() => _call('admin_mark_all_notifications_read');
+
+  @override
   AdminSettings get settings => _settings;
 
   @override
@@ -1115,7 +1146,7 @@ class SupabaseClinicRepository implements ClinicRepository {
   Future<void> setDoctorActive(String doctorId, bool active) => _call('set_doctor_active', {'p_doctor_id': doctorId, 'p_active': active});
 
   @override
-  Future<void> updateClinicSettings(String clinicId, {String? address, String? area, String? phone, PrintFormat? printFormat, String? name, GeoPoint? location}) {
+  Future<void> updateClinicSettings(String clinicId, {String? address, String? area, String? phone, PrintFormat? printFormat, String? name, GeoPoint? location, Map<String, DaySchedule?>? hours}) {
     final c = _account(clinicId);
     final loc = location ?? c?.clinic.location;
     return _call('update_clinic_settings', {
@@ -1125,6 +1156,7 @@ class SupabaseClinicRepository implements ClinicRepository {
       'p_print_format': (printFormat ?? c?.printFormat ?? PrintFormat.thermal80).name,
       'p_lat': loc?.lat,
       'p_lng': loc?.lng,
+      if (hours != null) 'p_hours': {for (final e in hours.entries) e.key: e.value?.toMap()},
     });
   }
 

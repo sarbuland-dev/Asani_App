@@ -7,6 +7,7 @@ import '../../core/widgets/pin_gate.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../account/change_password_screen.dart';
+import 'clinic_hours_card.dart';
 import 'export_card.dart';
 
 /// W-18/19 / C-13: clinic details, print format, password, manager PIN and
@@ -59,6 +60,8 @@ class _ClinicSettingsScreenState extends ConsumerState<ClinicSettingsScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _details(c),
+            const SizedBox(height: 18),
+            ClinicHoursCard(clinicId: widget.clinicId, hours: c.clinic.hours, canSave: c.status.acceptsBookings),
             const SizedBox(height: 18),
             const ChangePasswordCard(),
           ]),

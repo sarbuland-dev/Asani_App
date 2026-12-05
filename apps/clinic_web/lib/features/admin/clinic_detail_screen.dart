@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,8 +20,11 @@ enum _Tab { info, doctors, payments, activity, usage }
 
 /// A-12 / A-03: one clinic, in tabs, with admin actions.
 class ClinicDetailScreen extends ConsumerStatefulWidget {
-  const ClinicDetailScreen({super.key, required this.clinicId});
+  const ClinicDetailScreen({super.key, required this.clinicId, this.focus});
   final String clinicId;
+
+  /// Set when opened from a notification (D-93): 'login', 'billing' or 'top'. The matching card is outlined.
+  final String? focus;
 
   @override
   ConsumerState<ClinicDetailScreen> createState() => _ClinicDetailScreenState();
@@ -29,8 +34,18 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
   _Tab _tab = _Tab.info;
 
   @override
+  void initState() {
+    super.initState();
+    // D-93: opening the clinic marks its notifications as read.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(repositoryProvider).markClinicNotificationsRead(widget.clinicId));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final id = widget.clinicId;
+    final unreadElsewhere = ref.watch(unreadNotificationsProvider);
     final c = ref.watch(clinicProvider(id));
     if (c == null) return const Center(child: EmptyState(icon: Icons.search_off_rounded, title: 'Clinic not found', message: 'It may have been removed.'));
     final doctors = ref.watch(allDoctorsProvider(id));
@@ -38,6 +53,14 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
     return AdminPage(
       title: 'Clinics › ${c.clinic.name}',
       subtitle: 'Clinic detail',
+      actions: [
+        if (widget.focus != null)
+          TextButton.icon(
+            onPressed: () => context.go('/admin/notifications'),
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
+            label: Text(unreadElsewhere > 0 ? 'Notifications ($unreadElsewhere unread)' : 'Notifications'),
+          ),
+      ],
       children: [
         _header(c),
         const SizedBox(height: 16),
@@ -59,7 +82,7 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
         ),
         const SizedBox(height: 16),
         switch (_tab) {
-          _Tab.info => _InfoTab(c),
+          _Tab.info => _InfoTab(c, focus: widget.focus),
           _Tab.doctors => DoctorList(clinicId: id),
           _Tab.payments => _PaymentsTab(id),
           _Tab.activity => Panel(child: ActivityFeed(clinicId: id, limit: 200)),
@@ -196,8 +219,9 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
 }
 
 class _InfoTab extends ConsumerWidget {
-  const _InfoTab(this.c);
+  const _InfoTab(this.c, {this.focus});
   final ClinicAccount c;
+  final String? focus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -215,8 +239,8 @@ class _InfoTab extends ConsumerWidget {
               InfoLine('Joined', WebFmt.date(c.createdAt)),
             ]),
           ),
-          _ClinicLoginCard(c),
-          _billing(context, ref),
+          FocusFlash(active: focus == 'login', child: _ClinicLoginCard(c)),
+          FocusFlash(active: focus == 'billing', child: _billing(context, ref)),
         ]),
         const SizedBox(height: 16),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -533,5 +557,53 @@ class _UsageTab extends ConsumerWidget {
       const SizedBox(height: 16),
       _UsageChart(clinicId),
     ]);
+  }
+}
+
+/// Outlines a card in deep green for about two seconds when a notification brought the admin here (D-93).
+/// The card is scrolled into view first. With reduced motion the outline appears and goes without fading.
+class FocusFlash extends StatefulWidget {
+  const FocusFlash({super.key, required this.active, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  State<FocusFlash> createState() => _FocusFlashState();
+}
+
+class _FocusFlashState extends State<FocusFlash> {
+  bool _on = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.active) return;
+    _on = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 300), alignment: 0.1);
+    });
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _on = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedContainer(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 400),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _on ? AppColors.primary : Colors.transparent, width: 3),
+      ),
+      child: widget.child,
+    );
   }
 }

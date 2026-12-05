@@ -96,6 +96,9 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       Excel export.
 - [ ] Left out until they work (D-58): invoice numbers, payment proof screenshot, extension reason, reminder email
       preview, admin password / sign out everywhere, map picker.
+- [ ] Build Super Admin notifications (D-93, board A-22 to A-22d, approved 2026-12-05): bell item and badge, page,
+      live toast, clinic page landing with the outlined card. Needs a notifications table (or a view over PIN
+      requests, payments, pilots and status) with read state, plus Realtime for the toast.
 
 ## 13. Supabase setup (Sarbuland; steps in docs/02 §2b)
 - [ ] Auth settings: OTP 600 s and 6 digits, code-only email templates, Brevo SMTP; then log in on the phone with

@@ -11,16 +11,19 @@ final _times = [for (var m = 6 * 60; m <= 23 * 60 + 30; m += 30) minutesToHhmm(m
 /// W-17: the week as time blocks. Clicking a day opens a small popup to turn
 /// it on or off and set its start and end time.
 class WeekSchedule extends StatelessWidget {
-  const WeekSchedule({super.key, required this.schedule, required this.onChanged});
+  const WeekSchedule({super.key, required this.schedule, required this.onChanged, this.forClinic = false});
   final Map<String, DaySchedule?> schedule;
   final ValueChanged<Map<String, DaySchedule?>> onChanged;
+
+  /// Clinic opening hours (D-92): the popup says "Open" / "Closed" instead of "Working" / "Day off".
+  final bool forClinic;
 
   static const _height = 150.0;
 
   Future<void> _edit(BuildContext context, String day) async {
     final result = await showDialog<Map<String, DaySchedule?>>(
       context: context,
-      builder: (_) => _DayDialog(day: day, schedule: schedule),
+      builder: (_) => _DayDialog(day: day, schedule: schedule, forClinic: forClinic),
     );
     if (result != null) onChanged(result);
   }
@@ -103,9 +106,10 @@ class WeekSchedule extends StatelessWidget {
 }
 
 class _DayDialog extends StatefulWidget {
-  const _DayDialog({required this.day, required this.schedule});
+  const _DayDialog({required this.day, required this.schedule, required this.forClinic});
   final String day;
   final Map<String, DaySchedule?> schedule;
+  final bool forClinic;
 
   @override
   State<_DayDialog> createState() => _DayDialogState();
@@ -156,7 +160,7 @@ class _DayDialogState extends State<_DayDialog> {
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(_on ? 'Working this day' : 'Day off', style: AppText.labelMedium)),
+            Expanded(child: Text(_on ? (widget.forClinic ? 'Open this day' : 'Working this day') : (widget.forClinic ? 'Closed' : 'Day off'), style: AppText.labelMedium)),
             Switch(value: _on, onChanged: (v) => setState(() => _on = v)),
           ]),
           if (_on) ...[
@@ -173,7 +177,7 @@ class _DayDialogState extends State<_DayDialog> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _copy,
               onChanged: (v) => setState(() => _copy = v ?? false),
-              title: Text('Copy this timing to all working days', style: AppText.bodyMedium.copyWith(color: AppColors.textPrimary)),
+              title: Text(widget.forClinic ? 'Copy these hours to all open days' : 'Copy this timing to all working days', style: AppText.bodyMedium.copyWith(color: AppColors.textPrimary)),
             ),
           ],
         ]),

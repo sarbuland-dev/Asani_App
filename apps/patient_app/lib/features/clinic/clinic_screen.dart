@@ -198,6 +198,28 @@ class ClinicHeader extends ConsumerWidget {
                     ),
                   ]),
                 ),
+                if (clinic.hasHours)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+                    child: Semantics(
+                      container: true,
+                      label: 'Clinic hours: ${clinic.hoursLines.join(', ')}',
+                      excludeSemantics: true,
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(Icons.schedule_rounded, size: 16, color: AppColors.primary),
+                        ),
+                        const SizedBox(width: Gap.sm),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            for (final line in clinic.hoursLines)
+                              Text(line, style: AppText.labelSmall.copyWith(fontSize: 13, color: AppColors.textPrimary)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
                 Semantics(
                   button: true,
                   label: 'Map. Directions to ${clinic.name}',

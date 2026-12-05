@@ -262,7 +262,7 @@ class ClinicAccount {
 }
 
 /// Copy of a [Clinic] with some fields changed (core has no copyWith).
-Clinic clinicWith(Clinic c, {String? name, String? area, String? city, String? address, String? phone, GeoPoint? location, ClinicStatus? status, int? doctorCount}) =>
+Clinic clinicWith(Clinic c, {String? name, String? area, String? city, String? address, String? phone, GeoPoint? location, ClinicStatus? status, int? doctorCount, Map<String, DaySchedule?>? hours}) =>
     Clinic(
       id: c.id,
       name: name ?? c.name,
@@ -273,6 +273,7 @@ Clinic clinicWith(Clinic c, {String? name, String? area, String? city, String? a
       location: location ?? c.location,
       status: status ?? c.status,
       doctorCount: doctorCount ?? c.doctorCount,
+      hours: hours ?? c.hours,
     );
 
 enum InvoiceStatus {
@@ -338,6 +339,64 @@ class Invoice {
 }
 
 /// activityLogs/{id}: written only by the backend (A-07).
+/// D-93: what a Super Admin notification is about.
+enum NotificationKind {
+  pinReset,
+  paymentOverdue,
+  pilotEnding,
+  clinicStatus;
+
+  static NotificationKind parse(Object? v) => switch (v) {
+        'pin_reset' => pinReset,
+        'payment_overdue' => paymentOverdue,
+        'pilot_ending' => pilotEnding,
+        _ => clinicStatus,
+      };
+
+  String get label => switch (this) { pinReset => 'PIN reset', paymentOverdue => 'Payments', pilotEnding => 'Pilot ending', clinicStatus => 'Clinic status' };
+
+  /// Where the clinic page scrolls to and outlines when it is opened from this notification.
+  String get focus => switch (this) { pinReset => 'login', paymentOverdue || pilotEnding => 'billing', clinicStatus => 'top' };
+}
+
+/// D-93: one row of the Super Admin's Notifications page. [body] is the sentence after the clinic name.
+class AdminNotification {
+  const AdminNotification({
+    required this.id,
+    required this.kind,
+    required this.clinicId,
+    required this.clinicName,
+    required this.body,
+    required this.createdAt,
+    this.readAt,
+    this.resolvedAt,
+  });
+
+  final String id;
+  final NotificationKind kind;
+  final String clinicId;
+  final String clinicName;
+  final String body;
+  final DateTime createdAt;
+  final DateTime? readAt;
+
+  /// PIN reset: answered with Reset PIN.
+  final DateTime? resolvedAt;
+
+  bool get unread => readAt == null;
+
+  AdminNotification copyWith({DateTime? readAt, DateTime? resolvedAt}) => AdminNotification(
+        id: id,
+        kind: kind,
+        clinicId: clinicId,
+        clinicName: clinicName,
+        body: body,
+        createdAt: createdAt,
+        readAt: readAt ?? this.readAt,
+        resolvedAt: resolvedAt ?? this.resolvedAt,
+      );
+}
+
 class ActivityLog {
   const ActivityLog({
     required this.id,

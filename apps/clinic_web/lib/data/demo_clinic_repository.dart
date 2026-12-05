@@ -41,6 +41,7 @@ class DemoClinicRepository implements ClinicRepository {
   final _suggestions = <String, LinkSuggestion>{}; // pairId -> suggestion (D-32)
   final _invoices = <String, Invoice>{};
   final _activity = <ActivityLog>[];
+  final _notifications = <AdminNotification>[];
   final _failedLogins = <String, int>{};
   final _undo = <String, _UndoNext>{};
   AdminSettings _settings = const AdminSettings();
@@ -342,6 +343,40 @@ class DemoClinicRepository implements ClinicRepository {
       _activity.where((a) => clinicId == null || a.clinicId == clinicId).toList();
 
   @override
+  List<AdminNotification> adminNotifications() => List.unmodifiable(_notifications);
+
+  @override
+  Future<void> markClinicNotificationsRead(String clinicId) async {
+    _requireAdmin();
+    _notifications.replaceRange(0, _notifications.length, [
+      for (final n in _notifications) n.clinicId == clinicId && n.unread ? n.copyWith(readAt: _now) : n,
+    ]);
+    _notify();
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    _requireAdmin();
+    _notifications.replaceRange(0, _notifications.length, [for (final n in _notifications) n.unread ? n.copyWith(readAt: _now) : n]);
+    _notify();
+  }
+
+  /// Tests: a notification arrives while the Super Admin is in the panel (the billing job does this in Supabase).
+  void pushNotification(NotificationKind kind, String clinicId, String body) {
+    _addNotification(kind, clinicId, body);
+    _notify();
+  }
+
+  void _addNotification(NotificationKind kind, String clinicId, String body, {DateTime? at, bool read = false, DateTime? resolved}) {
+    final name = _clinics[clinicId]?.clinic.name ?? '';
+    final when = at ?? _now;
+    _notifications
+      ..add(AdminNotification(
+          id: _id('nt'), kind: kind, clinicId: clinicId, clinicName: name, body: body, createdAt: when, readAt: read ? when : null, resolvedAt: resolved))
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  @override
   AdminSettings get settings => _settings;
 
   @override
@@ -399,7 +434,17 @@ class DemoClinicRepository implements ClinicRepository {
       SessionAction.start => SessionStatus.running,
       SessionAction.pause => SessionStatus.paused,
       SessionAction.end => SessionStatus.ended,
+      SessionAction.reopen => SessionStatus.running,
     };
+    if (action == SessionAction.reopen) {
+      // D-92: only an ended session; the patients that End marked No-show come back as Booked.
+      if (day.sessionStatus != SessionStatus.ended) throw const AppException('bad-status', 'The session is not ended.');
+      for (final t in tokens(clinicId, _today).where((t) => t.token.doctorId == doctorId && t.status == TokenStatus.noShow)) {
+        if (t.history.isNotEmpty && t.history.last.action == 'No-show (session ended)') {
+          _put(_event(t, 'Back in queue (session reopened)', token: t.token.copyWith(status: TokenStatus.booked)));
+        }
+      }
+    }
     if (action == SessionAction.end) {
       // C-02: remaining Booked tokens become No-show.
       for (final t in tokens(clinicId, _today).where((t) => t.token.doctorId == doctorId && t.status == TokenStatus.booked)) {
@@ -971,14 +1016,14 @@ class DemoClinicRepository implements ClinicRepository {
   }
 
   @override
-  Future<void> updateClinicSettings(String clinicId, {String? address, String? area, String? phone, PrintFormat? printFormat, String? name, GeoPoint? location}) async {
+  Future<void> updateClinicSettings(String clinicId, {String? address, String? area, String? phone, PrintFormat? printFormat, String? name, GeoPoint? location, Map<String, DaySchedule?>? hours}) async {
     _requireUser();
     final c = _clinics[clinicId] ?? (throw AppException.generic);
     _requireWritable(clinicId); // D-68
     if ((location ?? c.clinic.location) == null) throw _noLocation; // D-31, BW-12
     await _latency();
     _clinics[clinicId] = c.copyWith(
-      clinic: clinicWith(c.clinic, address: address, area: area, phone: phone, name: name, location: location),
+      clinic: clinicWith(c.clinic, address: address, area: area, phone: phone, name: name, location: location, hours: hours),
       printFormat: printFormat,
     );
     _log(clinicId, 'updated clinic settings', c.clinic.name);
@@ -1057,6 +1102,7 @@ class DemoClinicRepository implements ClinicRepository {
     }
     if (_user?.clinicId == clinicId && _user!.isClinic) _user = _user!.withPinResetRequest(_now);
     _log(clinicId, 'asked to reset the manager PIN', login.email);
+    _addNotification(NotificationKind.pinReset, clinicId, 'asked to reset the manager PIN. Phone the manager first.');
     _notify();
   }
 
@@ -1067,6 +1113,10 @@ class DemoClinicRepository implements ClinicRepository {
     _pins.remove(clinicId);
     _setPinFlag(clinicId, false);
     _log(clinicId, 'reset manager PIN', _clinics[clinicId]?.clinic.name ?? '');
+    _notifications.replaceRange(0, _notifications.length, [
+      for (final n in _notifications)
+        n.kind == NotificationKind.pinReset && n.clinicId == clinicId && n.resolvedAt == null ? n.copyWith(readAt: n.readAt ?? _now, resolvedAt: _now) : n,
+    ]);
     _notify();
   }
 
@@ -1672,6 +1722,17 @@ class DemoClinicRepository implements ClinicRepository {
     _addedAt['d_nida'] = now.subtract(const Duration(hours: 5));
     act('c_dha', 'DHA Family Clinic', UserRole.clinic, 'exported visits', 'Last 30 days', const Duration(days: 1, hours: 2));
     _activity.sort((a, b) => b.at.compareTo(a.at));
+
+    // ---- Super Admin notifications (D-93) ----
+    void note(NotificationKind k, String clinicId, String body, Duration ago, {bool read = false, bool done = false}) =>
+        _addNotification(k, clinicId, body, at: now.subtract(ago), read: read, resolved: done ? now.subtract(ago) : null);
+    note(NotificationKind.pinReset, 'c_dha', 'asked to reset the manager PIN. Phone the manager first.', const Duration(minutes: 20));
+    note(NotificationKind.paymentOverdue, 'c_modeltown', 'payment is 9 days overdue.', const Duration(hours: 1));
+    note(NotificationKind.paymentOverdue, 'c_rehman', 'payment is 4 days overdue.', const Duration(hours: 1, minutes: 5));
+    note(NotificationKind.pilotEnding, 'c_clifton', 'pilot ends in 3 days.', const Duration(hours: 2));
+    note(NotificationKind.pinReset, 'c_citycare', 'asked to reset the manager PIN. Phone the manager first.', const Duration(hours: 5), read: true, done: true);
+    note(NotificationKind.paymentOverdue, 'c_modeltown', 'payment is 8 days overdue.', const Duration(days: 1, hours: 1), read: true);
+    note(NotificationKind.clinicStatus, 'c_rehman', 'was suspended. Invoice is unpaid.', const Duration(days: 7), read: true);
   }
 }
 

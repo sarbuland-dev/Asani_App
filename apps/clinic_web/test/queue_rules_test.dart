@@ -108,6 +108,23 @@ void main() {
     await expectLater(walkIn('Too Late'), throwsA(isA<AppException>().having((e) => e.code, 'code', 'ended')));
   });
 
+  test('D-92 Reopen session: End is undone, and only the patients End marked No-show come back', () async {
+    final booked = queue().where((t) => t.status == TokenStatus.booked).map((t) => t.id).toList();
+    expect(booked, isNotEmpty, reason: 'the demo queue has booked patients');
+    final byHand = booked.first;
+    await repo.tokenAction(byHand, TokenAction.noShow);
+    await repo.session(_clinic, _doctor, SessionAction.end);
+    expect(repo.queueDay(_clinic, _doctor, today).sessionStatus, SessionStatus.ended);
+
+    await repo.session(_clinic, _doctor, SessionAction.reopen);
+    expect(repo.queueDay(_clinic, _doctor, today).sessionStatus, SessionStatus.running);
+    expect(fresh(byHand).status, TokenStatus.noShow, reason: 'marked No-show by hand stays so');
+    for (final id in booked.skip(1)) {
+      expect(fresh(id).status, TokenStatus.booked);
+    }
+    await expectLater(repo.session(_clinic, _doctor, SessionAction.reopen), throwsA(isA<AppException>()));
+  });
+
   test("check-in finds today's token by its code", () async {
     final a = await walkIn('Sana Ali');
     expect(repo.findByCode(_clinic, a.label).token?.id, a.id);

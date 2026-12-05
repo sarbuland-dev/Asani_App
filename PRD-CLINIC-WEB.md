@@ -194,6 +194,9 @@ Priority: **P0** = must have for pilot · **P1** = should have · **P2** = later
 - **Start queue** (the big button until the queue runs; **Resume queue** when paused) → patients see "Running". Then the big button is **Next patient** (D-85).
 - **Pause** (e.g. doctor on a break) → patients see "Queue is paused".
 - **End session** → remaining *Booked* tokens become **No-show**; confirmation required ("5 tokens will be marked No-show").
+  **Reopen session** (D-92) shows on the ended session bar for the rest of the day, asks first, and puts back the tokens that End marked No-show (not the ones marked by hand).
+- **Super Admin → Notifications** (D-93): page, sidebar badge, live toast; read when the clinic is opened. See PRD.md D-93.
+- **Settings → Clinic hours** (D-92): open and close time per day, or closed. Shown to patients on the clinic page; information only.
 
 ### C-03 Next (P0)
 On **Next** for a doctor:

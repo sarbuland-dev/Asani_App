@@ -86,6 +86,12 @@ queue alerts are off or the phone has no device.
 ### `admin_users`
 `id`, `email`, `name` (shown in logs and history).
 
+### `admin_notifications` (D-93)
+One shared list for all Super Admins. `id`, `kind` (`pin_reset`, `payment_overdue`, `pilot_ending`, `clinic_status`), `clinic_id`, `clinic_name`,
+`body`, `dedupe_key` (unique: a re-run never repeats a message, e.g. `pay:<invoice>:<days>`), `created_at`, `read_at` (set when the clinic is opened),
+`resolved_at` (PIN reset done). Only the Super Admin can read it (RLS); only functions and jobs write it. In the Realtime publication.
+Written by: `clinic_request_pin_reset`, trigger `clinics_notify_status` (system status changes only) and `private.notification_jobs()`.
+
 ---
 
 ## 3. `patients`
@@ -129,7 +135,7 @@ included. The app deletes the files itself (the storage API) before removing a p
 ### `clinics`
 `name`, `name_lower` (generated), `area`, `city`, `address`, `phone`, `lat`/`lng` (**required** for new clinics and
 settings, inside Pakistan; D-31), `search_keywords`, `status` (`pilot`/`active`/`grace`/`suspended`/`cancelled`),
-`doctor_count`, `timezone`, `print_format` (`thermal80`/`a5`/`none`), `next_doctor_letter` (BW-7, never reused).
+`doctor_count`, `timezone`, `print_format` (`thermal80`/`a5`/`none`), `hours` (jsonb `{"mon": {"start": "09:00", "end": "21:00"}, "sun": null}`, a missing day = closed; information for patients, set with `update_clinic_settings(..., p_hours)`, D-92), `next_doctor_letter` (BW-7, never reused).
 Patients see `pilot`/`active`/`grace`; `suspended` only under Recent. Suspended / cancelled clinics are read-only (`private.require_writable`) but can still cancel tokens (`queue_action` cancel, `cancel_doctor_tokens`). `queue_action` also refuses `not-today`: arrive, callNow, skip, hold and backToQueue work only on the token's own day, noShow not before it (migration `20261128000100_qa_fixes.sql`, D-68; that migration also publishes `clinic_stats` and `doctor_private` to Realtime).
 
 ### `clinic_billing` (Super Admin + own clinic)
@@ -221,12 +227,13 @@ The full list with inputs, outputs and error codes is in **docs/10-supabase-migr
   `clinic_password_changed`, `link_walk_in_to_account`.
 - Super Admin: `admin_set_clinic_status`, `admin_change_plan`, `admin_extend_pilot`, `admin_reset_clinic_pin`,
   `record_payment`, `waive_invoice`, `give_extension`, `save_admin_settings`, `admin_run_billing_jobs`,
-  `admin_link_doctors`, `admin_mark_not_same`, `admin_unlink_doctor`.
+  `admin_link_doctors`, `admin_mark_not_same`, `admin_unlink_doctor`, `admin_mark_clinic_notifications_read`,
+  `admin_mark_all_notifications_read`, `admin_run_notification_jobs` (D-93).
 - Service role only: `claim_push_batch`, `finish_push`, `svc_*` (clinic logins).
 - Triggers: `on_token_status` (active numbers, skip / clinic-cancel notices), `on_queue_day_change` (3/2/1/Your turn),
   `on_push_outbox_insert` (wakes `send-push`), `guard_patient_write`, `set_updated_at`.
 - `pg_cron` (UTC): `asani-auto-close-tokens` 22:00, `asani-billing-jobs` 01:00, `asani-follow-up-reminders` 04:00,
-  `asani-cleanup` 23:00, `asani-retry-push` every minute.
+  `asani-notification-jobs` 04:00 (D-93; also deletes read rows older than 60 days), `asani-cleanup` 23:00, `asani-retry-push` every minute.
 - Errors: the exception message is the code, the hint the text, the detail JSON extras.
 
 ## 9. Indexes

@@ -10,6 +10,7 @@ import '../../features/admin/clinic_detail_screen.dart';
 import '../../features/admin/clinics_screen.dart';
 import '../../features/admin/dashboard_screen.dart';
 import '../../features/admin/defaulters_screen.dart';
+import '../../features/admin/notifications_screen.dart';
 import '../../features/admin/new_clinic_screen.dart';
 import '../../features/admin/payments_screen.dart';
 import '../../features/admin/same_doctor_screen.dart';
@@ -119,7 +120,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/admin', pageBuilder: (c, s) => page(const AdminDashboardScreen())),
           GoRoute(path: '/admin/clinics', pageBuilder: (c, s) => page(ClinicsScreen(initialStatus: s.uri.queryParameters['status'], initialQuery: s.uri.queryParameters['q']))),
           GoRoute(path: '/admin/clinics/new', pageBuilder: (c, s) => page(const NewClinicScreen())),
-          GoRoute(path: '/admin/clinics/:id', pageBuilder: (c, s) => page(ClinicDetailScreen(clinicId: s.pathParameters['id']!))),
+          GoRoute(path: '/admin/notifications', pageBuilder: (c, s) => page(const NotificationsScreen())), // D-93
+          GoRoute(
+            path: '/admin/clinics/:id',
+            pageBuilder: (c, s) => page(ClinicDetailScreen(clinicId: s.pathParameters['id']!, focus: s.uri.queryParameters['focus'])),
+          ),
           GoRoute(
             path: '/admin/clinics/:id/queue',
             pageBuilder: (c, s) => page(QueueBoardScreen(s.pathParameters['id']!, readOnly: true)),

@@ -204,11 +204,25 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
       if (!ok) return;
     }
     if (!mounted) return;
+    if (a == SessionAction.reopen) {
+      final back = list.where((t) => t.status == TokenStatus.noShow && t.history.isNotEmpty && t.history.last.action == 'No-show (session ended)').length;
+      final ok = await confirmDialog(
+        context,
+        title: "Reopen ${d.name}'s session?",
+        message: back == 0
+            ? 'The queue will run again.'
+            : '$back patient${back == 1 ? '' : 's'} marked No-show when the session ended will be back in the queue.',
+        confirmLabel: 'Reopen session',
+      );
+      if (!ok) return;
+    }
+    if (!mounted) return;
     await runAction(context, () => ref.read(repositoryProvider).session(widget.clinicId, d.id, a),
         success: switch (a) {
           SessionAction.start => 'Session started. Patients see "Running".',
           SessionAction.pause => 'Session paused. Patients see "Queue is paused".',
           SessionAction.end => 'Session ended.',
+          SessionAction.reopen => 'Session reopened. Patients see "Running".',
         });
   }
 
@@ -508,7 +522,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
       SessionStatus.running || SessionStatus.paused =>
         '${schedule == null ? '' : '${Fmt.timeRangeShort(schedule)} · '}these buttons stop or end the whole queue, not one patient',
       SessionStatus.notStarted => 'Press Start queue below when the doctor is ready.',
-      SessionStatus.ended => 'Session ended for today.',
+      SessionStatus.ended => 'Session ended for today. Ended by mistake? Reopen it.',
     };
     ButtonStyle style({bool red = false}) => OutlinedButton.styleFrom(
           minimumSize: const Size(0, 38),
@@ -555,6 +569,15 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
             onPressed: canAct && !busy ? () => _session(d, SessionAction.end, list) : null,
             icon: const Icon(Icons.stop_rounded, size: 18),
             label: const Text('End session'),
+          ),
+        ],
+        if (canRun && s == SessionStatus.ended) ...[
+          const SizedBox(width: 12),
+          OutlinedButton.icon(
+            style: style(),
+            onPressed: canAct && !busy ? () => _session(d, SessionAction.reopen, list) : null,
+            icon: const Icon(Icons.replay_rounded, size: 18),
+            label: const Text('Reopen session'),
           ),
         ],
       ]),

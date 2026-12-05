@@ -140,6 +140,11 @@ final invoicesProvider = Provider.family<List<Invoice>, String?>((ref, clinicId)
 
 final activityProvider = Provider.family<List<ActivityLog>, String?>((ref, clinicId) => _live(ref, (r) => r.activity(clinicId: clinicId)));
 
+/// D-93: the Super Admin's notifications, newest first.
+final notificationsProvider = Provider<List<AdminNotification>>((ref) => _live(ref, (r) => r.adminNotifications()));
+
+final unreadNotificationsProvider = Provider<int>((ref) => ref.watch(notificationsProvider).where((n) => n.unread).length);
+
 final adminSettingsProvider = Provider<AdminSettings>((ref) => _live(ref, (r) => r.settings));
 
 final patientProvider = Provider.family<Patient?, String>((ref, id) => _live(ref, (r) => r.patient(id)));

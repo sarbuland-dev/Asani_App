@@ -7,6 +7,7 @@ import '../../core/widgets/clinic_kit.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../admin/dashboard_screen.dart';
+import 'notification_toasts.dart';
 
 class _Item {
   const _Item(this.label, this.icon, this.path, {this.exact = false, this.sub = false});
@@ -19,6 +20,7 @@ class _Item {
 
 const _items = [
   _Item('Dashboard', Icons.space_dashboard_outlined, '/admin', exact: true),
+  _Item('Notifications', Icons.notifications_none_rounded, '/admin/notifications'),
   _Item('Clinics', Icons.local_hospital_outlined, '/admin/clinics'),
   _Item('Doctors', Icons.medical_services_outlined, '/admin/doctors'),
   _Item('Payments', Icons.credit_card_rounded, '/admin/payments'),
@@ -37,7 +39,11 @@ class AdminFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _AdminSidebar(user: user, location: location),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const OfflineBanner(), Expanded(child: child)])),
+        Expanded(
+          child: NotificationToastHost(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const OfflineBanner(), Expanded(child: child)]),
+          ),
+        ),
       ]);
 }
 
@@ -50,6 +56,7 @@ class _AdminSidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final suggestions = ref.watch(linkSuggestionsProvider).where((s) => s.status == LinkStatus.open).length;
     final defaulters = ref.watch(defaultersProvider).length;
+    final unread = ref.watch(unreadNotificationsProvider);
 
     return Container(
       width: 236,
@@ -83,7 +90,9 @@ class _AdminSidebar extends ConsumerWidget {
                 _tile(
                   context,
                   i,
+                  unread: unread,
                   badge: switch (i.path) {
+                    '/admin/notifications' => NotificationBadge(unread),
                     '/admin/doctors' when suggestions > 0 => CChip('$suggestions', fontSize: 11, bg: ClinicColors.chartAmber, fg: AppColors.textPrimary),
                     '/admin/defaulters' when defaulters > 0 => CChip('$defaulters', fontSize: 11, bg: ClinicColors.chartRed, fg: AppColors.textPrimary),
                     _ => null,
@@ -119,7 +128,7 @@ class _AdminSidebar extends ConsumerWidget {
         ]),
       );
 
-  Widget _tile(BuildContext context, _Item item, {Widget? badge}) {
+  Widget _tile(BuildContext context, _Item item, {Widget? badge, int unread = 0}) {
     final selected = item.exact ? location == item.path : location == item.path || location.startsWith('${item.path}/');
     final fg = selected ? AppColors.primary : AppColors.onPrimaryMuted;
     return Padding(
@@ -137,7 +146,10 @@ class _AdminSidebar extends ConsumerWidget {
             child: Padding(
               padding: EdgeInsets.fromLTRB(item.sub ? 42 : 12, 11, 12, 11),
               child: Row(children: [
-                if (!item.sub) ...[Icon(item.icon, size: 18, color: fg), const SizedBox(width: 12)],
+                if (!item.sub) ...[
+                  item.path == '/admin/notifications' ? NotificationBell(count: unread, color: fg) : Icon(item.icon, size: 18, color: fg),
+                  const SizedBox(width: 12),
+                ],
                 Expanded(
                   child: Text(item.label,
                       overflow: TextOverflow.ellipsis,

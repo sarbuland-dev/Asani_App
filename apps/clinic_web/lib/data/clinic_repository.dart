@@ -17,7 +17,7 @@ enum TokenAction {
   final String logLabel;
 }
 
-enum SessionAction { start, pause, end }
+enum SessionAction { start, pause, end, reopen }
 
 /// Result of a check-in lookup by token code (C-05).
 class CodeLookup {
@@ -160,6 +160,13 @@ abstract interface class ClinicRepository {
   UserAccount? clinicLogin(String clinicId);
   List<Invoice> invoices({String? clinicId});
   List<ActivityLog> activity({String? clinicId});
+
+  /// D-93: the Super Admin's notifications, newest first.
+  List<AdminNotification> adminNotifications();
+
+  /// Opening a clinic marks all of its notifications read.
+  Future<void> markClinicNotificationsRead(String clinicId);
+  Future<void> markAllNotificationsRead();
   AdminSettings get settings;
   List<ClinicAccount> clinics();
 
@@ -213,7 +220,7 @@ abstract interface class ClinicRepository {
   /// Clinic login: new password; signs out every other computer (C-12).
   Future<void> changePassword(String current, String next);
   /// [location] is required on the server (D-31, BW-12); null keeps the saved one.
-  Future<void> updateClinicSettings(String clinicId, {String? address, String? area, String? phone, PrintFormat? printFormat, String? name, GeoPoint? location});
+  Future<void> updateClinicSettings(String clinicId, {String? address, String? area, String? phone, PrintFormat? printFormat, String? name, GeoPoint? location, Map<String, DaySchedule?>? hours});
   Future<void> logExport(String clinicId, String range);
 
   // ---- Manager PIN (D-41) ----
