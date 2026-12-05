@@ -220,7 +220,7 @@ class ClinicHeader extends ConsumerWidget {
 /// Board P3 S-07 doctor card. Working today: name, letter, speciality and
 /// a status chip; today's timing and bookings; Now serving / In queue /
 /// Est. wait; a bar for how full the day is; Book token. Not working today:
-/// one quiet row with the reason and "Another day".
+/// one quiet row with the reason and "Other day".
 class _DoctorCard extends ConsumerWidget {
   const _DoctorCard({required this.clinic, required this.doctor});
   final Clinic clinic;
@@ -268,7 +268,7 @@ class _DoctorCard extends ConsumerWidget {
                 ]),
               ),
               if (canBookClinic)
-                TextButton(onPressed: () => context.push('/book/${clinic.id}/${doctor.id}'), child: const Text('Another day ›')),
+                TextButton(onPressed: () => context.push('/book/${clinic.id}/${doctor.id}'), child: const Text('Other day ›')),
             ]),
             for (final o in also) _AlsoAt(o: o),
           ]),

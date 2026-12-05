@@ -29,6 +29,13 @@ Future<PreparedPhoto> preparePicked(Uint8List source) => Isolate.run(() {
       return PreparedPhoto(Uint8List.fromList(img.encodeJpg(photo, quality: 90)), photo.width, photo.height);
     });
 
+/// The picture turned a quarter ([clockwise] or not). The result is a new prepared photo (width and height swap).
+Future<PreparedPhoto> turnQuarter(PreparedPhoto photo, {required bool clockwise}) => Isolate.run(() {
+      final decoded = img.decodeJpg(photo.bytes) ?? (throw const FormatException('Not a picture'));
+      final turned = img.copyRotate(decoded, angle: clockwise ? 90 : 270);
+      return PreparedPhoto(Uint8List.fromList(img.encodeJpg(turned, quality: 90)), turned.width, turned.height);
+    });
+
 /// The framed square ([area], in the picture's own pixels) as a 512 px JPEG.
 Future<Uint8List> cropToJpeg(Uint8List prepared, Rect area) => Isolate.run(() {
       final photo = img.decodeJpg(prepared) ?? (throw const FormatException('Not a picture'));

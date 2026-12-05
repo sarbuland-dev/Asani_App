@@ -217,14 +217,7 @@ class _MemberHero extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                const HeaderBackButton(),
-                _glass(
-                  label: 'Edit details',
-                  onTap: () => context.push('/family/${patient.id}/edit'),
-                  child: const SizedBox.square(dimension: 48, child: Icon(Icons.edit_outlined, color: AppColors.onPrimary, size: 22)),
-                ),
-              ]),
+              const Align(alignment: Alignment.centerLeft, child: HeaderBackButton()),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),

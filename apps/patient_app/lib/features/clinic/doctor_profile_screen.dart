@@ -13,7 +13,7 @@ import '../../core/widgets/dead_end.dart';
 /// token, so the patient sees this doctor at this clinic before booking.
 /// Clinic header (call, address, drawn map), the doctor card with today's
 /// queue (or why not today and the next free day), the week's timings at
-/// this clinic, and "Book for today" / "Book for Sat" + "Another day".
+/// this clinic, and "Book today" / "Book Sat" + "Other day".
 class DoctorProfileScreen extends ConsumerWidget {
   const DoctorProfileScreen({super.key, required this.clinicId, required this.doctorId});
   final String clinicId;
@@ -50,13 +50,13 @@ class DoctorProfileScreen extends ConsumerWidget {
     final String primary;
     final String? primaryDate;
     if (availability.canBook) {
-      primary = 'Book for today ›';
+      primary = 'Book today';
       primaryDate = today;
     } else if (next != null) {
-      primary = 'Book for ${_weekday(next)} ›';
+      primary = 'Book ${_weekday(next)}';
       primaryDate = dayKey(next);
     } else {
-      primary = 'Pick a day ›';
+      primary = 'Pick a day';
       primaryDate = null;
     }
     final bookPath = '/book/${clinic.id}/${doctor.id}';
@@ -94,7 +94,8 @@ class DoctorProfileScreen extends ConsumerWidget {
                         style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                         onPressed: () => context.push(primaryDate == null ? bookPath : '$bookPath?date=$primaryDate'),
-                        child: Text(primary, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        // Short words that fit; with very large text the label shrinks instead of being cut off.
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(primary, maxLines: 1)),
                       ),
                     ),
                     const SizedBox(width: Gap.sm),
@@ -106,7 +107,7 @@ class DoctorProfileScreen extends ConsumerWidget {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () => context.push(bookPath),
-                        child: const Text('Another day', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Other day', maxLines: 1)),
                       ),
                     ),
                   ]),

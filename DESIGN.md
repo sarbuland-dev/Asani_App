@@ -446,6 +446,7 @@ Fields: Full name · Age (years, numeric) · Gender (Male / Female / Other segme
 ### S-15 Profile detail
 - **Board P17 (D-87):** a full photo header (initials until there is a photo) with back and edit, the relation chip, name, "age · gender · N visits", **Change photo** (or **Add photo**) and **Edit details**; glass cards for the next follow-up and Visits · Clinics · Last visit; the Visits / Follow-ups lists below on a light sheet. **Change photo** is a glass sheet: Camera, Gallery, Remove (only with a photo), and "Photos stay in your family's app".
 - Header (before D-87): name, relation, age/gender.
+- One edit button only: **Edit details** (D-88).
 - Sections: **Upcoming follow-ups**, **Visit history** (date, clinic, doctor, token #, status, wait time).
 
 ### S-16 Account

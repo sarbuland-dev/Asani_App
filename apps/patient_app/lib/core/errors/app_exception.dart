@@ -22,6 +22,7 @@ class AppException implements Exception {
 
   // Auth (PRD F-01, D-52: email code login, unverified phone)
   static const invalidEmail = AppException('invalid-email', 'Please enter a valid email address.');
+  static const staffEmail = AppException('staff-email', "This email belongs to a clinic login and can't be used in the app. Please use a different email.");
   static const wrongCode = AppException('invalid-code', "That code isn't right. Please check and try again.");
   static const codeExpired = AppException('code-expired', 'This code has expired. Please request a new one.');
   static const tooManyAttempts =

@@ -173,6 +173,15 @@ async function signIn(u) {
     check(docEvents.byClinic >= 1 && docEvents.byActive >= 1 && docEvents.byCity >= 1,
       'Realtime filters the app uses (clinic_id, active, city) fire', JSON.stringify(docEvents));
 
+    // ---- email check before the code is sent (D-88): works signed out
+    const anon = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    r = await anon.rpc('patient_email_allowed', { p_email: A.email });
+    check(!r.error && r.data === true, 'signed out: a patient email is allowed', r.error?.message);
+    await pg.query(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"clinic","clinic_id":"sm_clinic"}' where id = $1`, [B.id]);
+    r = await anon.rpc('patient_email_allowed', { p_email: B.email.toUpperCase() });
+    check(!r.error && r.data === false, 'signed out: a clinic login email is refused before any code', r.error?.message);
+    await pg.query(`update auth.users set raw_app_meta_data = raw_app_meta_data - 'role' - 'clinic_id' where id = $1`, [B.id]);
+
     // ---- profile photos (D-87): private bucket, owner only
     const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
     r = await a.from('patients').select('id').eq('relation', 'self').single();

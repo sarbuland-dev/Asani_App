@@ -129,6 +129,74 @@ void main() {
     expect(result, isA<FitRetake>());
   });
 
+  testWidgets('Fit your photo: zoom slider and buttons, turn left and right, and Reset', (t) async {
+    t.view.physicalSize = const Size(390, 844) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final prepared = await t.runAsync(() => preparePicked(sample()));
+    FitResult? result;
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () async => result = await Navigator.of(context).push<FitResult>(
+                  MaterialPageRoute(builder: (_) => FitPhotoScreen(photo: prepared!, name: 'Ali Raza'))),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    double zoom() => t.widget<Slider>(find.byType(Slider)).value;
+
+    expect(zoom(), 1);
+    await t.tap(find.byTooltip('Zoom in'));
+    await t.tap(find.byTooltip('Zoom in'));
+    await t.pump();
+    expect(zoom(), 2, reason: 'each tap on + is half a step');
+    await t.tap(find.byTooltip('Zoom out'));
+    await t.pump();
+    expect(zoom(), 1.5);
+    await t.drag(find.byType(Slider), const Offset(300, 0));
+    await t.pump();
+    expect(zoom(), greaterThan(3));
+
+    // Turning starts the framing again from the middle.
+    await t.tap(find.text('Turn right'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await t.pump();
+    expect(zoom(), 1);
+    await t.tap(find.text('Turn left'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await t.pump();
+    await t.tap(find.byTooltip('Zoom in'));
+    await t.pump();
+    expect(zoom(), 1.5);
+    await t.tap(find.text('Reset'));
+    await t.pump();
+    expect(zoom(), 1);
+
+    await t.tap(find.text('Turn right'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await t.pump();
+    await t.tap(find.text('Use photo'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await t.pumpAndSettle();
+    final out = img.decodeJpg((result as FitUse).jpeg)!;
+    expect([out.width, out.height], [photoSide, photoSide], reason: 'a turned picture still gives a square photo');
+  });
+
+  test('a picture can be turned a quarter, and a quarter back', () async {
+    final prepared = await preparePicked(sample());
+    final right = await turnQuarter(prepared, clockwise: true);
+    expect([right.width, right.height], [600, 800]);
+    final back = await turnQuarter(right, clockwise: false);
+    expect([back.width, back.height], [800, 600]);
+  });
+
   group('in the app', () {
     late DemoBackend backend;
     late ProviderContainer container;
@@ -191,7 +259,8 @@ void main() {
       expect(find.text('Mother'), findsOneWidget);
       expect(find.text('Shazia Begum'), findsOneWidget);
       expect(find.text('Add photo'), findsOneWidget, reason: 'no photo yet');
-      expect(find.text('Edit details'), findsWidgets);
+      expect(find.text('Edit details'), findsOneWidget, reason: 'one way to edit, not two');
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
       expect(find.text('Clinics'), findsOneWidget);
       expect(find.text('Last visit'), findsOneWidget);
 
@@ -219,6 +288,18 @@ void main() {
       await settle(t);
       expect(find.text('Photo removed.'), findsOneWidget);
       expect(container.read(photoStampsProvider).value, isEmpty);
+    });
+
+    testWidgets('the doctor page buttons use short words and never get cut off, also with very large text', (t) async {
+      await start(t);
+      t.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      container.read(routerProvider).go('/doctor/c_alshifa/d_ayesha');
+      await settle(t);
+      expect(find.text('Other day'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Book (today|[A-Z][a-z]{2})$|^Pick a day$')), findsOneWidget);
+      expect(find.textContaining('Another'), findsNothing);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('first sign-up starts with the photo step; Skip for now goes on to step 2', (t) async {

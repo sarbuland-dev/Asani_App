@@ -176,6 +176,17 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> sendEmailOtp(String email) async {
     if (!EmailUtils.isValid(email)) throw AppException.invalidEmail;
     final clean = EmailUtils.normalize(email);
+    // D-88: ask first. A clinic or Super Admin login can never use the app, so no code is sent (the code limit is small).
+    try {
+      final allowed = await _client.rpc('patient_email_allowed', params: {'p_email': clean});
+      if (allowed == false) throw AppException.staffEmail;
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      if (_isNetwork(e)) throw _mapAuth(e);
+      // Any other answer (an older database without the check): go on; a staff login is still signed out after the code.
+      AppLogger.warn('email check skipped: $e');
+    }
     try {
       await _client.auth.signInWithOtp(email: clean, shouldCreateUser: true);
     } catch (e) {

@@ -50,13 +50,17 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
   bool _busy = false;
   double _view = 286;
 
-  double get _base => _view / math.min(widget.photo.width, widget.photo.height);
+  /// The picture being framed: the original, or turned by quarters.
+  late PreparedPhoto _photo = widget.photo;
+  bool _turning = false;
+
+  double get _base => _view / math.min(_photo.width, _photo.height);
 
   /// The picture must always cover the square: no empty edge.
   Offset _clamp(Offset s, double zoom) {
     final scale = _base * zoom;
-    final maxX = math.max(0.0, (widget.photo.width * scale - _view) / 2);
-    final maxY = math.max(0.0, (widget.photo.height * scale - _view) / 2);
+    final maxX = math.max(0.0, (_photo.width * scale - _view) / 2);
+    final maxY = math.max(0.0, (_photo.height * scale - _view) / 2);
     return Offset(s.dx.clamp(-maxX, maxX), s.dy.clamp(-maxY, maxY));
   }
 
@@ -65,12 +69,39 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
         _shift = _clamp(_shift, _zoom);
       });
 
+  /// Turn the picture a quarter; the framing starts again from the middle.
+  Future<void> _turn({required bool clockwise}) async {
+    if (_busy || _turning) return;
+    setState(() => _turning = true);
+    try {
+      final turned = await turnQuarter(_photo, clockwise: clockwise);
+      if (mounted) {
+        setState(() {
+          _photo = turned;
+          _zoom = 1;
+          _shift = Offset.zero;
+        });
+      }
+    } catch (_) {
+      if (mounted) showSnack(context, 'Could not turn the photo. Please try again.');
+    } finally {
+      if (mounted) setState(() => _turning = false);
+    }
+  }
+
+  /// Back to the photo as it was picked, fully in the frame.
+  void _reset() => setState(() {
+        _photo = widget.photo;
+        _zoom = 1;
+        _shift = Offset.zero;
+      });
+
   Future<void> _use() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final area = visibleArea(width: widget.photo.width, height: widget.photo.height, view: _view, zoom: _zoom, shift: _shift);
-      final jpeg = await cropToJpeg(widget.photo.bytes, area);
+      final area = visibleArea(width: _photo.width, height: _photo.height, view: _view, zoom: _zoom, shift: _shift);
+      final jpeg = await cropToJpeg(_photo.bytes, area);
       await widget.onSave?.call(jpeg);
       if (mounted) Navigator.pop(context, FitUse(jpeg));
     } catch (e) {
@@ -83,7 +114,7 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final photo = widget.photo;
+    final photo = _photo;
     final first = widget.name.trim().split(RegExp(r'\s+')).first;
     return Scaffold(
       backgroundColor: const Color(0xFF141B19),
@@ -113,7 +144,8 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
             ),
             Expanded(
               child: LayoutBuilder(builder: (context, box) {
-                _view = math.min(286.0, box.maxWidth - 80);
+                // 64 px of polaroid border and name, and a little air; short phones get a smaller frame.
+                _view = math.max(120.0, math.min(286.0, math.min(box.maxWidth - 80, box.maxHeight - 64 - 24)));
                 final scale = _base * _zoom;
                 return Center(
                   child: Transform.rotate(
@@ -183,6 +215,38 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
               }),
             ),
             Text('Pinch to zoom · drag to move', style: AppText.labelSmall.copyWith(fontSize: 13, color: AppColors.onPrimaryMuted)),
+            // More ways to fit it: a zoom slider, turn the picture, start again.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+              child: Row(children: [
+                _RoundTool(icon: Icons.remove_rounded, label: 'Zoom out', onTap: _busy ? null : () => _setZoom(_zoom - 0.5)),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: AppColors.cream,
+                      inactiveTrackColor: AppColors.cream.withValues(alpha: 0.25),
+                      thumbColor: AppColors.cream,
+                      overlayColor: AppColors.cream.withValues(alpha: 0.16),
+                    ),
+                    child: Semantics(
+                      label: 'Zoom',
+                      child: Slider(value: _zoom, min: 1, max: _maxZoom, onChanged: _busy ? null : _setZoom),
+                    ),
+                  ),
+                ),
+                _RoundTool(icon: Icons.add_rounded, label: 'Zoom in', onTap: _busy ? null : () => _setZoom(_zoom + 0.5)),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+              child: Row(children: [
+                Expanded(child: _ToolPill(icon: Icons.rotate_left_rounded, label: 'Turn left', onTap: _busy || _turning ? null : () => _turn(clockwise: false))),
+                const SizedBox(width: 8),
+                Expanded(child: _ToolPill(icon: Icons.rotate_right_rounded, label: 'Turn right', onTap: _busy || _turning ? null : () => _turn(clockwise: true))),
+                const SizedBox(width: 8),
+                Expanded(child: _ToolPill(icon: Icons.restart_alt_rounded, label: 'Reset', onTap: _busy || _turning ? null : _reset)),
+              ]),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               child: Row(children: [
@@ -239,6 +303,58 @@ class _GuidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GuidePainter old) => old.view != view;
+}
+
+/// A small round − or + beside the zoom slider.
+class _RoundTool extends StatelessWidget {
+  const _RoundTool({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: label,
+        onPressed: onTap,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: Icon(icon, color: onTap == null ? AppColors.onPrimaryMuted : AppColors.onPrimary),
+      );
+}
+
+/// Turn left, Turn right, Reset: a pill with an icon and a word.
+class _ToolPill extends StatelessWidget {
+  const _ToolPill({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Material(
+            color: AppColors.cream.withValues(alpha: onTap == null ? 0.06 : 0.14),
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                height: 48,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 20, color: onTap == null ? AppColors.onPrimaryMuted : AppColors.onPrimary),
+                    const SizedBox(width: 6),
+                    Text(label, style: AppText.labelMedium.copyWith(color: onTap == null ? AppColors.onPrimaryMuted : AppColors.onPrimary, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _GlassButton extends StatelessWidget {

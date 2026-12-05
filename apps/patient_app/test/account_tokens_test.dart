@@ -71,6 +71,7 @@ Future<void> shot(WidgetTester t, String name) async {
   });
 }
 
+// Dr. Hina Shah sits every day, so a token for tomorrow works on any weekday (Dr. Ayesha is off on Sundays).
 String _tomorrow() => dayKey(DateTime.now().add(const Duration(days: 1)));
 
 void main() {
@@ -93,7 +94,7 @@ void main() {
       final people = await backend.watchMyPatients().first;
       await backend.bookToken(clinicId: 'c_dha', doctorId: 'd_bilal', patientId: people.first.id, date: dayKey(DateTime.now()));
       final other = people.firstWhere((p) => p.name == 'Shazia Begum');
-      await backend.bookToken(clinicId: 'c_alshifa', doctorId: 'd_ayesha', patientId: other.id, date: _tomorrow());
+      await backend.bookToken(clinicId: 'c_dha', doctorId: 'd_hina', patientId: other.id, date: _tomorrow());
       await backend.advanceQueue('d_bilal');
     });
     await go(t, '/tokens');
@@ -111,7 +112,7 @@ void main() {
     await start(t);
     await t.runAsync(() async {
       final self = (await backend.watchMyPatients().first).first;
-      await backend.bookToken(clinicId: 'c_alshifa', doctorId: 'd_ayesha', patientId: self.id, date: _tomorrow());
+      await backend.bookToken(clinicId: 'c_dha', doctorId: 'd_hina', patientId: self.id, date: _tomorrow());
     });
     await go(t, '/tokens');
     await settle(t, 30);
