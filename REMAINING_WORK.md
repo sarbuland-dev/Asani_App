@@ -102,6 +102,11 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [ ] Build the doctor weekly schedule as day tiles (D-95, board W-17, approved 2026-12-06): tiles with clock ring, tip,
       big clock editor (drag S / E, arrow keys, AM/PM, copy to days), off-day quick buttons, errors, Changed + Save bar.
       Check: block switching off a day with booked tokens (needs a count of future tokens on that weekday).
+- [ ] Build the clinic-page time ring in the patient app (D-96, boards P3 S-07 and P3c, approved 2026-12-06; also on the doctor profile S-07b, board P3b, approved 2026-12-07: same ring, and a muted "Ended" ring with no now dot after the session). The break
+      parts need the breaks below.
+- [ ] Build breaks (D-97, approved 2026-12-06): lunch every day, Jumma on Friday, in the doctor schedule and Clinic hours
+      (W-17 frames 7-9, W-19b). Needs a NEW migration (breaks in the week schedule and `clinics.hours`), `book_token` /
+      expected times skipping breaks, queue board pause + End break now, moving booked tokens, pgTAP tests, DATABASE.md.
 
 ## 13. Supabase setup (Sarbuland; steps in docs/02 §2b)
 - [ ] Auth settings: OTP 600 s and 6 digits, code-only email templates, Brevo SMTP; then log in on the phone with
@@ -133,3 +138,34 @@ Order matters. `asani-dev` stays the test project; real clinics use `asani-prod`
 - [ ] 10. Real-phone pass on the Redmi (new build) and **iPhone test before launch** (needs Apple Developer account, a Mac,
       TestFlight, APNs key in Firebase).
 - [ ] 11. Pilot: 2 months free for the first clinics; watch crashes, load and Supabase usage; then decide pricing and payments.
+- [ ] 12. **Patient app on mobile data shows the offline / saved-tokens screen** (reported 2026-12-07; Wi-Fi works).
+      The app counts mobile data as online; the screen appears when the first account read to
+      `lgnbxxcmogbbzmuqyrgu.supabase.co` fails or takes over 8 s (`accountTimeout`,
+      `supabase_auth_repository.dart`). The server answers fine from a PC, so it is the phone's network (some Pakistani
+      carriers block or throttle `supabase.co`, or fail on IPv6). Next: on the phone, with Wi-Fi off, open
+      `https://lgnbxxcmogbbzmuqyrgu.supabase.co/auth/v1/health` in Chrome. Loads = app problem, look at the code;
+      does not load = carrier. Try Private DNS (`dns.google`) and a SIM from another carrier, note which carrier fails.
+      Permanent fix: a custom API domain (e.g. `api.asani.pk` through Cloudflare, Supabase custom domain). Needs the
+      domain (postponed) and probably the Pro plan. Maybe raise `accountTimeout` to about 15 s for slow data.
+- [x] Done 2026-12-07: clinic and Super Admin are two Vercel projects (`asani-clinic-web`, `asani-admin-web`); the deploy
+      workflow publishes both. Still to do: add the admin address to the Supabase Auth redirect list; when a domain is
+      bought, `app.` and `admin.` subdomains.
+- [ ] 13. **Push does not arrive when the phone screen is off** (reported 2026-12-07, Redmi). Server sends `priority: HIGH`
+      and the app has the `queue_alerts` channel, so most likely the phone: Autostart ON, Battery saver "No restrictions",
+      notifications allowed (lock screen + Queue alerts), app locked in recents, Power saving and Do Not Disturb off.
+      Test: book a token, screen off a few minutes, press Next on the web until 3 are ahead. If it still fails, note
+      whether it works with the screen on and the time of Next, then check the `send-push` side. Test together with
+      item 12 (mobile data), since both are real-phone network checks.
+
+## 15. Known gaps to remember before the senior review (list written 2026-12-07)
+When Sarbuland asks "what is left" or "is it ready", read this list out. It is not a bug list; these are real gaps.
+- Review runs on **asani-dev**, not production; `asani-prod` does not exist yet (section 14).
+- **Admin sign-in is password only** (D-94). Add an authenticator-app code (second step) before real clinics use admin.
+- **Not tested on a real device:** push with the screen off (item 13), the app on mobile data (item 12), iPhone, GPS,
+  printing, QR scanning, TalkBack, real email links, the new doctor-card ring.
+- Supabase **redirect list** needs `https://asani-admin-web.vercel.app/**` for the admin "Forgot password" link.
+- Security items **S1 to S12** from the 5 December report are still open (`qa-bug-hunt/`).
+- **"End break now"** on the queue board is only remembered by that browser tab; the patient app does not see it.
+- `journey.js` has one outdated check (clinic cancel, D-68); the app is right, the test is old.
+- Sites: clinic `asani-clinic-web.vercel.app`, Super Admin `asani-admin-web.vercel.app`; domain, store release, payments
+  and production Supabase are postponed.
