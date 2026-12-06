@@ -83,9 +83,21 @@ jobs:
         with:
           name: clinic-web-build
           path: build/web
-      - name: Deploy build/web to Vercel
+      # Clinic site: asani-clinic-web.vercel.app (/admin is redirected to /login).
+      - name: Deploy clinic site to Vercel
         working-directory: build/web
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then echo "VERCEL_TOKEN secret is missing; skipping deploy."; exit 0; fi
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      # Super Admin site: the same build in its own project, so the browser keeps its login apart
+      # (asani-admin-web.vercel.app; its front door is /admin/login).
+      - name: Deploy admin site to Vercel
+        env:
+          VERCEL_PROJECT_ID: prj_Mtj3DpZbi7xhJ8DvZb51c42eNNgi
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then exit 0; fi
+          cp -r build/web admin-site
+          cp admin-site/vercel.admin.json admin-site/vercel.json
+          cd admin-site
           npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
 # Deploy to Vercel runs after the checks pass (secret VERSAL_TOKEN).
