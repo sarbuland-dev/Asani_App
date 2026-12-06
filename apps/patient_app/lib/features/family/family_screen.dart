@@ -16,11 +16,19 @@ import 'profile_form.dart';
 /// S-13 Family tab (PRD F-07, boards P6, P13 and P17): a dark "family album" header with a polaroid for
 /// each person (their photo, or an empty one), the family summary card, and one row per person
 /// (photo, name, relation · age · sex, and visits or "Follow-up").
-class FamilyScreen extends ConsumerWidget {
+class FamilyScreen extends ConsumerStatefulWidget {
   const FamilyScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FamilyScreen> createState() => _FamilyScreenState();
+}
+
+class _FamilyScreenState extends ConsumerState<FamilyScreen> {
+  /// Which person is at the front of the album (P17b); the list below lights up the same person.
+  int _front = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final patients = ref.watch(myPatientsProvider);
     final tokensAsync = ref.watch(myTokensProvider);
     final tokens = tokensAsync.value ?? const <Token>[];
@@ -28,6 +36,7 @@ class FamilyScreen extends ConsumerWidget {
     final count = patients.value?.length;
 
     final list = patients.value ?? const <Patient>[];
+    final front = list.isEmpty ? 0 : _front.clamp(0, list.length - 1);
     final ids = {for (final p in list) p.id};
     final visits = <String, int>{
       for (final p in list) p.id: tokens.where((t) => t.patientId == p.id && t.status == TokenStatus.completed).length,
@@ -46,7 +55,7 @@ class FamilyScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         body: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(child: _AlbumHeader(people: list, count: count)),
+            SliverToBoxAdapter(child: _AlbumHeader(people: list, count: count, front: front, onFront: (i) => setState(() => _front = i))),
             if (showSummary)
               SliverToBoxAdapter(
                 child: Padding(
@@ -76,7 +85,7 @@ class FamilyScreen extends ConsumerWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final p = list[i];
-                      return _MemberRow(patient: p, visits: visits[p.id] ?? 0, followUpDue: followUps.any((f) => f.patientId == p.id));
+                      return _MemberRow(patient: p, visits: visits[p.id] ?? 0, followUpDue: followUps.any((f) => f.patientId == p.id), highlight: list.length > 1 && i == front);
                     },
                   ),
                 ),
@@ -91,17 +100,14 @@ class FamilyScreen extends ConsumerWidget {
 
 /// The dark header: "Family", how many people, a glass "+", and the polaroids.
 class _AlbumHeader extends StatelessWidget {
-  const _AlbumHeader({required this.people, required this.count});
+  const _AlbumHeader({required this.people, required this.count, required this.front, required this.onFront});
   final List<Patient> people;
   final int? count;
-
-  /// Left, top and tilt of the polaroids behind the front one, on the board's 390 px wide screen.
-  static const _behind = [(18.0, 60.0, -11.0), (244.0, 64.0, 10.0), (196.0, 30.0, 5.0)];
+  final int front;
+  final ValueChanged<int> onFront;
 
   @override
   Widget build(BuildContext context) {
-    final self = people.where((p) => p.isSelf).firstOrNull ?? people.firstOrNull;
-    final others = people.where((p) => p != self).take(3).toList();
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF00221F), AppColors.navy, AppColors.primaryMid], stops: [0, 0.55, 1]),
@@ -140,31 +146,121 @@ class _AlbumHeader extends StatelessWidget {
               ),
             ]),
           ),
-          if (self != null)
-            LayoutBuilder(builder: (context, box) {
-              final k = box.maxWidth / 390;
-              return SizedBox(
-                height: 270,
-                child: Stack(clipBehavior: Clip.hardEdge, children: [
-                  for (final (i, p) in others.indexed)
-                    Positioned(
-                      left: _behind[i].$1 * k,
-                      top: _behind[i].$2,
-                      child: _Polaroid(patient: p, photo: 118, angle: _behind[i].$3, label: p.name.split(' ').first),
-                    ),
-                  Positioned(
-                    left: 94 * k,
-                    top: 14,
-                    child: _Polaroid(patient: self, photo: 150, angle: -2, label: '${self.name.split(' ').first} · You', big: true),
-                  ),
-                ]),
-              );
-            })
+          if (people.isNotEmpty)
+            _Deck(people: people, front: front, onFront: onFront)
           else
             const SizedBox(height: 28),
         ]),
       ),
     );
+  }
+}
+
+/// P17b: the polaroids lie in a stack; swipe the front one sideways and the next person rises. Tap opens a person.
+class _Deck extends StatefulWidget {
+  const _Deck({required this.people, required this.front, required this.onFront});
+  final List<Patient> people;
+  final int front;
+  final ValueChanged<int> onFront;
+
+  @override
+  State<_Deck> createState() => _DeckState();
+}
+
+class _DeckState extends State<_Deck> {
+  double _drag = 0;
+  bool _dragging = false;
+
+  /// dx, dy, tilt (degrees), scale for the card at each depth, on the board's 390 px wide screen.
+  static const _poses = [(0.0, 0.0, -2.0, 1.0), (60.0, 14.0, 6.0, 0.88), (-80.0, 28.0, -10.0, 0.8), (78.0, 30.0, 11.0, 0.74)];
+
+  void _go(int step) {
+    final n = widget.people.length;
+    if (n < 2) return;
+    widget.onFront((widget.front + step) % n < 0 ? (widget.front + step) % n + n : (widget.front + step) % n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.people.length;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final duration = _dragging || reduce ? Duration.zero : const Duration(milliseconds: 380);
+    final who = widget.people[widget.front];
+    return LayoutBuilder(builder: (context, box) {
+      final k = box.maxWidth / 390;
+      // Back to front, so the front card is painted last.
+      final order = [for (var d = (n < 4 ? n : 4) - 1; d >= 0; d--) d];
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: n < 2 ? null : (_) => setState(() => _dragging = true),
+          onHorizontalDragUpdate: n < 2 ? null : (d) => setState(() => _drag += d.delta.dx),
+          onHorizontalDragEnd: n < 2
+              ? null
+              : (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  final step = (_drag < -60 || v < -300) ? 1 : ((_drag > 60 || v > 300) ? -1 : 0);
+                  setState(() {
+                    _dragging = false;
+                    _drag = 0;
+                  });
+                  if (step != 0) _go(step);
+                },
+          child: SizedBox(
+            height: 250,
+            child: Stack(clipBehavior: Clip.hardEdge, children: [
+              for (final depth in order)
+                Positioned(
+                  left: 110 * k,
+                  top: 14,
+                  child: AnimatedContainer(
+                    key: ValueKey(widget.people[(widget.front + depth) % n].id),
+                    duration: duration,
+                    curve: Curves.easeOutCubic,
+                    transformAlignment: const Alignment(0, 0.8),
+                    transform: Matrix4.identity()
+                      ..translateByDouble((_poses[depth].$1 * k) + (depth == 0 ? _drag : 0), _poses[depth].$2, 0, 1)
+                      ..rotateZ((_poses[depth].$3 + (depth == 0 ? _drag / 20 : 0)) * math.pi / 180)
+                      ..scaleByDouble(_poses[depth].$4, _poses[depth].$4, 1, 1),
+                    child: ExcludeSemantics(
+                      excluding: depth != 0, // behind cards are decoration; the list below names everyone
+                      child: IgnorePointer(
+                        ignoring: depth != 0,
+                        child: _Polaroid(
+                        patient: widget.people[(widget.front + depth) % n],
+                        photo: 150,
+                        angle: 0,
+                        label: widget.people[(widget.front + depth) % n].isSelf ? '${widget.people[(widget.front + depth) % n].name.split(' ').first} · You' : widget.people[(widget.front + depth) % n].name.split(' ').first,
+                          big: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Semantics(
+          liveRegion: true,
+          child: Text('${who.name}${n > 1 ? ' · ${widget.front + 1} of $n' : ''}', style: AppText.labelSmall.copyWith(color: const Color(0xFFC6D8D2), fontSize: 13, fontWeight: FontWeight.w600)),
+        ),
+        if (n > 1) ...[
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 0; i < n; i++)
+              AnimatedContainer(
+                duration: reduce ? Duration.zero : const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == widget.front ? 20 : 7,
+                height: 7,
+                decoration: BoxDecoration(color: i == widget.front ? AppColors.cream : AppColors.cream.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(999)),
+              ),
+          ]),
+        ],
+        const SizedBox(height: 18),
+      ]);
+    });
   }
 }
 
@@ -249,7 +345,8 @@ class _Empty extends StatelessWidget {
 }
 
 class _MemberRow extends StatelessWidget {
-  const _MemberRow({required this.patient, required this.visits, required this.followUpDue});
+  const _MemberRow({required this.patient, required this.visits, required this.followUpDue, this.highlight = false});
+  final bool highlight;
   final Patient patient;
   final int visits;
   final bool followUpDue;
@@ -264,7 +361,7 @@ class _MemberRow extends StatelessWidget {
       onTap: () => context.push('/family/${patient.id}'),
       child: Material(
         color: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFEDE8DC))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: highlight ? AppColors.primary : const Color(0xFFEDE8DC), width: highlight ? 1.5 : 1)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/family/${patient.id}'),

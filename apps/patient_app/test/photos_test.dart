@@ -251,6 +251,19 @@ void main() {
       expect(find.byType(Image), findsWidgets, reason: 'her photo is in the album and in her row');
     });
 
+    testWidgets('P17b swiping the front polaroid brings the next person forward', (t) async {
+      await start(t);
+      container.read(routerProvider).go('/family');
+      await settle(t);
+      expect(find.text('Ali Raza · 1 of 4'), findsOneWidget);
+      await t.drag(find.text('Ali · You'), const Offset(-200, 0));
+      await settle(t);
+      expect(find.textContaining('· 2 of 4'), findsOneWidget);
+      expect(find.text('Ali Raza · 1 of 4'), findsNothing);
+      await t.drag(find.byType(Stack).first, const Offset(200, 0), warnIfMissed: false);
+      await settle(t);
+    });
+
     testWidgets('a person page has the photo header, the stat cards and Change photo', (t) async {
       await start(t);
       final mother = (await t.runAsync(() => backend.watchMyPatients().first))!.firstWhere((p) => !p.isSelf);
