@@ -163,7 +163,7 @@ When Sarbuland asks "what is left" or "is it ready", read this list out. It is n
 - **Admin sign-in is password only** (D-94). Add an authenticator-app code (second step) before real clinics use admin.
 - **Not tested on a real device:** push with the screen off (item 13), the app on mobile data (item 12), iPhone, GPS,
   printing, QR scanning, TalkBack, real email links, the new doctor-card ring.
-- Supabase **redirect list** needs `https://asani-admin-web.vercel.app/**` for the admin "Forgot password" link.
+- [x] Supabase redirect list and Site URL set on asani-dev (2026-12-07): clinic and admin Vercel addresses added, Site URL = clinic site (S3). Not yet tried with a real reset email. Redo the same on asani-prod.
 - Security items **S1 to S12** from the 5 December report are still open (`qa-bug-hunt/`).
 - **"End break now"** on the queue board is only remembered by that browser tab; the patient app does not see it.
 - `journey.js` has one outdated check (clinic cancel, D-68); the app is right, the test is old.
