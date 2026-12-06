@@ -19,8 +19,18 @@ abstract final class Env {
   }
   static bool get isProd => env == 'prod';
 
+  /// Which site this page is served from: the Super Admin site (asani-admin-web.vercel.app, or admin.… later),
+  /// the clinic site, or any (localhost and tests, where both sides work). Two sites keep two saved logins.
+  static SiteKind get site {
+    final host = Uri.base.host;
+    if (host.isEmpty || host == 'localhost' || host == '127.0.0.1' || host.endsWith('.localhost')) return SiteKind.any;
+    return host.startsWith('admin.') || host.startsWith('asani-admin') ? SiteKind.admin : SiteKind.clinic;
+  }
+
   /// Supabase project (D-52). Public values (RLS protects the data). Defaults = asani-dev.
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://lgnbxxcmogbbzmuqyrgu.supabase.co');
   static const String supabaseKey =
       String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: 'sb_publishable_Hgin4aABXeUBXqu02QODMg_81Loge4G');
 }
+
+enum SiteKind { any, clinic, admin }

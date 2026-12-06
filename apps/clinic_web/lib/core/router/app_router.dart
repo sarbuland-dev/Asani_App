@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/env.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../features/admin/activity_screen.dart';
@@ -60,6 +61,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final user = ref.read(currentUserProvider);
       final path = state.uri.path;
+      // Each site serves one side only: the clinic site never opens /admin, and the Super Admin site never
+      // opens the clinic pages. A login of the wrong side is signed out.
+      final site = Env.site;
+      if (site == SiteKind.clinic && (path == '/admin' || path.startsWith('/admin/'))) return '/login';
+      if (site == SiteKind.admin && path == '/login') return '/admin/login';
+      if (user != null && site != SiteKind.any && (user.role == UserRole.superAdmin) != (site == SiteKind.admin)) {
+        Future.microtask(() => ref.read(repositoryProvider).signOut());
+        return site == SiteKind.admin ? '/admin/login' : '/login';
+      }
       // D-81: an email link waits for "Continue", whoever is signed in here.
       if (ref.read(pendingEmailLinkProvider) != null) return path == '/confirm' ? null : '/confirm';
       // D-89: a new password was just set from a reset email: say so, then log in again.
