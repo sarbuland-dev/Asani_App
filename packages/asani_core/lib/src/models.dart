@@ -264,17 +264,89 @@ class Clinic {
   }
 }
 
-class DaySchedule {
-  const DaySchedule(this.start, this.end);
-  final String start; // "17:00"
-  final String end; // "21:00"
+/// A pause inside a day's hours (D-97): lunch on any day, Jumma on Friday.
+enum BreakKind {
+  lunch,
+  jumma;
+
+  String get label => this == jumma ? 'Jumma break' : 'Lunch break';
+  static BreakKind? parse(Object? v) {
+    for (final k in values) {
+      if (k.name == v) return k;
+    }
+    return null;
+  }
+}
+
+class DayBreak {
+  const DayBreak(this.kind, this.start, this.end);
+  final BreakKind kind;
+  final String start; // "13:00"
+  final String end; // "14:00"
 
   int get startMinutes => hhmmToMinutes(start);
   int get endMinutes => hhmmToMinutes(end);
 
-  Map<String, Object?> toMap() => {'start': start, 'end': end};
-  static DaySchedule? fromMap(Object? m) =>
-      m is Map ? DaySchedule(m['start'] as String, m['end'] as String) : null;
+  Map<String, Object?> toMap() => {'kind': kind.name, 'start': start, 'end': end};
+
+  static DayBreak? fromMap(Object? m) {
+    if (m is! Map) return null;
+    final kind = BreakKind.parse(m['kind']);
+    if (kind == null) return null;
+    return DayBreak(kind, m['start'] as String, m['end'] as String);
+  }
+
+  @override
+  bool operator ==(Object other) => other is DayBreak && other.kind == kind && other.start == start && other.end == end;
+  @override
+  int get hashCode => Object.hash(kind, start, end);
+}
+
+class DaySchedule {
+  const DaySchedule(this.start, this.end, [this.breaks = const []]);
+  final String start; // "17:00"
+  final String end; // "21:00"
+  final List<DayBreak> breaks;
+
+  int get startMinutes => hhmmToMinutes(start);
+  int get endMinutes => hhmmToMinutes(end);
+
+  /// The break running at [minute] (minutes since midnight), if any.
+  DayBreak? breakAt(int minute) {
+    for (final b in breaks) {
+      if (minute >= b.startMinutes && minute < b.endMinutes) return b;
+    }
+    return null;
+  }
+
+  DaySchedule withBreaks(List<DayBreak> next) => DaySchedule(start, end, next);
+
+  Map<String, Object?> toMap() => {
+        'start': start,
+        'end': end,
+        if (breaks.isNotEmpty) 'breaks': [for (final b in breaks) b.toMap()],
+      };
+
+  static DaySchedule? fromMap(Object? m) {
+    if (m is! Map) return null;
+    final raw = m['breaks'];
+    final list = raw is List ? [for (final e in raw) DayBreak.fromMap(e)].whereType<DayBreak>().toList() : const <DayBreak>[];
+    return DaySchedule(m['start'] as String, m['end'] as String, list);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is DaySchedule && other.start == start && other.end == end && _sameBreaks(other.breaks, breaks);
+  @override
+  int get hashCode => Object.hash(start, end, Object.hashAll(breaks));
+
+  static bool _sameBreaks(List<DayBreak> a, List<DayBreak> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 class Doctor {

@@ -102,7 +102,13 @@ class WeekSchedule extends StatelessWidget {
   }
 }
 
-bool _same(DaySchedule? a, DaySchedule? b) => a == null ? b == null : (b != null && a.start == b.start && a.end == b.end);
+bool _same(DaySchedule? a, DaySchedule? b) => a == b;
+
+String _breakChip(DaySchedule s) {
+  final kinds = {for (final b in s.breaks) b.kind};
+  if (kinds.length == 2) return 'Jumma + lunch';
+  return kinds.first == BreakKind.jumma ? 'Jumma break' : 'Lunch';
+}
 
 class _DayTile extends StatefulWidget {
   const _DayTile({required this.day, required this.value, required this.today, required this.changed, required this.forClinic, required this.onTap});
@@ -127,7 +133,7 @@ class _DayTileState extends State<_DayTile> {
     final minutes = s == null ? 0 : s.endMinutes - s.startMinutes;
     final tip = s == null
         ? '$name · ${widget.forClinic ? 'closed' : 'off'}\nClick to ${widget.forClinic ? 'open' : 'set'} this day'
-        : '$name\n${Fmt.timeRange(s)} · ${_hoursLong(minutes)}\nClick to change';
+        : '$name\n${Fmt.timeRange(s)} · ${_hoursLong(minutes)}${s.breaks.isEmpty ? '' : '\n${[for (final b in s.breaks) '${b.kind.label} ${Fmt.time(b.start)}–${Fmt.time(b.end)}'].join('\n')}'}\nClick to change';
     final border = widget.today ? AppColors.primary : AppColors.border;
     return Tooltip(
       message: tip,
@@ -171,12 +177,20 @@ class _DayTileState extends State<_DayTile> {
                           width: 64,
                           height: 64,
                           child: Stack(alignment: Alignment.center, children: [
-                            CustomPaint(size: const Size(64, 64), painter: _RingPainter(s.startMinutes, s.endMinutes)),
+                            CustomPaint(size: const Size(64, 64), painter: _RingPainter(s.startMinutes, s.endMinutes, s.breaks)),
                             Text(_hoursShort(minutes), style: AppText.labelMedium.copyWith(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary)),
                           ]),
                         ),
                         const SizedBox(height: 6),
                         Text(Fmt.timeRangeShort(s), textAlign: TextAlign.center, style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w800, height: 1.2)),
+                        if (s.breaks.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(999)),
+                            child: Text(_breakChip(s), style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.warningText)),
+                          ),
+                        ],
                       ],
                       if (widget.changed) ...[
                         const SizedBox(height: 6),
@@ -228,8 +242,9 @@ class _DashedCirclePainter extends CustomPainter {
 
 /// 12-hour face: 12 hour ticks, a light track and the working time as a green arc.
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.start, this.end);
+  _RingPainter(this.start, this.end, [this.breaks = const []]);
   final int start, end;
+  final List<DayBreak> breaks;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -256,10 +271,22 @@ class _RingPainter extends CustomPainter {
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round,
     );
+    for (final b in breaks) {
+      canvas.drawArc(
+        rect,
+        (b.startMinutes % 720) / 720 * 2 * math.pi - math.pi / 2,
+        (b.endMinutes - b.startMinutes) / 720 * 2 * math.pi,
+        false,
+        Paint()
+          ..color = AppColors.warning
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.start != start || old.end != end;
+  bool shouldRepaint(covariant _RingPainter old) => old.start != start || old.end != end || old.breaks != breaks;
 }
 
 // ------------------------------------------------------------------ off day
@@ -321,6 +348,11 @@ class _ClockDialogState extends State<_ClockDialog> {
   late final int _wasMinutes = widget.schedule[widget.day] == null ? 0 : widget.schedule[widget.day]!.endMinutes - widget.schedule[widget.day]!.startMinutes;
   bool _on = true;
 
+  /// Breaks being edited: kind -> (start, end) in minutes (D-97).
+  late final Map<BreakKind, (int, int)> _breaks = {
+    for (final b in widget.seed.breaks) b.kind: (b.startMinutes, b.endMinutes),
+  };
+
   /// Which handle is being dragged: 0 start, 1 end.
   int _active = 1;
   final Set<String> _same = {};
@@ -336,16 +368,60 @@ class _ClockDialogState extends State<_ClockDialog> {
     super.dispose();
   }
 
-  bool get _valid => !_on || _end > _start;
+  bool get _hoursValid => !_on || _end > _start;
+
+  /// Same messages as the database check (D-97). Null when the breaks are fine.
+  String? get _breakError {
+    if (!_on || !_hoursValid) return null;
+    final list = _breaks.entries.toList()..sort((a, b) => a.value.$1.compareTo(b.value.$1));
+    for (final e in list) {
+      final (s, en) = e.value;
+      if (en - s < 30) return 'A break must be at least 30 minutes.';
+      if (s <= _start || en >= _end) return '${e.key.label} must be inside ${Fmt.time(_hhmm(_start))} – ${Fmt.time(_hhmm(_end))}.';
+    }
+    for (var i = 0; i + 1 < list.length; i++) {
+      if (list[i].value.$2 > list[i + 1].value.$1) {
+        return '${list[i].key == BreakKind.lunch ? 'Lunch' : 'Jumma'} overlaps ${list[i + 1].key == BreakKind.lunch ? 'lunch' : 'Jumma'}. Move one of them.';
+      }
+    }
+    return null;
+  }
+
+  bool get _valid => _hoursValid && _breakError == null;
+
+  List<DayBreak> _breakList({bool friday = true}) {
+    final list = [
+      for (final e in _breaks.entries)
+        if (friday || e.key != BreakKind.jumma) DayBreak(e.key, _hhmm(e.value.$1), _hhmm(e.value.$2)),
+    ]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+    return list;
+  }
+
+  void _toggleBreak(BreakKind kind, bool on) => setState(() {
+        if (!on) {
+          _breaks.remove(kind);
+          return;
+        }
+        // Default time: 1 – 2 PM (Jumma) or 2 – 3 PM when Jumma already holds 1 – 2 PM; kept inside the day.
+        var s = kind == BreakKind.lunch && _breaks.containsKey(BreakKind.jumma) ? 14 * 60 : 13 * 60;
+        if (s <= _start || s + 60 >= _end) s = ((_start + _end) ~/ 2 ~/ _step) * _step - 30;
+        _breaks[kind] = (s, s + 60);
+      });
+
+  void _setBreak(BreakKind kind, {int? start, int? end}) => setState(() {
+        final cur = _breaks[kind]!;
+        _breaks[kind] = (start ?? cur.$1, end ?? cur.$2);
+      });
 
   String _hhmm(int m) => minutesToHhmm(m);
 
   void _done() {
-    final value = _on ? DaySchedule(_hhmm(_start), _hhmm(_end)) : null;
+    final value = _on ? DaySchedule(_hhmm(_start), _hhmm(_end), _breakList(friday: widget.day == 'fri')) : null;
     final next = Map<String, DaySchedule?>.of(widget.schedule)..[widget.day] = value;
     if (value != null) {
       for (final k in _same) {
-        next[k] = value;
+        // Jumma only belongs on Friday.
+        next[k] = value.withBreaks(k == 'fri' ? value.breaks : [for (final b in value.breaks) if (b.kind != BreakKind.jumma) b]);
       }
     }
     Navigator.pop(context, next);
@@ -477,7 +553,7 @@ class _ClockDialogState extends State<_ClockDialog> {
                 onPanDown: (d) => _pickHandle(d.localPosition),
                 onPanUpdate: (d) => _drag(d.localPosition),
                 child: Stack(alignment: Alignment.center, children: [
-                  CustomPaint(size: const Size(_size, _size), painter: _BigClockPainter(_start, _end, _valid)),
+                  CustomPaint(size: const Size(_size, _size), painter: _BigClockPainter(_start, _end, _hoursValid, [for (final e in _breaks.entries) e.value])),
                   Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(_valid ? _hoursLong(minutes) : '—', style: AppText.titleLarge.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: _valid ? AppColors.primary : AppColors.danger)),
                     if (changed) Text('was ${_hoursLong(_wasMinutes)}', style: ClinicText.small),
@@ -488,7 +564,15 @@ class _ClockDialogState extends State<_ClockDialog> {
           ),
           const SizedBox(height: 12),
           Row(children: [_timeBox('Starts', 0, _start, _startFocus), const SizedBox(width: 10), _timeBox('Ends', 1, _end, _endFocus)]),
-          if (!_valid) ...[const SizedBox(height: 10), const NoteBox.error('End time must be after start time, on the same day.')],
+          if (!_hoursValid) ...[const SizedBox(height: 10), const NoteBox.error('End time must be after start time, on the same day.')],
+          if (_hoursValid) ...[
+            const SizedBox(height: 14),
+            Text('Breaks', style: ClinicText.small.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            if (widget.day == 'fri') _BreakRow(kind: BreakKind.jumma, value: _breaks[BreakKind.jumma], lo: _start, hi: _end, onToggle: (v) => _toggleBreak(BreakKind.jumma, v), onChange: (s, e) => _setBreak(BreakKind.jumma, start: s, end: e)),
+            _BreakRow(kind: BreakKind.lunch, value: _breaks[BreakKind.lunch], lo: _start, hi: _end, onToggle: (v) => _toggleBreak(BreakKind.lunch, v), onChange: (s, e) => _setBreak(BreakKind.lunch, start: s, end: e)),
+            if (_breakError != null) ...[const SizedBox(height: 6), NoteBox.error(_breakError!)],
+          ],
           const SizedBox(height: 14),
           Text('Same hours on', style: ClinicText.small.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
@@ -508,6 +592,41 @@ class _ClockDialogState extends State<_ClockDialog> {
         ],
       ]),
     );
+  }
+}
+
+/// One break line: a tick box and, when ticked, two time pickers in 30-minute steps.
+class _BreakRow extends StatelessWidget {
+  const _BreakRow({required this.kind, required this.value, required this.lo, required this.hi, required this.onToggle, required this.onChange});
+  final BreakKind kind;
+  final (int, int)? value;
+  final int lo, hi;
+  final ValueChanged<bool> onToggle;
+  final void Function(int? start, int? end) onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = value != null;
+    DropdownButton<int> picker(String label, int current, ValueChanged<int> set) {
+      final items = <int>{for (var m = lo; m <= hi; m += _step) m, current}.toList()..sort();
+      return DropdownButton<int>(
+        value: current,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        items: [for (final m in items) DropdownMenuItem(value: m, child: Text(Fmt.time(minutesToHhmm(m)), semanticsLabel: '$label ${Fmt.time(minutesToHhmm(m))}'))],
+        onChanged: (v) => v == null ? null : set(v),
+      );
+    }
+
+    return Row(children: [
+      Checkbox(value: on, onChanged: (v) => onToggle(v ?? false), visualDensity: VisualDensity.compact),
+      Expanded(child: Text(kind == BreakKind.jumma ? 'Jumma break' : 'Lunch break', style: AppText.bodyMedium)),
+      if (on) ...[
+        picker('Break starts', value!.$1, (v) => onChange(v, null)),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('to')),
+        picker('Break ends', value!.$2, (v) => onChange(null, v)),
+      ],
+    ]);
   }
 }
 
@@ -566,9 +685,10 @@ class _DayDot extends StatelessWidget {
 }
 
 class _BigClockPainter extends CustomPainter {
-  _BigClockPainter(this.start, this.end, this.valid);
+  _BigClockPainter(this.start, this.end, this.valid, [this.breaks = const []]);
   final int start, end;
   final bool valid;
+  final List<(int, int)> breaks;
 
   double _a(int m) => (m % 720) / 720 * 2 * math.pi - math.pi / 2;
 
@@ -599,6 +719,19 @@ class _BigClockPainter extends CustomPainter {
         ..strokeWidth = 16
         ..strokeCap = StrokeCap.round,
     );
+    for (final (bs, be) in breaks) {
+      if (be <= bs) continue;
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r),
+        _a(bs),
+        (be - bs).clamp(0, 720) / 720 * 2 * math.pi,
+        false,
+        Paint()
+          ..color = AppColors.warning
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 16,
+      );
+    }
     void handle(int m, String letter, Color bg) {
       final o = c + Offset(math.cos(_a(m)), math.sin(_a(m))) * r;
       canvas.drawCircle(o, 15, Paint()..color = const Color(0x33000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
@@ -613,5 +746,5 @@ class _BigClockPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BigClockPainter old) => old.start != start || old.end != end || old.valid != valid;
+  bool shouldRepaint(covariant _BigClockPainter old) => old.start != start || old.end != end || old.valid != valid || old.breaks.toString() != breaks.toString();
 }
