@@ -99,6 +99,9 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [ ] Build Super Admin notifications (D-93, board A-22 to A-22d, approved 2026-12-05): bell item and badge, page,
       live toast, clinic page landing with the outlined card. Needs a notifications table (or a view over PIN
       requests, payments, pilots and status) with read state, plus Realtime for the toast.
+- [ ] Build the doctor weekly schedule as day tiles (D-95, board W-17, approved 2026-12-06): tiles with clock ring, tip,
+      big clock editor (drag S / E, arrow keys, AM/PM, copy to days), off-day quick buttons, errors, Changed + Save bar.
+      Check: block switching off a day with booked tokens (needs a count of future tokens on that weekday).
 
 ## 13. Supabase setup (Sarbuland; steps in docs/02 §2b)
 - [ ] Auth settings: OTP 600 s and 6 digits, code-only email templates, Brevo SMTP; then log in on the phone with
@@ -111,3 +114,22 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       on purpose, to test "no distance"). Noor and Care Plus were old Firebase test data.
 - [ ] Other open product questions: Q-03 booking window, Q-04 booking after the session starts, Q-05 max 5
       active tokens.
+
+## 14. Go-live plan: move to asani-prod (decided 2026-12-06)
+Order matters. `asani-dev` stays the test project; real clinics use `asani-prod`.
+- [ ] 1. **Senior review on asani-dev** (web link + dev APK + review logins). Tell them it is a test system. No pushes to `main`
+      or migrations while they test. After the review: fix what they found, then reset the test data on asani-dev.
+- [ ] 2. **Create `asani-prod`** (Supabase dashboard, Mumbai `ap-south-1`, Free plan first, strong DB password kept in a
+      password manager). Give the project ref; save the DB URL in `supabase/.db-url.prod.local` (git-ignored), never in chat.
+- [ ] 3. Push all migrations to asani-prod (no seed, no test data); run the database checks; create the prod Super Admin login;
+      deploy the Edge Functions and secrets (`send-push`, `admin-clinic-login`, `CLINIC_WEB_URL`); set Auth Site URL and redirect list.
+- [ ] 4. Prod builds point at asani-prod (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ENV=prod`); dev builds keep asani-dev.
+      Deploy the prod web build to its own Vercel project (or switch the current one) and update the auto-deploy workflow.
+- [ ] 5. Prod Firebase project for push (FCM) + prod `google-services.json` (never commit).
+- [ ] 6. **Test prod yourself** (own test clinic + own phone), then delete the test clinic and test patient.
+- [ ] 7. **Upgrade asani-prod to Pro ($25/month) before the first real clinic logs in** (daily backups, no pausing).
+- [ ] 8. Crash reporting (Firebase Crashlytics) in the apps.
+- [ ] 9. Terms page; name the responsible person or company on the privacy page; have the text checked.
+- [ ] 10. Real-phone pass on the Redmi (new build) and **iPhone test before launch** (needs Apple Developer account, a Mac,
+      TestFlight, APNs key in Firebase).
+- [ ] 11. Pilot: 2 months free for the first clinics; watch crashes, load and Supabase usage; then decide pricing and payments.
