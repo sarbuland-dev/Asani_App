@@ -100,5 +100,9 @@ jobs:
           rm -rf admin-site/.vercel   # the clinic deploy above left its project link here
           cp admin-site/vercel.admin.json admin-site/vercel.json
           cd admin-site
-          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+          # The last lines go into the error line, which is visible without signing in to GitHub.
+          if ! out=$(npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" 2>&1); then
+            msg=$(echo "$out" | tail -n 8 | tr -s "[:space:]" " ")
+            echo "::error::$msg"; exit 1
+          fi
 # Deploy to Vercel runs after the checks pass (secret VERSAL_TOKEN).
