@@ -54,4 +54,9 @@ void main() {
     expect(estimatedWaitWithBreaks(2, 10, 14 * 60 + 5, lunch), 20, reason: 'after lunch');
     expect(estimatedWaitWithBreaks(2, 10, 11 * 60, const []), 20);
   });
+
+  test('D-97 clinic page lines mention breaks', () {
+    final c = clinic({'mon': const DaySchedule('09:00', '21:00', [DayBreak(BreakKind.lunch, '13:00', '14:00')]), 'tue': null});
+    expect(c.hoursLines.first, 'Mon · 9:00 AM – 9:00 PM · Lunch 1–2 PM');
+  });
 }

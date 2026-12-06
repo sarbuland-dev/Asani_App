@@ -25,7 +25,7 @@ class _ClinicHoursCardState extends ConsumerState<ClinicHoursCard> {
 
   bool get _changed {
     final saved = _full(widget.hours);
-    return weekdayKeys.any((k) => saved[k]?.start != _hours[k]?.start || saved[k]?.end != _hours[k]?.end);
+    return weekdayKeys.any((k) => saved[k] != _hours[k]);
   }
 
   Future<void> _save() => runAction(

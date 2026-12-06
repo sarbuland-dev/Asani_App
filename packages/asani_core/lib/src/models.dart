@@ -208,7 +208,9 @@ class Clinic {
   List<String> get hoursLines {
     if (!hasHours) return const [];
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    String text(DaySchedule? s) => s == null ? 'Closed' : Fmt.timeRangeShort(s);
+    String text(DaySchedule? s) => s == null
+        ? 'Closed'
+        : [Fmt.timeRangeShort(s), for (final b in s.breaks) '${b.kind == BreakKind.jumma ? 'Jumma' : 'Lunch'} ${Fmt.timeRangeShort(DaySchedule(b.start, b.end))}'].join(' · ');
     final lines = <String>[];
     var i = 0;
     while (i < 7) {
