@@ -88,3 +88,4 @@ jobs:
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then echo "VERCEL_TOKEN secret is missing; skipping deploy."; exit 0; fi
           npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+# Deploy to Vercel runs after the checks pass (secret VERCEL_TOKEN).
