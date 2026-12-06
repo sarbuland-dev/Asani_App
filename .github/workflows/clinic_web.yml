@@ -68,14 +68,14 @@ jobs:
           retention-days: 7
 
   # Vercel deploy (staging, asani-dev backend): only on main, only after the build, analyze and tests passed.
-  # Needs one GitHub secret: VERCEL_TOKEN (vercel.com/account/tokens). The two IDs are not secrets.
+  # Needs one GitHub secret: VERSAL_TOKEN (vercel.com/account/tokens). The two IDs are not secrets.
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.VERSAL_TOKEN }}
       VERCEL_ORG_ID: team_6bM03t8Fd3owdCPMLorBg7v9
       VERCEL_PROJECT_ID: prj_vd7RyD9WAut9hIfrPiA9CzTI6cm0
     steps:
@@ -88,4 +88,4 @@ jobs:
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then echo "VERCEL_TOKEN secret is missing; skipping deploy."; exit 0; fi
           npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
-# Deploy to Vercel runs after the checks pass (secret VERCEL_TOKEN).
+# Deploy to Vercel runs after the checks pass (secret VERSAL_TOKEN).
