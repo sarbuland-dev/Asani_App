@@ -66,8 +66,8 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [ ] D-76 on asani-dev: apply migration `20261130000100`, deploy `admin-clinic-login`, and (dashboard, owner) set Site URL
       and redirect list to `http://localhost:8092`, Email OTP expiration 3600, and "1 hour" in the two code emails.
       Then try a real New clinic: invite, set password, Create clinic, edit, change email.
-- [ ] Before release: the admin login at /admin (D-77) is password only; consider a second sign-in step. Hosting
-      must serve `index.html` for every path (plain addresses, D-77).
+- [x] Admin login at /admin stays password only (D-94, 2026-12-06). Hosting serves `index.html` for every path
+      (done: `vercel.json`). Use a long unique password.
 - [ ] Board W-10b/W-10c (D-85): **Change doctor** in Set follow-up (needs a backend change: a follow-up with another doctor) and
       "Started 5:02 PM" in the session bar (store the session start time). Ask before building.
 - [ ] Real print test on a thermal 80 mm printer and A5 with `--kiosk-printing`.
