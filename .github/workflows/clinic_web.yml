@@ -97,6 +97,7 @@ jobs:
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then exit 0; fi
           cp -r build/web admin-site
+          rm -rf admin-site/.vercel   # the clinic deploy above left its project link here
           cp admin-site/vercel.admin.json admin-site/vercel.json
           cd admin-site
           npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
