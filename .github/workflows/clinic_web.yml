@@ -56,10 +56,10 @@ jobs:
         run: |
           if [ -d test ]; then flutter test; else echo "No clinic_web tests yet."; fi
 
-      # Supabase backend build against asani-dev (D-52). For checking only; no deploy.
+      # Supabase backend build against asani-dev (D-52); the deploy job below publishes it to Vercel (staging).
       - name: Build web
         working-directory: apps/clinic_web
-        run: flutter build web --release --dart-define=BACKEND=supabase
+        run: flutter build web --release --dart-define=BACKEND=supabase --dart-define=ENV=staging
 
       - uses: actions/upload-artifact@v4
         with:
@@ -67,22 +67,24 @@ jobs:
           path: apps/clinic_web/build/web
           retention-days: 7
 
-  # Firebase Hosting deploy: only on main, and only after Sarbuland adds the
-  # FIREBASE_SERVICE_ACCOUNT_ASANI_DEV secret and a "hosting" block in
-  # firebase.json (needs a domain, Q-W09). DISABLED until then (AGENTS.md §7).
+  # Vercel deploy (staging, asani-dev backend): only on main, only after the build, analyze and tests passed.
+  # Needs one GitHub secret: VERCEL_TOKEN (vercel.com/account/tokens). The two IDs are not secrets.
   deploy:
-    if: false # enable: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_6bM03t8Fd3owdCPMLorBg7v9
+      VERCEL_PROJECT_ID: prj_vd7RyD9WAut9hIfrPiA9CzTI6cm0
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: clinic-web-build
-          path: apps/clinic_web/build/web
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ASANI_DEV }}
-          projectId: asani-b2b17
-          channelId: live
+          path: build/web
+      - name: Deploy build/web to Vercel
+        working-directory: build/web
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then echo "VERCEL_TOKEN secret is missing; skipping deploy."; exit 0; fi
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
