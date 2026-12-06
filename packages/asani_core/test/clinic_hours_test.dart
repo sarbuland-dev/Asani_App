@@ -45,4 +45,13 @@ void main() {
     expect(DaySchedule.fromMap({'start': '10:00', 'end': '18:00'})!.breaks, isEmpty, reason: 'old rows have no breaks');
     expect(const DaySchedule('10:00', '18:00').toMap().containsKey('breaks'), isFalse);
   });
+
+  test('D-97 estimated wait skips breaks', () {
+    const lunch = [DayBreak(BreakKind.lunch, '13:00', '14:00')];
+    expect(estimatedWaitWithBreaks(3, 10, 11 * 60, lunch), 30, reason: 'done before lunch');
+    expect(estimatedWaitWithBreaks(3, 10, 12 * 60 + 40, lunch), 90, reason: 'lunch lands inside: +60');
+    expect(estimatedWaitWithBreaks(2, 10, 13 * 60 + 20, lunch), 60 + 20 - 20, reason: 'in lunch now: starts at 14:00');
+    expect(estimatedWaitWithBreaks(2, 10, 14 * 60 + 5, lunch), 20, reason: 'after lunch');
+    expect(estimatedWaitWithBreaks(2, 10, 11 * 60, const []), 20);
+  });
 }

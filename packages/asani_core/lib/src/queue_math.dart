@@ -1,10 +1,27 @@
 import 'enums.dart';
+import 'models.dart';
 
 /// Patients ahead (ARCHITECTURE.md §4): active numbers lower than mine.
 int patientsAhead(List<int> activeNumbers, int myNumber) =>
     activeNumbers.where((n) => n < myNumber).length;
 
 int estimatedWaitMinutes(int ahead, int avgConsultMinutes) => ahead * avgConsultMinutes;
+
+/// D-97: like [estimatedWaitMinutes], but the doctor's breaks add time. [nowMinutes] is minutes since midnight (PKT).
+/// A break that starts before the patient would be done (or is running now) pushes the visit back by its length.
+int estimatedWaitWithBreaks(int ahead, int avgConsultMinutes, int nowMinutes, List<DayBreak> breaks) {
+  var t = nowMinutes;
+  final sorted = [...breaks]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+  // Inside a break now: work starts when it ends.
+  for (final b in sorted) {
+    if (t >= b.startMinutes && t < b.endMinutes) t = b.endMinutes;
+  }
+  var done = t + ahead * avgConsultMinutes;
+  for (final b in sorted) {
+    if (b.startMinutes >= t && b.startMinutes < done) done += b.endMinutes - b.startMinutes;
+  }
+  return done - nowMinutes;
+}
 
 /// Decides which queue notification to send now (PRD F-06, N-2..N-4).
 ///

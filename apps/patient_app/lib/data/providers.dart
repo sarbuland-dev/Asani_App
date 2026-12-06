@@ -163,7 +163,7 @@ final tokenPositionProvider = Provider.family<AsyncValue<TokenPosition>, String>
     // D-35: a Skipped patient who checked in again is called right after the
     // current patient, so nobody is ahead, whatever the token numbers say.
     final ahead = token.isNextUp ? 0 : patientsAhead(d.activeNumbers, token.number);
-    return TokenPosition(day: d, ahead: ahead, waitMinutes: estimatedWaitMinutes(ahead, doctor?.avgConsultMinutes ?? 10));
+    return TokenPosition(day: d, ahead: ahead, waitMinutes: _waitToday(token, doctor, ahead));
   });
 });
 
@@ -229,3 +229,12 @@ final unreadNotificationsProvider = Provider<int>((ref) {
   final seen = ref.watch(notificationsSeenAtProvider).value;
   return list.where((n) => n.unreadSince(seen)).length;
 });
+
+/// D-97: today's wait counts the doctor's breaks; other days keep the plain estimate.
+int _waitToday(Token token, Doctor? doctor, int ahead) {
+  final avg = doctor?.avgConsultMinutes ?? 10;
+  final now = pktNow();
+  if (token.date != dayKey(now)) return estimatedWaitMinutes(ahead, avg);
+  final breaks = doctor?.scheduleOn(now)?.breaks ?? const <DayBreak>[];
+  return estimatedWaitWithBreaks(ahead, avg, now.hour * 60 + now.minute, breaks);
+}

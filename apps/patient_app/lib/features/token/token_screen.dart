@@ -90,6 +90,8 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
     final s = token.patientSnapshot;
     final who = s.relation == Relation.self ? s.name : '${s.name} (${s.relation.label})';
     final schedule = doctor.scheduleOn(parseDayKey(token.date));
+    final nowPkt = pktNow();
+    final breakNow = isToday ? schedule?.breakAt(nowPkt.hour * 60 + nowPkt.minute) : null; // D-97
 
     final (chip, chipBg, chipFg) = skipped
         ? ('Turn passed', AppColors.warningContainer, AppColors.warningText)
@@ -98,7 +100,9 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
             : !isToday
                 ? (Fmt.shortDay(token.date), AppColors.cream, AppColors.primary)
                 : switch (session) {
-                    SessionStatus.running => ('● Live', AppColors.cream, AppColors.primary),
+                    SessionStatus.running => breakNow == null
+                        ? ('● Live', AppColors.cream, AppColors.primary)
+                        : ('Back at ${Fmt.time(breakNow.end)}', AppColors.warningContainer, AppColors.warningText),
                     SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
                     SessionStatus.ended => ('Ended', AppColors.cream, AppColors.textSecondary),
                     _ => ('Today', AppColors.cream, AppColors.primary),

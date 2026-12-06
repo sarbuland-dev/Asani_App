@@ -56,6 +56,9 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
   bool _showDone = false;
   bool _nextBusy = false;
 
+  /// Breaks the clinic ended early today (D-97), keyed by doctor + kind. Only this board remembers it.
+  final Set<String> _breakEnded = {};
+
   /// W-24: "Calling A-11…" appears only if the call takes more than a moment.
   String? _calling;
   Timer? _callingTimer;
@@ -592,6 +595,10 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     if (canUndo) ref.watch(secondTickerProvider); // re-check the 30 s window
     final busy = _nextBusy;
     final startIsMain = s == SessionStatus.notStarted || s == SessionStatus.paused;
+    if (running) ref.watch(secondTickerProvider); // a break starts and ends by the clock
+    final now = pktNow();
+    final brk = running ? d.scheduleOn(now)?.breakAt(now.hour * 60 + now.minute) : null;
+    final onBreak = brk != null && !_breakEnded.contains('${d.id}|${brk.kind.name}');
 
     ButtonStyle style({Color? bg, Color? fg, bool border = false}) => FilledButton.styleFrom(
           backgroundColor: bg,
@@ -616,6 +623,13 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Text('Session ended for today', style: AppText.labelLarge.copyWith(color: AppColors.onPrimaryMuted)),
       );
+    } else if (onBreak) {
+      // D-97: Next and Call wait until the break is over.
+      main = FilledButton(
+        style: style(bg: AppColors.warningContainer, fg: AppColors.warningText),
+        onPressed: null,
+        child: Text('${brk.kind.label} · back at ${Fmt.time(brk.end)}'),
+      );
     } else if (running && called == null && nobodyWaiting) {
       // Running, nobody with the doctor and nobody to call: nothing for Next to do.
       main = FilledButton(
@@ -639,6 +653,15 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
 
     return Row(children: [
       Expanded(child: main),
+      if (onBreak && canAct) ...[
+        const SizedBox(width: 8),
+        FilledButton.icon(
+          style: style(bg: AppColors.onPrimary.withValues(alpha: 0.1), fg: AppColors.onPrimary, border: true),
+          onPressed: () => setState(() => _breakEnded.add('${d.id}|${brk.kind.name}')),
+          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+          label: const Text('End break now'),
+        ),
+      ],
       if (called != null && !readOnly) ...[
         const SizedBox(width: 8),
         FilledButton.icon(
