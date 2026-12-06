@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/widgets/clinic_kit.dart';
+import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'login_art.dart';
 
@@ -43,7 +44,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // Release the text field first; on web the next click would otherwise
       // only blur the hidden input and get lost.
       FocusManager.instance.primaryFocus?.unfocus();
-      await ref.read(repositoryProvider).signIn(_admin ? Env.adminEmail : _email.text, _password.text);
+      final account = await ref.read(repositoryProvider).signIn(_admin ? Env.adminEmail : _email.text, _password.text);
+      if (!_admin && account.role == UserRole.superAdmin) {
+        // The clinic page never opens the admin side; that has its own sign-in at /admin.
+        await ref.read(repositoryProvider).signOut();
+        throw const AppException('wrong-login', 'This is not a clinic login. Super Admin signs in at /admin.');
+      }
       // The router sends each role to its home page.
     } catch (e) {
       if (mounted) {

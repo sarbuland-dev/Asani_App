@@ -9,7 +9,7 @@ import 'data/clinic_repository.dart';
 import 'data/demo_clinic_repository.dart';
 import 'data/providers.dart';
 import 'data/supabase_clinic_repository.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, FlutterAuthClientOptions, AuthFlowType;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, FlutterAuthClientOptions, AuthFlowType, SharedPreferencesLocalStorage;
 
 /// Asani Clinic Web (PRD-CLINIC-WEB): clinic dashboard + super admin.
 ///
@@ -32,7 +32,12 @@ Future<void> main() async {
         url: Env.supabaseUrl,
         publishableKey: Env.supabaseKey,
         // Server-sent links (invites, resets) carry the session in the URL fragment.
-        authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
+        // A tab opened at /admin keeps its own saved session, so one browser can hold a clinic tab and a
+        // Super Admin tab at the same time (they no longer log each other in or out).
+        authOptions: FlutterAuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+          localStorage: Uri.base.path.startsWith('/admin') ? SharedPreferencesLocalStorage(persistSessionKey: 'sb-admin-auth-token') : null,
+        ),
       );
       repo = await SupabaseClinicRepository.create(link: link);
       linkProblem = link.problemFor(repo.currentUser?.uid);
