@@ -44,11 +44,11 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 ## 4. Launch preparation
 - [ ] Crash reporting + basic analytics (PRD F-12).
 - [ ] Privacy Policy and Terms pages, real domain for links (PRD Q-06).
-- [ ] Play Store listing, screenshots, data-safety form; App Store later.
+- [ ] Play Store listing, screenshots, data-safety form; App Store later. **Postponed (2026-12-06, Sarbuland):** no store release for now; the app is shared as an APK (TESTER_INSTALL.md). The upload keystore is also postponed.
 - [ ] Prod Supabase project in **Mumbai** (`ap-south-1`); dev landed in Tokyo, which is fine for dev only.
 - [ ] Prod Firebase project for FCM; add `lib/firebase_options_prod.dart` and the prod
       `google-services.json` to `.gitignore` first (never commit).
-- [ ] Release keystore (signing config is ready, docs/02-setup.md §7b; Sarbuland creates the keystore).
+- [ ] (Postponed with the stores) Release keystore (signing config is ready, docs/02-setup.md §7b; Sarbuland creates the keystore).
 - [ ] Before the pilot: the free-plan pause risk (Pro plan or keep-alive) and backups.
 
 ## 5. Testing gaps
