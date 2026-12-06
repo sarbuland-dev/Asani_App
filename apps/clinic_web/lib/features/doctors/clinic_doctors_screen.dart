@@ -312,7 +312,10 @@ class _DoctorEditorState extends ConsumerState<_DoctorEditor> {
                 const SizedBox(height: 20),
                 _section(Icons.calendar_today_outlined, 'Weekly schedule', trailing: Text('Click a day to change it', style: ClinicText.small)),
                 const SizedBox(height: 14),
-                WeekSchedule(schedule: _schedule, onChanged: (v) => setState(() => _schedule = v)),
+                WeekSchedule(
+                  schedule: _schedule,
+                  original: {for (final k in weekdayKeys) k: widget.doctor.schedule[k]},
+                  onChanged: (v) => setState(() => _schedule = v)),
                 const SizedBox(height: 20),
                 _section(Icons.event_busy_outlined, 'Leave dates', danger: true),
                 const SizedBox(height: 12),

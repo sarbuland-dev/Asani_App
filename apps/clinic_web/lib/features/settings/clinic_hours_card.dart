@@ -52,7 +52,7 @@ class _ClinicHoursCardState extends ConsumerState<ClinicHoursCard> {
             style: ClinicText.small,
           ),
           const SizedBox(height: 16),
-          WeekSchedule(schedule: _hours, forClinic: true, onChanged: (h) => setState(() => _hours = h)),
+          WeekSchedule(schedule: _hours, forClinic: true, original: _full(widget.hours), onChanged: (h) => setState(() => _hours = h)),
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,

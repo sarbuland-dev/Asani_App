@@ -161,7 +161,10 @@ class _DoctorFormState extends State<_DoctorForm> {
           Text('Weekly schedule', style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
           Text('Click a day to change it.', style: ClinicText.small),
           const SizedBox(height: Gap.sm),
-          WeekSchedule(schedule: _schedule, onChanged: (v) => setState(() => _schedule = v)),
+          WeekSchedule(
+            schedule: _schedule,
+            original: widget.initial == null ? null : {for (final k in weekdayKeys) k: widget.initial!.schedule[k]},
+            onChanged: (v) => setState(() => _schedule = v)),
         ]),
       ),
     );

@@ -90,7 +90,7 @@ void main() {
 
     await t.tap(find.bySemanticsLabel(RegExp('^Monday')));
     await settle(t);
-    await t.tap(find.byType(Switch));
+    await t.tap(find.text('Pick other times'));
     await settle(t);
     await t.tap(find.text('Done'));
     await settle(t);
