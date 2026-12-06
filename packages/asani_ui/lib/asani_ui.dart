@@ -8,3 +8,4 @@ export 'src/theme/web_colors.dart'; // WebColors: old palette kept for the clini
 export 'src/widgets/common.dart';
 export 'src/widgets/loader.dart'; // AsaniLoader (D-36)
 export 'src/widgets/speciality_icon.dart';
+export 'src/widgets/time_ring.dart'; // TimeRing (D-96)

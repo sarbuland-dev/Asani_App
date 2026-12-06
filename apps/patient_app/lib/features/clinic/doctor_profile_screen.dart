@@ -195,9 +195,18 @@ class _DoctorToday extends StatelessWidget {
       children.addAll([
         const SizedBox(height: 11),
         Row(children: [
+          if (schedule != null) ...[
+            TimeRing(start: schedule.startMinutes, end: schedule.endMinutes, breaks: [for (final b in schedule.breaks) (b.startMinutes, b.endMinutes)], size: 34),
+            const SizedBox(width: 10),
+          ],
           Expanded(
-            child: Text(schedule == null ? 'Today' : 'Today · ${Fmt.timeRange(schedule)}',
-                style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(schedule == null ? 'Today' : 'Today · ${Fmt.timeRange(schedule)}',
+                  style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+              if (schedule != null && schedule.breaks.isNotEmpty)
+                Text([for (final b in schedule.breaks) '${b.kind.label} ${Fmt.time(b.start)}–${Fmt.time(b.end)}'].join(' · '),
+                    style: AppText.labelSmall.copyWith(color: AppColors.warningText)),
+            ]),
           ),
           Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall),
         ]),
