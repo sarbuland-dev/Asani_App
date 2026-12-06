@@ -149,7 +149,7 @@ PK (`clinic_id`, `month` `yyyy-MM`): `app`, `walk_in`, `tokens` counters.
 `clinic_id`, `name`, `speciality` (one key of the fixed list, D-31), `city` (copied from the clinic), `name_key` (weak
 match), `doctor_group_id` (D-32, set only by the Super Admin), `speciality_flagged`, `has_pmdc` (the clinic only sees
 "on file"), `qualification`, `avg_consult_minutes`, `max_tokens_per_day`, `booking_window_days`, `token_prefix`
-(unique per clinic), `schedule` jsonb (`{mon: {start, end} | null, …}`), `on_leave_dates` (text[]), `active`,
+(unique per clinic), `schedule` jsonb (`{mon: {start, end, breaks?: [{kind: lunch|jumma, start, end}]} | null, …}` (D-97: Jumma only Friday; max 2 breaks Friday, 1 other days; ≥30 min, inside the hours, no overlap)), `on_leave_dates` (text[]), `active`,
 `sort_order`, `added_by`.
 
 ### `doctor_private` (D-33)
