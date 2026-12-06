@@ -131,6 +131,107 @@ DateTime? _nextFreeDay(Doctor d, DateTime now) {
 
 String _weekday(DateTime d) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1];
 
+/// Today's ring and its words (boards P3, P3c): time left, time to the next break, or when the doctor is back.
+class _TodayRow extends StatelessWidget {
+  const _TodayRow({required this.doctor, required this.schedule, required this.availability, required this.session, required this.booked});
+  final Doctor doctor;
+  final DaySchedule? schedule;
+  final DoctorAvailability availability;
+  final SessionStatus? session;
+  final int booked;
+
+  static String _hm(int m) => '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
+  static String _long(int m) => m < 60 ? '$m m' : (m % 60 == 0 ? '${m ~/ 60} h' : '${m ~/ 60} h ${m % 60} m');
+
+  @override
+  Widget build(BuildContext context) {
+    final s = schedule;
+    final nowDt = pktNow();
+    final now = nowDt.hour * 60 + nowDt.minute;
+    final bookedText = Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall);
+    if (s == null) {
+      return Row(children: [
+        Expanded(child: Text('Today', style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700))),
+        bookedText,
+      ]);
+    }
+    final breaks = [for (final b in s.breaks) RingBreak(b.startMinutes, b.endMinutes, jumma: b.kind == BreakKind.jumma)];
+    final live = session == SessionStatus.running || session == SessionStatus.paused;
+    final inBreak = live ? s.breakAt(now) : null;
+    final nextBreak = live ? ([...s.breaks]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes))).where((b) => b.startMinutes > now).firstOrNull : null;
+
+    RingMode mode;
+    String text, label = '', status;
+    if (availability == DoctorAvailability.onLeave) {
+      mode = RingMode.leave;
+      text = 'On leave';
+      status = 'On leave today';
+    } else if (availability == DoctorAvailability.ended || session == SessionStatus.ended) {
+      mode = RingMode.ended;
+      text = 'Ended';
+      label = Fmt.time(s.end);
+      status = 'Session ended at ${Fmt.time(s.end)}';
+    } else if (!live) {
+      mode = RingMode.notStarted;
+      text = _hm(s.startMinutes);
+      label = 'STARTS';
+      status = 'Starts at ${Fmt.time(s.start)}';
+    } else if (inBreak != null) {
+      mode = RingMode.onBreak;
+      text = _hm(inBreak.endMinutes - now);
+      label = 'BACK IN';
+      status = 'Doctor is back at ${Fmt.time(inBreak.end)}';
+    } else if (nextBreak != null) {
+      mode = RingMode.running;
+      text = _hm(nextBreak.startMinutes - now);
+      label = nextBreak.kind == BreakKind.lunch ? 'TO LUNCH' : 'TO BREAK';
+      status = 'Running · ${[for (final b in s.breaks) '${b.kind == BreakKind.jumma ? 'Jumma' : 'lunch'} ${Fmt.time(b.start)}'].join(', ')}';
+    } else {
+      mode = RingMode.running;
+      final left = (s.endMinutes - now).clamp(0, 24 * 60);
+      text = _hm(left);
+      label = 'LEFT';
+      status = session == SessionStatus.paused ? 'Paused' : 'Running · ends in ${_long(left)}';
+    }
+    final first = s.breaks.isEmpty ? null : ([...s.breaks]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes))).first;
+    final last = s.breaks.isEmpty ? null : ([...s.breaks]..sort((a, b) => a.endMinutes.compareTo(b.endMinutes))).last;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        DoctorRing(start: s.startMinutes, end: s.endMinutes, breaks: breaks, nowMinutes: now, mode: mode, centerText: text, centerLabel: label),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Today · ${Fmt.timeRange(s)}', style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(status, style: AppText.labelSmall),
+            bookedText,
+            if (first != null && last != null) ...[
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(color: const Color(0xFFFFF8EA), border: Border.all(color: const Color(0xFFE7D7B5)), borderRadius: BorderRadius.circular(Radii.pill)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(s.breaks.any((b) => b.kind == BreakKind.jumma) ? Icons.dark_mode_rounded : Icons.coffee_rounded, size: 12, color: const Color(0xFF7A5A22)),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      inBreak != null ? 'On break now' : 'Break ${Fmt.time(first.start)} – ${Fmt.time(last.end)}',
+                      style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF7A5A22)),
+                    ),
+                  ),
+                ]),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
 /// The doctor card. Working today: Running chip, timing and bookings, the
 /// queue tiles and fill bar. Not today: a quiet card with the reason and a
 /// "Next available" box.
@@ -194,22 +295,7 @@ class _DoctorToday extends StatelessWidget {
       final fill = doctor.maxTokensPerDay == 0 ? 0.0 : (booked / doctor.maxTokensPerDay).clamp(0.0, 1.0);
       children.addAll([
         const SizedBox(height: 11),
-        Row(children: [
-          if (schedule != null) ...[
-            TimeRing(start: schedule.startMinutes, end: schedule.endMinutes, breaks: [for (final b in schedule.breaks) (b.startMinutes, b.endMinutes)], size: 34),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(schedule == null ? 'Today' : 'Today · ${Fmt.timeRange(schedule)}',
-                  style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-              if (schedule != null && schedule.breaks.isNotEmpty)
-                Text([for (final b in schedule.breaks) '${b.kind.label} ${Fmt.time(b.start)}–${Fmt.time(b.end)}'].join(' · '),
-                    style: AppText.labelSmall.copyWith(color: AppColors.warningText)),
-            ]),
-          ),
-          Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall),
-        ]),
+        _TodayRow(doctor: doctor, schedule: schedule, availability: availability, session: session, booked: booked),
         if (day != null && (session == SessionStatus.running || session == SessionStatus.paused)) ...[
           const SizedBox(height: 11),
           Container(
