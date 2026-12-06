@@ -1,5 +1,5 @@
 # Clinic web (Flutter Web: clinic + super admin): analyze, test, build web.
-# Runs only when the clinic web or a shared package changes (PRD-CLINIC-WEB §2.1 rule 5).
+# Runs only when the clinic web or a shared package changes (PRD-CLINIC-WEB §2.1 rule 5). Deploys to two Vercel projects: clinic and Super Admin.
 name: clinic_web
 
 on:
