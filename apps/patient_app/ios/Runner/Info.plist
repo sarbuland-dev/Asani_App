@@ -55,6 +55,11 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- Background Modes > Remote notifications: queue pushes arrive while the app is closed. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

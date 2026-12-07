@@ -260,6 +260,21 @@ One-time iOS steps (on a Mac or via CI):
 - APNs key uploaded to Firebase (§3).
 - `cd ios && pod install`.
 
+### Quick test on an iPhone (Mac + Xcode)
+iOS has **no flavors** (they are Android only), so leave out `--flavor`. The minimum is **iOS 15.0** (Firebase
+needs it; set in `ios/Podfile` and the Xcode project).
+```bash
+flutter pub get                      # at the repo root
+cd apps/patient_app/ios && pod install && cd ..
+open ios/Runner.xcworkspace          # Runner → Signing & Capabilities: pick the paid Asani team
+flutter run --release --dart-define=BACKEND=supabase   # iPhone connected by cable, Developer Mode on
+```
+Push on iOS (dev): the bundle ID is `pk.asani.patient.dev`; `ios/Runner/GoogleService-Info.plist` and the iOS part of
+`lib/firebase_options_dev.dart` come from Firebase `asani-b2b17`; the Push Notifications capability
+(`Runner/Runner.entitlements`) and Background Modes > Remote notifications (`Info.plist`) are set. Still needed: the
+APNs key (.p8) uploaded in Firebase > Project settings > Cloud Messaging, and signing with a **paid** Apple Developer
+team (a free Apple ID cannot sign push). Push never works on the iOS Simulator; use a real iPhone.
+
 ---
 
 ## 7b. Android release signing (Play Store)

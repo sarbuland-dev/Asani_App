@@ -23,10 +23,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -65,5 +62,15 @@ class DefaultFirebaseOptions {
     messagingSenderId: '835282537903',
     projectId: 'asani-b2b17',
     storageBucket: 'asani-b2b17.firebasestorage.app',
+  );
+
+  // From ios/Runner/GoogleService-Info.plist (bundle ID pk.asani.patient.dev).
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyBOHoeVJZ9WSghfHVbDo2RuN52gCQwP5Mg',
+    appId: '1:835282537903:ios:b6e0d06b94e731d05df35a',
+    messagingSenderId: '835282537903',
+    projectId: 'asani-b2b17',
+    storageBucket: 'asani-b2b17.firebasestorage.app',
+    iosBundleId: 'pk.asani.patient.dev',
   );
 }
