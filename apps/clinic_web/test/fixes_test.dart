@@ -181,7 +181,7 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('•'), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('pin-dot')), findsNWidgets(4));
     expect(find.text('4'), findsNothing);
     await t.tap(find.text('Show PIN'));
     await t.pump();
@@ -189,7 +189,7 @@ void main() {
     expect(find.text('Hide PIN'), findsOneWidget);
     await t.tap(find.text('Hide PIN'));
     await t.pump();
-    expect(find.text('•'), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('pin-dot')), findsNWidgets(4));
   });
 
   testWidgets('D-89 a new password from a reset email: "set", then log in again', (t) async {

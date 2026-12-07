@@ -113,9 +113,18 @@ class _PinBoxesState extends State<PinBoxes> {
           border: Border.all(color: line, width: cursor ? 2 : 1.5),
           boxShadow: cursor ? const [BoxShadow(color: ClinicColors.tint, spreadRadius: 4)] : null,
         ),
-        child: filled || widget.error
-            ? Text(filled && widget.reveal && !widget.error ? widget.controller.text[i] : '•', style: ClinicText.big(28, color: widget.error ? AppColors.danger : AppColors.primary))
-            : null,
+        // The hidden digit is a drawn dot, not a '•' character: on the web the font did not always draw it,
+        // so typed digits looked like empty boxes.
+        child: filled && widget.reveal && !widget.error
+            ? Text(widget.controller.text[i], style: ClinicText.big(28, color: AppColors.primary))
+            : filled || widget.error
+                ? Container(
+                    key: const ValueKey('pin-dot'),
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: widget.error ? AppColors.danger : AppColors.primary),
+                  )
+                : null,
       );
     }
 

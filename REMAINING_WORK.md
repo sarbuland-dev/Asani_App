@@ -96,22 +96,22 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       Excel export.
 - [ ] Left out until they work (D-58): invoice numbers, payment proof screenshot, extension reason, reminder email
       preview, admin password / sign out everywhere, map picker.
-- [ ] Build Super Admin notifications (D-93, board A-22 to A-22d, approved 2026-12-05): bell item and badge, page,
+- [x] Build Super Admin notifications (D-93, board A-22 to A-22d, approved 2026-12-05): bell item and badge, page,
       live toast, clinic page landing with the outlined card. Needs a notifications table (or a view over PIN
       requests, payments, pilots and status) with read state, plus Realtime for the toast.
-- [ ] Build the doctor weekly schedule as day tiles (D-95, board W-17, approved 2026-12-06): tiles with clock ring, tip,
+- [x] Build the doctor weekly schedule as day tiles (D-95, board W-17, approved 2026-12-06): tiles with clock ring, tip,
       big clock editor (drag S / E, arrow keys, AM/PM, copy to days), off-day quick buttons, errors, Changed + Save bar.
       Check: block switching off a day with booked tokens (needs a count of future tokens on that weekday).
-- [ ] Build the clinic-page time ring in the patient app (D-96, boards P3 S-07 and P3c, approved 2026-12-06; also on the doctor profile S-07b, board P3b, approved 2026-12-07: same ring, and a muted "Ended" ring with no now dot after the session). The break
+- [x] Build the clinic-page time ring in the patient app (D-96, boards P3 S-07 and P3c, approved 2026-12-06; also on the doctor profile S-07b, board P3b, approved 2026-12-07: same ring, and a muted "Ended" ring with no now dot after the session). The break
       parts need the breaks below.
-- [ ] Build breaks (D-97, approved 2026-12-06): lunch every day, Jumma on Friday, in the doctor schedule and Clinic hours
+- [x] Build breaks (D-97, approved 2026-12-06): lunch every day, Jumma on Friday, in the doctor schedule and Clinic hours
       (W-17 frames 7-9, W-19b). Needs a NEW migration (breaks in the week schedule and `clinics.hours`), `book_token` /
       expected times skipping breaks, queue board pause + End break now, moving booked tokens, pgTAP tests, DATABASE.md.
 
 ## 13. Supabase setup (Sarbuland; steps in docs/02 §2b)
 - [ ] Auth settings: OTP 600 s and 6 digits, code-only email templates, Brevo SMTP; then log in on the phone with
       `BACKEND=supabase`.
-- [ ] Auth URL Configuration (Site URL + redirect) and Invite / Reset email subjects; then a real "New clinic"
+- [x] Auth URL Configuration (Site URL + redirect) and Invite / Reset email subjects (done 2026-12-07, templates use RedirectTo); then a real "New clinic"
       with an invite email (needs Brevo).
 - [ ] GitHub secret `SUPABASE_DB_URL` so CI runs the database tests.
 - [ ] Android debug build of the patient app (only when Sarbuland asks).
@@ -162,7 +162,7 @@ When Sarbuland asks "what is left" or "is it ready", read this list out. It is n
 - Review runs on **asani-dev**, not production; `asani-prod` does not exist yet (section 14).
 - **Admin sign-in is password only** (D-94). Add an authenticator-app code (second step) before real clinics use admin.
 - **Not tested on a real device:** push with the screen off (item 13), the app on mobile data (item 12), iPhone, GPS,
-  printing, QR scanning, TalkBack, real email links, the new doctor-card ring.
+  printing, QR scanning, TalkBack, the new doctor-card ring. (Real invite and reset email links: checked 2026-12-07, both sites.)
 - [x] Supabase redirect list and Site URL set on asani-dev (2026-12-07): clinic and admin Vercel addresses added, Site URL = clinic site (S3). Not yet tried with a real reset email. Redo the same on asani-prod.
 - Security items **S1 to S12** from the 5 December report are still open (`qa-bug-hunt/`).
 - **"End break now"** on the queue board is only remembered by that browser tab; the patient app does not see it.
