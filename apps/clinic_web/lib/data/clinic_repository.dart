@@ -127,6 +127,10 @@ abstract interface class ClinicRepository {
   /// Fires after every change, so providers can rebuild (live queue).
   Stream<void> get changes;
 
+  /// D-98: open the live feeds again (internet back, network changed, tab back after a while).
+  /// The cached data stays on screen until the fresh data arrives.
+  void reconnect();
+
   // ---- Auth (§5) ----
   UserAccount? get currentUser;
   Future<UserAccount> signIn(String email, String password);

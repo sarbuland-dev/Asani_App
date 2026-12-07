@@ -13,6 +13,9 @@ import 'models.dart';
 ///
 /// Demo accounts (password `asani123`) are listed in apps/clinic_web/README.md.
 class DemoClinicRepository implements ClinicRepository {
+  @override
+  void reconnect() {} // everything is in memory
+
   DemoClinicRepository({bool simulate = true}) {
     _seed();
     if (simulate) _sim = Timer.periodic(const Duration(seconds: 50), (_) => _simulateAppBooking());

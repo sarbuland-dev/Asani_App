@@ -7,6 +7,7 @@ import '../core/push/push_service.dart';
 import 'demo/demo_backend.dart';
 import 'photos/memory_photo_repository.dart';
 import 'repositories/repositories.dart';
+import '../core/net/connectivity.dart';
 
 /// The backend instance. Overridden in main() with the created DemoBackend;
 /// later a Firebase implementation is plugged in here.
@@ -29,42 +30,49 @@ final pushServiceProvider = Provider<PushService?>((ref) => null);
 
 // ---- auth / user
 
+/// D-98: a live read that opens again when the internet comes back, the network changes or the app
+/// returns after a while (the old Realtime feed may have closed). The last data stays shown meanwhile.
+Ref _live(Ref ref) {
+  ref.watch(reconnectProvider);
+  return ref;
+}
+
 final authStateProvider = StreamProvider<AuthState>((ref) => ref.watch(authRepositoryProvider).watchAuth());
 
 final currentUserProvider = Provider<AppUser?>((ref) => ref.watch(authStateProvider).value?.user);
 
-final settingsProvider = StreamProvider<AppSettings>((ref) => ref.watch(settingsRepositoryProvider).watchSettings());
+final settingsProvider = StreamProvider<AppSettings>((ref) => _live(ref).watch(settingsRepositoryProvider).watchSettings());
 
 // ---- clinics
 
-final citiesProvider = StreamProvider<List<String>>((ref) => ref.watch(clinicRepositoryProvider).watchCities());
+final citiesProvider = StreamProvider<List<String>>((ref) => _live(ref).watch(clinicRepositoryProvider).watchCities());
 
 final selectedCityProvider = Provider<String>((ref) => ref.watch(currentUserProvider)?.city ?? 'Lahore');
 
 final clinicsProvider = StreamProvider.family<List<Clinic>, String>(
-  (ref, city) => ref.watch(clinicRepositoryProvider).watchClinics(city),
+  (ref, city) => _live(ref).watch(clinicRepositoryProvider).watchClinics(city),
 );
 
 final clinicProvider = StreamProvider.family<Clinic?, String>(
-  (ref, id) => ref.watch(clinicRepositoryProvider).watchClinic(id),
+  (ref, id) => _live(ref).watch(clinicRepositoryProvider).watchClinic(id),
 );
 
 final doctorsProvider = StreamProvider.family<List<Doctor>, String>(
-  (ref, clinicId) => ref.watch(clinicRepositoryProvider).watchDoctors(clinicId),
+  (ref, clinicId) => _live(ref).watch(clinicRepositoryProvider).watchDoctors(clinicId),
 );
 
 final doctorProvider = StreamProvider.family<Doctor?, String>(
-  (ref, id) => ref.watch(clinicRepositoryProvider).watchDoctor(id),
+  (ref, id) => _live(ref).watch(clinicRepositoryProvider).watchDoctor(id),
 );
 
 final doctorsByClinicProvider = StreamProvider<Map<String, List<Doctor>>>(
-  (ref) => ref.watch(clinicRepositoryProvider).watchDoctorsByClinic(),
+  (ref) => _live(ref).watch(clinicRepositoryProvider).watchDoctorsByClinic(),
 );
 
 final recentClinicsProvider = StreamProvider<List<Clinic>>(
   (ref) {
     ref.watch(currentUserProvider.select((u) => u?.uid)); // per signed-in user
-    return ref.watch(clinicRepositoryProvider).watchRecentClinics();
+    return _live(ref).watch(clinicRepositoryProvider).watchRecentClinics();
   },
 );
 
@@ -73,7 +81,7 @@ final recentClinicsProvider = StreamProvider<List<Clinic>>(
 typedef DayKey = ({String doctorId, String date});
 
 final queueDayProvider = StreamProvider.family<QueueDay, DayKey>(
-  (ref, k) => ref.watch(queueRepositoryProvider).watchDay(k.doctorId, k.date),
+  (ref, k) => _live(ref).watch(queueRepositoryProvider).watchDay(k.doctorId, k.date),
 );
 
 // ---- tokens
@@ -81,7 +89,7 @@ final queueDayProvider = StreamProvider.family<QueueDay, DayKey>(
 final myTokensProvider = StreamProvider<List<Token>>((ref) {
   // Restart on login/logout: the Firestore query is per signed-in user.
   ref.watch(currentUserProvider.select((u) => u?.uid));
-  return ref.watch(tokenRepositoryProvider).watchMyTokens();
+  return _live(ref).watch(tokenRepositoryProvider).watchMyTokens();
 });
 
 /// D-27: is this token still live for the patient (see `tokenIsLive`)? Uses
@@ -143,7 +151,7 @@ final myPastTokensProvider = Provider<AsyncValue<List<Token>>>((ref) {
 });
 
 final tokenProvider = StreamProvider.family<Token?, String>(
-  (ref, id) => ref.watch(tokenRepositoryProvider).watchToken(id),
+  (ref, id) => _live(ref).watch(tokenRepositoryProvider).watchToken(id),
 );
 
 /// Live position for a token: patients ahead + estimated wait (ARCHITECTURE §4).
@@ -172,7 +180,7 @@ final tokenPositionProvider = Provider.family<AsyncValue<TokenPosition>, String>
 final myPatientsProvider = StreamProvider<List<Patient>>((ref) {
   // Restart on login/logout: the Firestore query is per signed-in user.
   ref.watch(currentUserProvider.select((u) => u?.uid));
-  return ref.watch(patientRepositoryProvider).watchMyPatients();
+  return _live(ref).watch(patientRepositoryProvider).watchMyPatients();
 });
 
 // ---- profile photos (D-87)
@@ -195,7 +203,7 @@ final selfPatientProvider = Provider<Patient?>((ref) => ref.watch(myPatientsProv
 
 final myFollowUpsProvider = StreamProvider<List<FollowUp>>((ref) {
   ref.watch(currentUserProvider.select((u) => u?.uid)); // per signed-in user
-  return ref.watch(followUpRepositoryProvider).watchMyFollowUps();
+  return _live(ref).watch(followUpRepositoryProvider).watchMyFollowUps();
 });
 
 final upcomingFollowUpsProvider = Provider<List<FollowUp>>((ref) {
@@ -215,12 +223,12 @@ DateTime nowFrom(WidgetRef ref) => ref.watch(clockProvider).value ?? pktNow();
 // ---- Notifications list (PRD D-45) ----
 final notificationsProvider = StreamProvider<List<AppNotification>>((ref) {
   ref.watch(currentUserProvider.select((u) => u?.uid)); // per signed-in user
-  return ref.watch(notificationRepositoryProvider).watchNotifications();
+  return _live(ref).watch(notificationRepositoryProvider).watchNotifications();
 });
 
 final notificationsSeenAtProvider = StreamProvider<DateTime?>((ref) {
   ref.watch(currentUserProvider.select((u) => u?.uid));
-  return ref.watch(notificationRepositoryProvider).watchSeenAt();
+  return _live(ref).watch(notificationRepositoryProvider).watchSeenAt();
 });
 
 /// Bell badge: notifications newer than the last time the list was opened.

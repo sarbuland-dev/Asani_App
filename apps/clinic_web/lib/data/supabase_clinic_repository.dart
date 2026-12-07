@@ -108,11 +108,32 @@ class SupabaseClinicRepository implements ClinicRepository {
       _answered.add(key);
       _notify();
     }, onError: (Object e) {
+      // Kept open: Realtime joins again by itself and reloads the rows. If the feed closed for good,
+      // reconnect() opens it again (D-98).
       AppLogger.warn('stream $key: $e');
-      _subs.remove(key);
       _answered.add(key);
       _notify();
+    }, onDone: () {
+      _subs.remove(key);
     });
+  }
+
+  @override
+  void reconnect() {
+    final user = _user;
+    if (user == null) return;
+    AppLogger.info('reconnect: opening the live feeds again');
+    for (final s in _subs.values) {
+      s.cancel();
+    }
+    _subs.clear();
+    _loadedDates.clear(); // other days are read again when shown
+    if (user.role == UserRole.superAdmin) {
+      _watchAdmin();
+    } else if (user.clinicId case final clinicId?) {
+      _watchClinic(clinicId);
+    }
+    _notify();
   }
 
   void _unwatch(String key) => _subs.remove(key)?.cancel();
