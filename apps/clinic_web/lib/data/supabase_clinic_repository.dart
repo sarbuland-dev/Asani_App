@@ -618,7 +618,7 @@ class SupabaseClinicRepository implements ClinicRepository {
   Future<void> sendPasswordReset(String email) async {
     try {
       final address = email.trim().toLowerCase();
-      await _db.auth.resetPasswordForEmail(address, redirectTo: Uri.base.origin);
+      await _db.auth.resetPasswordForEmail(address, redirectTo: '${Uri.base.origin}/');
       // D-82: tell the Super Admin's screens. The link has gone out, so a failure here is not the clinic's problem.
       try {
         await _db.rpc('clinic_reset_requested', params: {'p_email': address});

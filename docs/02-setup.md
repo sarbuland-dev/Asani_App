@@ -121,7 +121,7 @@ cd tools/db-test; npm install; node run.js
 1. **Authentication → URL Configuration**: Site URL `http://localhost:8092`; Redirect URLs add `http://localhost:8092/**`
    (later the real web address too).
 2. Bodies: `branding/email/clinic-invite.html` and `branding/email/reset-password.html` (paste each whole file).
-   Their button opens `{{ .SiteURL }}/confirm#token_hash={{ .TokenHash }}&type=invite|recovery` (not
+   Their button opens `{{ .RedirectTo }}confirm#token_hash={{ .TokenHash }}&type=invite|recovery` (not
    `{{ .ConfirmationURL }}`), so only **Continue** uses the one-time link (D-81). Update the website first.
    **Authentication → Emails → Templates → Invite user**: subject `Set your Asani password`; keep the
    `{{ .ConfirmationURL }}` link (clinics click a link; patients get a code). **Reset password**: subject
