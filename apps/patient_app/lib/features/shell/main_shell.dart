@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:asani_ui/asani_ui.dart';
 
 /// Tabs: Home · Tokens · Family · Account (DESIGN.md §4).
-/// Floating dark green pill bar (board, D-43); the selected tab grows into a
-/// green pill with its cream icon and label, the others show the icon only
-/// and say their name on long-press.
+/// Floating dark green pill bar (board, D-43) with icons only, just wide enough
+/// for its tabs. The selected tab has a filled cream icon. Tabs say their name
+/// on long-press.
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -27,24 +27,25 @@ class MainShell extends StatelessWidget {
         maxScaleFactor: 1.1,
         child: SafeArea(
           minimum: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.md),
-          child: Container(
-            // Board (D-43): darkest green pill, soft shadow.
-            height: 58,
-            decoration: BoxDecoration(
-              color: AppColors.navy,
-              borderRadius: BorderRadius.circular(Radii.pill),
-              boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))],
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Row(
-              children: [
-                for (var i = 0; i < _items.length; i++)
-                  // The selected tab takes more room so its label fits.
-                  AnimatedFlex(
-                    flex: shell.currentIndex == i ? 5 : 2,
-                    child: _NavItem(item: _items[i], selected: shell.currentIndex == i, onTap: () => _go(i)),
-                  ),
-              ],
+          // Centred, and only as wide as its tabs.
+          child: Align(
+            heightFactor: 1,
+            child: Container(
+              // Board (D-43): darkest green pill, soft shadow.
+              height: 58,
+              decoration: BoxDecoration(
+                color: AppColors.navy,
+                borderRadius: BorderRadius.circular(Radii.pill),
+                boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < _items.length; i++)
+                    NavItem(item: _items[i], selected: shell.currentIndex == i, onTap: () => _go(i)),
+                ],
+              ),
             ),
           ),
         ),
@@ -55,27 +56,9 @@ class MainShell extends StatelessWidget {
   void _go(int index) => shell.goBranch(index, initialLocation: index == shell.currentIndex);
 }
 
-/// [Expanded] whose flex changes smoothly (flex itself cannot animate, so the
-/// width is tweened through a [TweenAnimationBuilder]).
-class AnimatedFlex extends StatelessWidget {
-  const AnimatedFlex({super.key, required this.flex, required this.child});
-  final int flex;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: flex.toDouble()),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
-      builder: (_, value, child) => Expanded(flex: (value * 100).round(), child: child!),
-      child: child,
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({required this.item, required this.selected, required this.onTap});
+/// One icon-only tab. Its name is read by screen readers and shown on long-press.
+class NavItem extends StatelessWidget {
+  const NavItem({super.key, required this.item, required this.selected, required this.onTap});
   final (IconData, IconData, String) item;
   final bool selected;
   final VoidCallback onTap;
@@ -83,56 +66,25 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, activeIcon, label) = item;
-    final tab = Semantics(
-      selected: selected,
-      button: true,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        container: true,
+        selected: selected,
+        button: true,
+        label: label,
+        // No ripple: the filled icon is the only feedback. The whole slot is tappable.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          // The highlight hugs the icon + label; the whole slot stays tappable.
-          // While the slot animates open it is briefly narrow: show the label
-          // only once icon + gap + label padding fit (no overflow on 320 px phones).
-          child: LayoutBuilder(builder: (context, box) {
-            final showLabel = selected && box.maxWidth >= 72;
-            return Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.primaryMid : Colors.transparent,
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
-              padding: EdgeInsets.fromLTRB(showLabel ? 16 : 4, 12, showLabel ? 22 : 4, 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(selected ? activeIcon : icon, color: selected ? AppColors.onPrimary : AppColors.primarySoft, size: 24),
-                  if (showLabel) ...[
-                    const SizedBox(width: Gap.sm),
-                    Flexible(
-                      child: ExcludeSemantics(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.fade,
-                          softWrap: false,
-                          style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-          }),
+          child: SizedBox(
+            width: 60,
+            height: double.infinity,
+            child: Icon(selected ? activeIcon : icon, color: selected ? AppColors.onPrimary : AppColors.primarySoft, size: 24),
+          ),
         ),
       ),
     );
-    // Icon-only tabs show their name on long-press (the label is hidden).
-    return selected ? tab : Tooltip(message: label, excludeFromSemantics: true, child: tab);
   }
 }

@@ -39,7 +39,7 @@ Source of truth: `packages/asani_ui/lib/src/theme/colors.dart`; screens: the Art
 | Token | Hex | Use |
 |---|---|---|
 | `primary` | `#004741` | Logo green: headers, buttons, active states, token number |
-| `primaryMid` | `#0B5A52` | Header gradient end, chips and active nav tab on green |
+| `primaryMid` | `#0B5A52` | Header gradient end, chips on green |
 | `primaryLight` | `#2C6E66` | Card strokes on dark covers |
 | `navy` / `primaryDeep` | `#00332E` / `#00221F` | Floating nav, clinic card covers |
 | `primaryContainer` | `#DCE9E5` | Pale green tint: selected tiles, info strips |
@@ -103,8 +103,7 @@ here instead. Nothing smaller than `labelSmall` (12).
 ### 3.4 Icons
 
 Material Symbols (Rounded). Always paired with a text label in navigation and status chips. Exception: the
-bottom bar shows the label only on the selected tab (§4); the other tabs name themselves on long-press and to
-screen readers.
+bottom bar shows icons only (§4); its tabs name themselves on long-press and to screen readers.
 
 Speciality icons (PRD F-13 table) use Material Symbols names such as `cardiology`, `dentistry`, `orthopedics`.
 Most of them are **not** in Flutter's built-in `Icons` set, so they need the Material Symbols icon font package
@@ -123,7 +122,7 @@ Bottom navigation with 4 tabs:
 | **Family** | `group` | Patient profiles, each with history and follow-ups |
 | **Account** | `person` | Settings |
 
-Look (2026-11-16): a floating teal pill bar (`AppColors.primary`) above the bottom edge. The selected tab grows into a white pill showing its icon and label in `primary` (5.5:1); the other tabs show the icon only (white at 85 %), with the label kept for screen readers and shown as a tooltip on long-press.
+Look (2026-12-18): a compact floating dark green pill bar (`AppColors.navy`), centred above the bottom edge and only as wide as its four 60 px tabs, icons only. The selected tab has a filled `onPrimary` icon; the others have an outlined `primarySoft` icon. No highlight behind the selected icon and no ripple on tap. No tab shows its name: the label is kept for screen readers and shown as a tooltip on long-press.
 
 Booking is a full-screen flow pushed on top of the tabs (no bottom bar), with a back arrow on each step.
 

@@ -35,7 +35,7 @@ const _sizes = [
 List<String> _hiddenAtBottom(WidgetTester tester, Size size, double bottom) {
   var limit = size.height - bottom;
   final barTexts = <Element>{};
-  final bar = find.byType(AnimatedFlex);
+  final bar = find.byType(NavItem);
   if (bar.evaluate().isNotEmpty) {
     limit = tester.getRect(bar.first).top - 5; // the bar's own top padding
     barTexts.addAll(find.descendant(of: bar, matching: find.byType(Text)).evaluate());
