@@ -107,6 +107,11 @@ Postgres). Section numbers are kept so older notes still point to the right plac
 - [x] Build breaks (D-97, approved 2026-12-06): lunch every day, Jumma on Friday, in the doctor schedule and Clinic hours
       (W-17 frames 7-9, W-19b). Needs a NEW migration (breaks in the week schedule and `clinics.hours`), `book_token` /
       expected times skipping breaks, queue board pause + End break now, moving booked tokens, pgTAP tests, DATABASE.md.
+- [x] Build the Family tab heartbeat chart (D-99, board P13, approved 2026-12-20): heartbeat line per member with avatars
+      under the beats, first-open draw animation + glow, "No visits yet" heart state with rotating tips (no button), and
+      the some-members-0 state (pale ripple, grey avatar). UI only, from data the app already has.
+- [x] Build the Tokens tab heartbeat ring (D-100, board P14, approved 2026-12-20): thin circular heartbeat line as the
+      queue progress, draw-in on open, slow live beat that speeds up a little near your turn, number "lub-dub". UI only.
 
 ## 13. Supabase setup (Sarbuland; steps in docs/02 §2b)
 - [ ] Auth settings: OTP 600 s and 6 digits, code-only email templates, Brevo SMTP; then log in on the phone with

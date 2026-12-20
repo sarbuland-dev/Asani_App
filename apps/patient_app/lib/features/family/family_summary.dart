@@ -1,13 +1,20 @@
+import 'dart:math' as math;
+
+import 'package:asani_core/asani_core.dart';
 import 'package:asani_ui/asani_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import 'family_pulse.dart';
 
 typedef MemberVisits = ({String name, int visits});
 
-/// Family summary (board P13, D-65): completed visits as one bar per member
-/// (most visits first), then the family's live tokens and pending follow-ups.
-/// The card is always shown (D-69): with no visits it says "No visits yet" over
-/// an empty bar per member. A button that would show zero is hidden.
-class FamilySummaryCard extends StatelessWidget {
+/// Family summary (board P13, D-99): the family's completed visits as a
+/// heart-monitor line, one beat per member (most visits first, a taller beat for
+/// more visits), then the live tokens and pending follow-ups. The card is always
+/// shown (D-69): with no visits the line loops into a beating heart over a short
+/// tips card. A button that would show zero is hidden.
+class FamilySummaryCard extends StatefulWidget {
   const FamilySummaryCard({
     super.key,
     required this.members,
@@ -24,7 +31,53 @@ class FamilySummaryCard extends StatelessWidget {
   final VoidCallback? onFollowUps;
 
   @override
+  State<FamilySummaryCard> createState() => _FamilySummaryCardState();
+}
+
+class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTickerProviderStateMixin {
+  /// The line draws in only the first time the card shows after the app starts.
+  static bool _played = false;
+
+  /// A time well past every draw-in and pop-up.
+  static const _settled = 100.0;
+
+  /// Seconds since the card appeared; everything that moves is read from it.
+  final _time = ValueNotifier<double>(_settled);
+  late final Ticker _ticker;
+  double _from = 0;
+  bool _still = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _from = _played ? _settled : 0;
+    _played = true;
+    _ticker = createTicker((elapsed) => _time.value = _from + elapsed.inMicroseconds / 1e6);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = MediaQuery.disableAnimationsOf(context);
+    if (_still) {
+      _ticker.stop();
+      _time.value = _settled;
+    } else if (!_ticker.isActive) {
+      _time.value = _from;
+      _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _time.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final members = widget.members;
     final total = members.fold(0, (sum, m) => sum + m.visits);
     // Most visits first; members with the same number keep their usual order.
     final order = List.generate(members.length, (i) => i)
@@ -33,14 +86,16 @@ class FamilySummaryCard extends StatelessWidget {
         return byVisits != 0 ? byVisits : a.compareTo(b);
       });
     final sorted = [for (final i in order) members[i]];
+    final live = widget.liveTokens;
+    final followUps = widget.followUps;
     final chips = [
-      if (liveTokens > 0)
+      if (live > 0)
         _SummaryChip(
           icon: Icons.confirmation_number_outlined,
-          label: '$liveTokens live ${liveTokens == 1 ? 'token' : 'tokens'}',
+          label: '$live live ${live == 1 ? 'token' : 'tokens'}',
           color: AppColors.primaryContainer,
           onColor: AppColors.primary,
-          onTap: onLiveTokens,
+          onTap: widget.onLiveTokens,
         ),
       if (followUps > 0)
         _SummaryChip(
@@ -49,7 +104,7 @@ class FamilySummaryCard extends StatelessWidget {
           // Lime marks follow-ups, as on Home.
           color: AppColors.lime.withValues(alpha: 0.18),
           onColor: AppColors.onLimeMuted,
-          onTap: onFollowUps,
+          onTap: widget.onFollowUps,
         ),
     ];
 
@@ -64,13 +119,13 @@ class FamilySummaryCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-            child: Text(total == 0 ? 'No visits yet' : '$total ${total == 1 ? 'visit' : 'visits'} so far',
+            child: Text(total == 0 ? 'Family pulse' : '$total ${total == 1 ? 'visit' : 'visits'} so far',
                 style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
           ),
-          Text('by member', style: AppText.labelSmall),
+          PulseChip(label: total == 0 ? 'Ready' : 'Family pulse', time: _time),
         ]),
-        const SizedBox(height: 10),
-        _Bars(members: sorted),
+        const SizedBox(height: 6),
+        if (total == 0) NoVisitsPulse(members: sorted, time: _time, still: _still) else PulseChart(members: sorted, time: _time, still: _still),
         if (chips.isNotEmpty) const SizedBox(height: Gap.sm),
         if (chips.isNotEmpty)
           Row(children: [
@@ -84,62 +139,41 @@ class FamilySummaryCard extends StatelessWidget {
   }
 }
 
-class _Bars extends StatelessWidget {
-  const _Bars({required this.members});
+/// The colour of the member at [index] (most visits first).
+Color memberColor(int index) =>
+    const [AppColors.primary, AppColors.lime, AppColors.primaryLight, AppColors.primarySoft][index % 4];
 
-  /// Already sorted: the first has the most visits.
-  final List<MemberVisits> members;
-
-  static const _colors = [AppColors.primary, AppColors.lime, AppColors.primaryLight, AppColors.primarySoft];
-  static const _gap = 10.0;
-  static const _tallest = 62.0;
+/// A small round avatar with the member's initials.
+class MemberDot extends StatelessWidget {
+  const MemberDot({super.key, required this.name, required this.color});
+  final String name;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    final most = members.first.visits;
-    return LayoutBuilder(builder: (context, box) {
-      // Up to four bars fill the card. With more, the row scrolls sideways and
-      // part of the fifth stays in view to show there is more.
-      final n = members.length;
-      final slots = n <= 4 ? n.toDouble() : 4.4;
-      final width = (box.maxWidth - _gap * (n <= 4 ? n - 1 : 4)) / slots;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: n <= 4 ? const NeverScrollableScrollPhysics() : null,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < n; i++) ...[
-              if (i > 0) const SizedBox(width: _gap),
-              SizedBox(width: width, child: _bar(members[i], most, _colors[i % _colors.length])),
-            ],
-          ],
+  Widget build(BuildContext context) => Container(
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.surface, width: 2),
+          boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.16), blurRadius: 8, offset: const Offset(0, 2))],
         ),
+        child: Text(Fmt.initials(name),
+            textScaler: TextScaler.noScaling,
+            style: AppText.labelSmall.copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: color.computeLuminance() > 0.25 ? AppColors.navy : AppColors.onPrimary)),
       );
-    });
-  }
+}
 
-  Widget _bar(MemberVisits m, int most, Color color) {
-    final first = m.name.trim().split(RegExp(r'\s+')).first;
-    return Semantics(
-      label: '$first: ${m.visits} ${m.visits == 1 ? 'visit' : 'visits'}',
-      excludeSemantics: true,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('${m.visits}', style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Container(
-          width: 34,
-          height: m.visits == 0 ? 4 : 10 + (_tallest - 10) * m.visits / most,
-          decoration: BoxDecoration(
-            color: m.visits == 0 ? AppColors.border : color,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(9), bottom: Radius.circular(4)),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(first, style: AppText.labelSmall.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-      ]),
-    );
-  }
+/// Grows from 0 to 1 and back to rest once every [period] seconds, like "lub-dub".
+double lubDub(double time, double period, double size) {
+  final t = (time % period) / period;
+  double bump(double from, double to) => t > from && t < to ? math.sin((t - from) / (to - from) * math.pi) : 0;
+  return 1 + size * bump(0, 0.22) + size * 0.5 * bump(0.22, 0.4);
 }
 
 class _SummaryChip extends StatelessWidget {

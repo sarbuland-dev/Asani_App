@@ -42,8 +42,8 @@ void main() {
   testWidgets('with no visits it still shows each member, and hides a zero button (D-69)', (tester) async {
     await show(tester, members: const [(name: 'Ali Raza', visits: 0), (name: 'Zara Ali', visits: 0)], followUps: 1);
 
-    expect(find.text('No visits yet'), findsOneWidget);
-    expect(find.text('by member'), findsOneWidget);
+    expect(find.text("Your family's pulse starts with the first visit"), findsOneWidget);
+    expect(find.text('Ready'), findsOneWidget);
     expect(find.text('Ali'), findsOneWidget);
     expect(find.text('Zara'), findsOneWidget);
     expect(find.text('1 follow-up'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
     final last = find.text('M1');
     final before = tester.getCenter(last).dx;
     await tester.drag(find.byType(SingleChildScrollView), const Offset(-400, 0));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(tester.getCenter(last).dx, lessThan(before));
   });
 }

@@ -383,7 +383,7 @@ class _MemberRow extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(color: followUpDue ? AppColors.primary : AppColors.cream, borderRadius: BorderRadius.circular(Radii.pill)),
                   child: Text(
-                    followUpDue ? 'Follow-up' : '$visits ${visits == 1 ? 'visit' : 'visits'}',
+                    followUpDue ? 'Follow-up' : (visits == 0 ? 'No visits yet' : '$visits ${visits == 1 ? 'visit' : 'visits'}'),
                     style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: followUpDue ? AppColors.onPrimary : AppColors.textSecondary),
                   ),
                 ),

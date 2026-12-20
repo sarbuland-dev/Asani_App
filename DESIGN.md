@@ -428,12 +428,12 @@ Yesterday / date); amber note; token cards with **Show slip**; pinned **Try agai
 Empty: "No saved tokens". The global offline banner is not shown on these screens. PRD D-74 has the rules.
 
 ### S-12 Tokens tab
-**Board P14 (D-70):** Active = a queue-ring card for the token closest to its turn, slim rows for the others, and two drawn empty screens. Past as before. Details in PRD D-70.
+**Board P14 (D-70; ring is a live heartbeat, D-100):** Active = a queue-ring card for the token closest to its turn, slim rows for the others, and two drawn empty screens. Past as before. Details in PRD D-70.
 - Segmented control: **Active** | **Past**.
 - Token list cards: number, patient, doctor, clinic, date, status chip.
 
 ### S-13 Family tab
-- **Summary card** over the header's lower edge (board P13, D-65): "N visits so far" + one bar per member (most first, four fit, more scroll sideways; first names), then two buttons, "N live token(s)" and "N follow-up(s)" (lime tint). Zero buttons hidden. The card always shows (D-69): with no visits, "No visits yet" over an empty bar per member.
+- **Summary card** over the header's lower edge (board P13, D-65): "N visits so far" + a heart-monitor line, one beat per member (D-99: most first, four fit, more scroll sideways; avatar, first name, visits), then two buttons, "N live token(s)" and "N follow-up(s)" (lime tint). Zero buttons hidden. The card always shows (D-69): with no visits, the line loops into a beating heart with the avatars and rotating tips (D-99).
 - **Board P17 (D-87):** a dark "family album" header ("Your family album · N people", a glass "+") with a polaroid for each person (photo, or an empty striped one with initials), then the summary card, then one row per person: 48 px rounded photo (or initials), name, relation · age · sex, and "N visits" or "Follow-up".
 - FAB / button: "+ Add family member".
 

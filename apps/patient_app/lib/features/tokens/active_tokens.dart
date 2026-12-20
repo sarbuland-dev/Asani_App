@@ -8,9 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
+import 'heartbeat_ring.dart';
 
 /// S-12 Active (board P14, D-70): the token closest to its turn as a big card
-/// with a queue ring; the other active tokens as slim rows under it.
+/// with a heartbeat queue ring; the other active tokens as slim rows under it.
 class ActiveTokensView extends ConsumerWidget {
   const ActiveTokensView({super.key, required this.tokens});
 
@@ -247,51 +248,53 @@ class _LiveChipState extends State<_LiveChip> with SingleTickerProviderStateMixi
       );
 }
 
-/// The ring draws in when the tab opens (board P14).
+/// The heartbeat ring with the token number in the middle (board P14, D-100).
 class _Ring extends StatelessWidget {
   const _Ring({required this.facts});
   final _RingFacts facts;
 
+  /// A resting heart, a little quicker near the turn. Still unless the queue
+  /// is live or the patient has been called.
+  Duration? get _beat {
+    if (facts.called) return const Duration(milliseconds: 1600);
+    if (!facts.inQueue || facts.session != SessionStatus.running) return null;
+    if (facts.token.isNextUp || facts.ahead <= 1) return const Duration(milliseconds: 1900);
+    return Duration(milliseconds: facts.ahead == 2 ? 2200 : 2500);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
     final called = facts.called;
     final color = called ? AppColors.info : AppColors.primary;
     return LayoutBuilder(builder: (context, box) {
       final size = math.min(216.0, box.maxWidth);
-      return SizedBox.square(
-        dimension: size,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: still ? facts.fill : 0, end: facts.fill),
-          duration: still ? Duration.zero : const Duration(milliseconds: 1400),
-          curve: Curves.easeOutCubic,
-          builder: (_, value, child) => CustomPaint(
-            painter: _RingPainter(value: value, colors: called ? const [AppColors.info, AppColors.infoDark] : const [AppColors.primaryLight, AppColors.primary]),
-            child: child,
-          ),
-          child: Center(
-            child: SizedBox(
-              width: size - 52,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: size - 40),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text('YOUR TOKEN', style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.6)),
-                    Text(facts.token.label, style: AppText.tokenDisplaySmall.copyWith(fontSize: 52, color: color, height: 1.05)),
-                    const SizedBox(height: 6),
-                    Container(
-                      constraints: BoxConstraints(maxWidth: size - 60),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                          color: called ? AppColors.infoContainer : AppColors.primaryContainer,
-                          borderRadius: BorderRadius.circular(Radii.pill)),
-                      child: Text(facts.line,
-                          textAlign: TextAlign.center,
-                          style: AppText.labelSmall.copyWith(fontSize: 13, color: color, fontWeight: FontWeight.w700)),
-                    ),
-                  ]),
-                ),
+      return HeartbeatRing(
+        size: size,
+        value: facts.fill,
+        colors: called ? const [AppColors.info, AppColors.infoDark] : const [AppColors.primaryLight, AppColors.primary],
+        beat: _beat,
+        child: Center(
+          child: SizedBox(
+            width: size - 52,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: size - 40),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('YOUR TOKEN', style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.6)),
+                  Text(facts.token.label, style: AppText.tokenDisplaySmall.copyWith(fontSize: 52, color: color, height: 1.05)),
+                  const SizedBox(height: 6),
+                  Container(
+                    constraints: BoxConstraints(maxWidth: size - 60),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                        color: called ? AppColors.infoContainer : AppColors.primaryContainer,
+                        borderRadius: BorderRadius.circular(Radii.pill)),
+                    child: Text(facts.line,
+                        textAlign: TextAlign.center,
+                        style: AppText.labelSmall.copyWith(fontSize: 13, color: color, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
               ),
             ),
           ),
@@ -299,43 +302,6 @@ class _Ring extends StatelessWidget {
       );
     });
   }
-}
-
-class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.value, required this.colors});
-  final double value;
-  final List<Color> colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final s = size.width / 216;
-    final r = 92 * s;
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16 * s
-      ..color = AppColors.border;
-    canvas.drawCircle(c, r, track);
-    // Four small gaps, at the quarters.
-    final tick = Paint()
-      ..color = AppColors.background
-      ..strokeWidth = 3 * s;
-    for (var i = 0; i < 4; i++) {
-      final d = Offset(math.cos(i * math.pi / 2), math.sin(i * math.pi / 2));
-      canvas.drawLine(c + d * (r - 8 * s), c + d * (r + 8 * s), tick);
-    }
-    if (value <= 0) return;
-    final rect = Rect.fromCircle(center: c, radius: r);
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16 * s
-      ..strokeCap = StrokeCap.round
-      ..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors).createShader(rect);
-    canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * value, false, arc);
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.value != value || old.colors != colors;
 }
 
 /// Now serving, the tokens ahead and "You". With more than three ahead, the
