@@ -144,6 +144,7 @@ Order matters. `asani-dev` stays the test project; real clinics use `asani-prod`
       TestFlight, APNs key in Firebase).
 - [ ] 11. Pilot: 2 months free for the first clinics; watch crashes, load and Supabase usage; then decide pricing and payments.
 - [ ] 12. **Patient app on mobile data shows the offline / saved-tokens screen** (reported 2026-12-07; Wi-Fi works).
+      **Still not checked (2026-12-20, also with the new APK).**
       The app counts mobile data as online; the screen appears when the first account read to
       `lgnbxxcmogbbzmuqyrgu.supabase.co` fails or takes over 8 s (`accountTimeout`,
       `supabase_auth_repository.dart`). The server answers fine from a PC, so it is the phone's network (some Pakistani

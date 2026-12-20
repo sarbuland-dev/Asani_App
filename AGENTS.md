@@ -159,6 +159,11 @@ node queue-sim.js next   --doctor <doctorId> [--anyway]
 
 ---
 
+**Still pending (noted 2026-12-20): check the patient app on mobile data** (Wi-Fi off) on a real phone. It has not been
+done; do not call the app ready until it is (REMAINING_WORK.md item 12). Remove this note once the check passes.
+
+---
+
 ## 10. Where to look
 
 | Question | File |
