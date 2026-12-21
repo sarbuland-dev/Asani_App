@@ -98,14 +98,14 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
         : onHold
             ? ('On hold', AppColors.warningContainer, AppColors.warningText)
             : !isToday
-                ? (Fmt.shortDay(token.date), AppColors.raised, AppColors.primary)
+                ? (Fmt.shortDay(token.date), AppColors.raised, AppColors.accent)
                 : switch (session) {
                     SessionStatus.running => breakNow == null
-                        ? ('● Live', AppColors.raised, AppColors.primary)
+                        ? ('● Live', AppColors.raised, AppColors.accent)
                         : ('Back at ${Fmt.time(breakNow.end)}', AppColors.warningContainer, AppColors.warningText),
                     SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
                     SessionStatus.ended => ('Ended', AppColors.raised, AppColors.textSecondary),
-                    _ => ('Today', AppColors.raised, AppColors.primary),
+                    _ => ('Today', AppColors.raised, AppColors.accent),
                   };
 
     final serving = pos == null || pos.day.currentToken == 0 ? '—' : '${token.tokenPrefix}-${pos.day.currentToken}';
@@ -157,10 +157,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
         backgroundColor: AppColors.surface,
         body: Column(children: [
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-            ),
+            decoration: AppColors.headerBox(Radii.header),
             child: SafeArea(
               bottom: false,
               child: Padding(
@@ -626,7 +623,7 @@ class _DetailsTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, Gap.lg), children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
         child: Column(children: [
           row(Icons.person_outline_rounded, 'Patient',
               '${s.name}${s.relation == Relation.self ? '' : ' · ${s.relation.label}'}${age == null ? '' : ' · $age ${s.gender.short}'}'),
@@ -649,7 +646,7 @@ class _DetailsTab extends StatelessWidget {
       const SizedBox(height: Gap.sm),
       Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
         child: Column(children: [
           _TimelineRow(dot: '✓', title: 'Token booked', sub: DateFormat('h:mm a').format(token.createdAt), done: true, line: true),
           for (var i = 0; i < steps.length; i++)
@@ -684,7 +681,7 @@ class _TimelineRow extends StatelessWidget {
     final (bg, fg) = done
         ? (AppColors.primary, AppColors.onPrimary)
         : next
-            ? (AppColors.primaryContainer, AppColors.primary)
+            ? (AppColors.primaryContainer, AppColors.accent)
             : (AppColors.raised, AppColors.textMuted);
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -702,7 +699,7 @@ class _TimelineRow extends StatelessWidget {
               ),
               child: Text(dot, style: AppText.labelSmall.copyWith(color: fg, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
-            if (line) Expanded(child: Container(width: 2, color: done ? AppColors.primary : AppColors.border)),
+            if (line) Expanded(child: Container(width: 2, color: done ? AppColors.accent : AppColors.border)),
           ]),
         ),
         const SizedBox(width: Gap.md),
@@ -716,7 +713,7 @@ class _TimelineRow extends StatelessWidget {
               if (sub != null)
                 Text(sub!,
                     style: AppText.labelSmall.copyWith(
-                        fontSize: 11, color: next ? AppColors.primary : AppColors.textSecondary, fontWeight: next ? FontWeight.w600 : FontWeight.w500)),
+                        fontSize: 11, color: next ? AppColors.accent : AppColors.textSecondary, fontWeight: next ? FontWeight.w600 : FontWeight.w500)),
             ]),
           ),
         ),
@@ -811,11 +808,11 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
                               height: 190,
                               decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Text('TOKEN', style: AppText.overline.copyWith(color: AppColors.info)),
+                                Text('TOKEN', style: AppText.overline.copyWith(color: AppColors.infoInk)),
                                 FittedBox(
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                                    child: Text(t.label, style: AppText.tokenDisplay.copyWith(fontSize: 62, color: AppColors.info)),
+                                    child: Text(t.label, style: AppText.tokenDisplay.copyWith(fontSize: 62, color: AppColors.infoInk)),
                                   ),
                                 ),
                               ]),
@@ -847,7 +844,7 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
                     height: 42,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: AppColors.infoContainer, borderRadius: BorderRadius.circular(12)),
-                    child: Text(clinicInitials(widget.clinic.name), style: AppText.labelMedium.copyWith(color: AppColors.info, fontWeight: FontWeight.w800)),
+                    child: Text(clinicInitials(widget.clinic.name), style: AppText.labelMedium.copyWith(color: AppColors.infoInk, fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(width: Gap.md),
                   Expanded(
@@ -983,7 +980,7 @@ class _FinishedView extends ConsumerWidget {
                         : (token.cancelledAt == null ? 'By you' : 'By you · ${Fmt.dateTime(token.cancelledAt!)}'),
                     color: AppColors.dangerText,
                   ),
-                if (followUp != null) row('Follow-up', Fmt.shortDay(followUp.dueDate), color: AppColors.primary, top: true),
+                if (followUp != null) row('Follow-up', Fmt.shortDay(followUp.dueDate), color: AppColors.accent, top: true),
               ]),
             ]),
           ),

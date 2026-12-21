@@ -85,7 +85,7 @@ class _ClinicHoursCardState extends State<ClinicHoursCard> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text('Clinic hours', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700))),
@@ -170,7 +170,7 @@ class _DayLine extends StatelessWidget {
     final at = line.indexOf(' · ');
     final days = at < 0 ? line : line.substring(0, at);
     final hours = at < 0 ? '' : line.substring(at + 3);
-    final color = hours == 'Closed' ? AppColors.textSecondary : (today ? AppColors.primary : AppColors.textPrimary);
+    final color = hours == 'Closed' ? AppColors.textSecondary : (today ? AppColors.accent : AppColors.textPrimary);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(children: [

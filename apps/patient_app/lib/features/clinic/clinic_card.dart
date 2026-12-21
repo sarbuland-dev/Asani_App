@@ -100,7 +100,7 @@ class _ClinicFacts {
   (String, Color, Color) get chip => suspended
       ? ('❚❚ Booking paused', AppColors.warningContainer, AppColors.warningText)
       : open
-          ? ('● Open now', AppColors.raised, AppColors.primary)
+          ? ('● Open now', AppColors.raised, AppColors.accent)
           : ('○ Closed', AppColors.dangerContainer, AppColors.dangerText);
 
   String? get distance => km == null ? null : '${km! < 10 ? km!.toStringAsFixed(1) : km!.round()} km';

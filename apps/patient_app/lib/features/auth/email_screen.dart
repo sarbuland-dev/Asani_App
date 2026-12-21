@@ -66,10 +66,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
                   children: [
                     // Board P1 S-02: green header with the logo tile and the promise.
                     Container(
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-                      ),
+                      decoration: AppColors.headerBox(32),
                       child: SafeArea(
                         bottom: false,
                         child: Padding(

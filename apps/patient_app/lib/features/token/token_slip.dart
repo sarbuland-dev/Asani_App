@@ -14,7 +14,7 @@ class TokenSlip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cancelled = token.status == TokenStatus.cancelled;
-    final ink = cancelled ? AppColors.textMuted : AppColors.primary;
+    final ink = cancelled ? AppColors.textMuted : AppColors.accent;
     final schedule = doctor.scheduleOn(parseDayKey(token.date));
     final snap = token.patientSnapshot;
     final age = snap.age();

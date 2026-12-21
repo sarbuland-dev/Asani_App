@@ -204,7 +204,7 @@ class _RingPainter extends CustomPainter {
     // Hour dots outside: 12, with the four quarters larger.
     for (var i = 0; i < 12; i++) {
       final a = i * math.pi / 6 - math.pi / 2;
-      canvas.drawCircle(_c + Offset(math.cos(a), math.sin(a)) * 45, i % 3 == 0 ? 1.6 : 1, Paint()..color = i % 3 == 0 ? const Color(0xFF9AA39F) : const Color(0xFFC9C2B0));
+      canvas.drawCircle(_c + Offset(math.cos(a), math.sin(a)) * 45, i % 3 == 0 ? 1.6 : 1, Paint()..color = AppColors.dark ? (i % 3 == 0 ? const Color(0xFF6F9580) : const Color(0xFF235347)) : (i % 3 == 0 ? const Color(0xFF9AA39F) : const Color(0xFFC9C2B0)));
     }
 
     if (w.mode == RingMode.leave) {
@@ -217,7 +217,7 @@ class _RingPainter extends CustomPainter {
     }
 
     // 12 empty beads, always there.
-    final empty = stroke(AppColors.raised, 8);
+    final empty = stroke(AppColors.dark ? const Color(0xFF1C433A) : AppColors.raised, 8);
     for (var h = 0; h < 12; h++) {
       arc(h * 30 + _gap, h * 30 + 30 - _gap, empty);
     }
@@ -249,7 +249,7 @@ class _RingPainter extends CustomPainter {
     }
 
     final paleColor = (AppColors.dark ? const Color(0xFF2A5C52) : const Color(0xFFC6D8D2)).withValues(alpha: dim ? 0.6 : 1);
-    final gradient = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E7D6F), Color(0xFF004741)])
+    final gradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.dark ? [Color(0xFF4B8F7C), Color(0xFF235347)] : [Color(0xFF2E7D6F), Color(0xFF004741)])
         .createShader(const Rect.fromLTWH(0, 0, 96, 96));
     var i = 0;
     for (final b in pale) {
@@ -262,7 +262,7 @@ class _RingPainter extends CustomPainter {
       if (g <= 0) continue;
       final soft = b.now ? glowBeat : 1.0;
       if (!dim) {
-        arc(b.a0, b.a1, stroke(const Color(0xFF5E9A8F).withValues(alpha: 0.55 * soft), 8 * g)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4));
+        arc(b.a0, b.a1, stroke((AppColors.dark ? const Color(0xFF8EB69B) : const Color(0xFF5E9A8F)).withValues(alpha: 0.55 * soft), 8 * g)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4));
       }
       arc(
           b.a0,
@@ -291,7 +291,7 @@ class _RingPainter extends CustomPainter {
         final a = _rad(h * 30.0);
         final p = _c + Offset(math.cos(a), math.sin(a)) * 27;
         final t = TextPainter(
-          text: TextSpan(text: '${n == 0 ? 12 : n}', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: const Color(0xFF9AA39F).withValues(alpha: fade), fontFamily: 'Inter')),
+          text: TextSpan(text: '${n == 0 ? 12 : n}', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: (AppColors.dark ? const Color(0xFF6F9580) : const Color(0xFF9AA39F)).withValues(alpha: fade), fontFamily: 'Inter')),
           textDirection: TextDirection.ltr,
         )..layout();
         t.paint(canvas, p - Offset(t.width / 2, t.height / 2));
@@ -304,12 +304,12 @@ class _RingPainter extends CustomPainter {
       final p = _c + Offset(math.cos(_rad(m / 2)), math.sin(_rad(m / 2))) * _r;
       final dotIn = ((pop - 0.7) / 0.3).clamp(0.0, 1.0);
       if (w.mode == RingMode.running && halo > 0) {
-        canvas.drawCircle(p, 6 * (0.8 + 1.4 * halo), Paint()..color = const Color(0xFF004741).withValues(alpha: 0.3 * (1 - halo) * dotIn));
+        canvas.drawCircle(p, 6 * (0.8 + 1.4 * halo), Paint()..color = (AppColors.dark ? const Color(0xFF8EB69B) : const Color(0xFF004741)).withValues(alpha: 0.3 * (1 - halo) * dotIn));
       }
       final onBreak = w.mode == RingMode.onBreak;
       final r = (onBreak ? 4.5 : 5.5) * dotIn;
-      canvas.drawCircle(p, r, Paint()..color = Colors.white);
-      canvas.drawCircle(p, r, stroke(onBreak ? const Color(0xFF9A7A3F) : const Color(0xFF004741), 2.5));
+      canvas.drawCircle(p, r, Paint()..color = AppColors.dark ? const Color(0xFFDAF1DE) : Colors.white);
+      canvas.drawCircle(p, r, stroke(onBreak ? const Color(0xFF9A7A3F) : (AppColors.dark ? const Color(0xFF8EB69B) : const Color(0xFF004741)), 2.5));
     }
 
     final small = w.centerText.length > 5;

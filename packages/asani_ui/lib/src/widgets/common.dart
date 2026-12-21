@@ -77,13 +77,13 @@ class GradientHeader extends StatelessWidget {
   const GradientHeader({
     super.key,
     required this.child,
-    this.gradient = AppColors.headerGradient,
+    this.gradient,
     this.padding = const EdgeInsets.fromLTRB(Gap.screen, Gap.md, Gap.screen, Gap.xl),
     this.radius = Radii.header,
   });
 
   final Widget child;
-  final Gradient gradient;
+  final Gradient? gradient;
   final EdgeInsets padding;
   final double radius;
 
@@ -92,7 +92,7 @@ class GradientHeader extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: gradient),
+        decoration: BoxDecoration(gradient: gradient ?? AppColors.headerGradient),
         child: Stack(
           children: [
             Positioned(right: -60, top: -50, child: _bubble(200)),
@@ -130,9 +130,9 @@ const kStatusBarDark = SystemUiOverlayStyle(
 /// and a solid strip behind the status bar, so scrolled content never runs
 /// under the clock.
 class StatusBarScrim extends StatelessWidget {
-  const StatusBarScrim({super.key, required this.child, this.color = AppColors.primary});
+  const StatusBarScrim({super.key, required this.child, this.color});
   final Widget child;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +141,7 @@ class StatusBarScrim extends StatelessWidget {
       value: kStatusBarLight,
       child: Stack(children: [
         child,
-        Positioned(top: 0, left: 0, right: 0, height: top, child: ColoredBox(color: color)),
+        Positioned(top: 0, left: 0, right: 0, height: top, child: ColoredBox(color: color ?? (AppColors.dark ? const Color(0xFF235347) : AppColors.primary))),
       ]),
     );
   }

@@ -134,10 +134,10 @@ class _PrimerScreenState extends ConsumerState<PrimerScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(16)),
             child: Column(children: [
-              _step(const Text('3'), '3 patients ahead of you', AppColors.surface, AppColors.primary),
-              _step(const Text('2'), '2 patients ahead of you', AppColors.surface, AppColors.primary),
+              _step(const Text('3'), '3 patients ahead of you', AppColors.dark ? AppColors.raised : AppColors.surface, AppColors.accent),
+              _step(const Text('2'), '2 patients ahead of you', AppColors.dark ? AppColors.raised : AppColors.surface, AppColors.accent),
               _step(const Text('1'), "You're next", AppColors.primary, AppColors.onPrimary),
-              _step(Icon(Icons.check_rounded, size: 16, color: AppColors.surface), 'Your turn now', AppColors.info,
+              _step(Icon(Icons.check_rounded, size: 16, color: AppColors.surface), 'Your turn now', AppColors.infoInk,
                   AppColors.surface,
                   last: true),
             ]),

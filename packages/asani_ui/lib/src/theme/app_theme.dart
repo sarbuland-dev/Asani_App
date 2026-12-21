@@ -13,8 +13,8 @@ export 'typography.dart';
 /// The app theme. Set [AppColors.dark] first: the colours are read when this runs (D-103).
 ThemeData buildAppTheme() {
   final dark = AppColors.dark;
-  final buttonFill = dark ? const Color(0xFF6BD1B5) : AppColors.primary;
-  final onButton = dark ? const Color(0xFF02211C) : AppColors.onPrimary;
+  final buttonFill = dark ? const Color(0xFFDAF1DE) : AppColors.primary;
+  final onButton = dark ? const Color(0xFF051F20) : AppColors.onPrimary;
   final scheme = ColorScheme.fromSeed(
     brightness: dark ? Brightness.dark : Brightness.light,
     seedColor: AppColors.primary,
@@ -49,7 +49,7 @@ ThemeData buildAppTheme() {
         disabledForegroundColor: AppColors.textSecondary,
         minimumSize: const Size.fromHeight(54),
         // Deep forest (D-43): rounded rectangles, not pills.
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(dark ? 999 : 16)),
         textStyle: AppText.labelLarge,
       ),
     ),

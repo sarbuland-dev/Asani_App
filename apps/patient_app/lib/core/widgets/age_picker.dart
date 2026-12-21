@@ -75,8 +75,7 @@ class _AgePickerState extends State<AgePicker> {
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: wrong ? AppColors.danger : AppColors.border),
-              ),
+                border: Border.all(color: wrong ? AppColors.danger : AppColors.border), boxShadow: AppColors.cardShadow),
               child: Row(children: [
                 _numberBox(),
                 const SizedBox(width: Gap.sm),

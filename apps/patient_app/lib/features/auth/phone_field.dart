@@ -33,7 +33,7 @@ class PkPhoneField extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill ?? AppColors.background,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: error ? AppColors.danger : AppColors.primary, width: 1.5),
+        border: Border.all(color: error ? AppColors.danger : AppColors.accent, width: 1.5),
       ),
       child: Row(children: [
         Text('+92', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700)),

@@ -123,10 +123,7 @@ class ClinicHeader extends ConsumerWidget {
     ].join(' · ');
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-      ),
+      decoration: AppColors.headerBox(Radii.header),
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -310,8 +307,7 @@ class _DoctorCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
+          border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             DoctorFace(name: doctor.name, dot: AppColors.success),

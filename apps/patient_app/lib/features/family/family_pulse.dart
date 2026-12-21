@@ -369,7 +369,7 @@ class NoVisitsPulse extends StatelessWidget {
               height: 6,
               margin: const EdgeInsets.symmetric(horizontal: 2.5),
               decoration: BoxDecoration(
-                color: i == (still ? 0 : index) ? AppColors.primary : AppColors.border,
+                color: i == (still ? 0 : index) ? AppColors.accent : AppColors.border,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),

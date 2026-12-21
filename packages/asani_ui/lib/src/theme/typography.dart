@@ -13,10 +13,10 @@ abstract final class AppText {
           ? GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color ?? AppColors.textPrimary, height: height)
           : TextStyle(fontFamily: 'Inter', fontSize: size, fontWeight: weight, color: color ?? AppColors.textPrimary, height: height);
 
-  static TextStyle get tokenDisplay => _inter(72, FontWeight.w800, color: AppColors.primary, height: 1.0);
+  static TextStyle get tokenDisplay => _inter(72, FontWeight.w800, color: AppColors.accent, height: 1.0);
   /// Token number on the full slip / compact slip.
-  static TextStyle get tokenDisplayMedium => _inter(64, FontWeight.w800, color: AppColors.primary, height: 1.0);
-  static TextStyle get tokenDisplaySmall => _inter(48, FontWeight.w800, color: AppColors.primary, height: 1.0);
+  static TextStyle get tokenDisplayMedium => _inter(64, FontWeight.w800, color: AppColors.accent, height: 1.0);
+  static TextStyle get tokenDisplaySmall => _inter(48, FontWeight.w800, color: AppColors.accent, height: 1.0);
   /// Big page title on full-screen steps ("Enter the code", "Pick a date").
   /// Intro pages: one big idea per page ("Book your token.").
   static TextStyle get displayLarge => _inter(46, FontWeight.w800, height: 1.04).copyWith(letterSpacing: -1.2);

@@ -213,7 +213,7 @@ class _HeartbeatPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    canvas.drawPath(_line(size, 360), stroke(3)..color = AppColors.border);
+    canvas.drawPath(_line(size, 360), stroke(3)..color = AppColors.dark ? const Color(0xFF1C433A) : AppColors.border);
     if (value <= 0) return;
     canvas.drawPath(
       _line(size, 360 * value),

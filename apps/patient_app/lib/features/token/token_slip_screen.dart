@@ -51,10 +51,7 @@ class _TokenSlipScreenState extends ConsumerState<TokenSlipScreen> {
                 // Green header; the slip card overlaps its bottom edge.
                 Container(
                   height: 190,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-                  ),
+                  decoration: AppColors.headerBox(Radii.header),
                 ),
                 SafeArea(
                   bottom: false,

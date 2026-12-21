@@ -81,7 +81,7 @@ class TokenTicket extends ConsumerWidget {
       small = '';
     }
 
-    final codeColor = called ? AppColors.info : AppColors.primary;
+    final codeColor = called ? AppColors.info : AppColors.accent;
     return Semantics(
       button: true,
       label: 'Token ${token.label} for ${token.patientSnapshot.name} with ${doctor?.name ?? 'the doctor'} '
@@ -134,7 +134,7 @@ class TokenTicket extends ConsumerWidget {
                       flex: 2,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         if (big.isNotEmpty)
-                          Text(big, style: AppText.titleMedium.copyWith(color: called ? AppColors.info : AppColors.textPrimary), maxLines: 1),
+                          Text(big, style: AppText.titleMedium.copyWith(color: called ? AppColors.infoInk : AppColors.textPrimary), maxLines: 1),
                         if (small.isNotEmpty)
                           Text(small, style: AppText.bodyMedium, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ]),
@@ -197,7 +197,7 @@ class ActiveTokenBanner extends ConsumerWidget {
                   ]),
                   const SizedBox(height: Gap.xs),
                   Text('Token ${token.label}',
-                      style: AppText.displaySmall.copyWith(color: called ? AppColors.info : AppColors.accent, fontWeight: FontWeight.w800)),
+                      style: AppText.displaySmall.copyWith(color: called ? AppColors.infoInk : AppColors.accent, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text('${doctor?.name ?? ''} · ${clinic?.name ?? ''}', style: AppText.bodyMedium, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: Gap.md),
@@ -228,7 +228,7 @@ class ActiveTokenBanner extends ConsumerWidget {
                           : isToday
                               ? liveLine(token, pos?.day, pos?.ahead ?? 0)
                               : Fmt.relativeDay(token.date),
-                      style: AppText.labelLarge.copyWith(color: called ? AppColors.info : AppColors.textPrimary),
+                      style: AppText.labelLarge.copyWith(color: called ? AppColors.infoInk : AppColors.textPrimary),
                     ),
                   const SizedBox(height: Gap.md),
                   Row(children: [
@@ -289,7 +289,7 @@ class TokenListCard extends ConsumerWidget {
                 : ('Missed', AppColors.warningContainer, AppColors.warningText),
             TokenStatus.onHold => ('On hold', AppColors.warningContainer, AppColors.warningText),
             _ => live
-                ? ('● Live', AppColors.primaryContainer, AppColors.primary)
+                ? ('● Live', AppColors.primaryContainer, AppColors.accent)
                 : (isToday ? 'Today' : Fmt.shortDay(token.date).replaceAll(',', ''), AppColors.raised, AppColors.textSecondary),
           };
 
@@ -374,7 +374,7 @@ class TokenListCard extends ConsumerWidget {
                             child: Text(token.label,
                                 style: AppText.titleMedium.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: tileDark ? AppColors.onPrimary : (tileMuted ? AppColors.textMuted : AppColors.primary),
+                                  color: tileDark ? AppColors.onPrimary : (tileMuted ? AppColors.textMuted : AppColors.accent),
                                   decoration: cancelled ? TextDecoration.lineThrough : null,
                                   decorationColor: AppColors.textMuted,
                                 )),

@@ -207,7 +207,7 @@ Future<bool> showLogOutPanel(BuildContext context, {required String name, requir
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                      color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+                      color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
                   child: Row(children: [
                     CircleAvatar(
                       radius: 20,

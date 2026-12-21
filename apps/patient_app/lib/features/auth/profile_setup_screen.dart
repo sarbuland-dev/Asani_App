@@ -286,10 +286,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   /// Board P2 S-04: back, "Your profile", and the last-step line.
   Widget _header() => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-        ),
+        decoration: AppColors.headerBox(Radii.header),
         child: SafeArea(
           bottom: false,
           child: Padding(

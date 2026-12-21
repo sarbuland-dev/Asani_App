@@ -100,7 +100,7 @@ class SlipCard extends StatelessWidget {
     final SlipPill pill = token.status == TokenStatus.cancelled
         ? ('Cancelled', AppColors.dangerContainer, AppColors.dangerText)
         : token.status.isActive
-            ? (isToday ? '● Live' : Fmt.relativeDay(token.date), AppColors.primaryContainer, AppColors.primary)
+            ? (isToday ? '● Live' : Fmt.relativeDay(token.date), AppColors.primaryContainer, AppColors.accent)
             : (token.status.label, AppColors.muted, AppColors.textSecondary);
     return SlipCard(key: key, data: SlipData.of(token, doctor, clinic), pill: pill);
   }
@@ -177,7 +177,7 @@ class SlipCard extends StatelessWidget {
                 FittedBox(
                   child: Text(data.label,
                       style: AppText.displaySmall.copyWith(
-                          fontSize: 64, fontWeight: FontWeight.w800, height: 1.05, color: cancelled ? AppColors.textSecondary : AppColors.primary)),
+                          fontSize: 64, fontWeight: FontWeight.w800, height: 1.05, color: cancelled ? AppColors.textSecondary : AppColors.accent)),
                 ),
                 Text('Booked at ${DateFormat('h:mm a').format(data.bookedAt)}', style: AppText.labelSmall.copyWith(fontSize: 12)),
               ]),
@@ -205,7 +205,7 @@ class SlipCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text('asani',
                   style: AppText.labelLarge.copyWith(
-                      fontWeight: FontWeight.w800, color: cancelled ? AppColors.textSecondary : AppColors.primary)),
+                      fontWeight: FontWeight.w800, color: cancelled ? AppColors.textSecondary : AppColors.accent)),
             ]),
           ),
         ]),
