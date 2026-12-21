@@ -52,7 +52,7 @@ void main() {
     await pump(t, week());
     expect(find.text('5 days · 40 h a week'), findsOneWidget);
     expect(find.text('MON'), findsOneWidget);
-    expect(find.text('8h'), findsNWidgets(5));
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '8h'), findsNWidgets(5)); // the ring paints its centre text (D-101)
     expect(find.text('Off'), findsNWidgets(2));
   });
 

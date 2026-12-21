@@ -12,6 +12,7 @@ import '../../core/widgets/error_state.dart';
 import '../doctor_search/doctor_search_providers.dart';
 import '../doctor_search/doctors_tab.dart' show weeklyTimings;
 import 'clinic_card.dart' show clinicInitials, clinicOpenInfo;
+import 'clinic_hours_card.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/dead_end.dart';
 
@@ -63,6 +64,8 @@ class ClinicScreen extends ConsumerWidget {
                     ]),
                   ),
                 ),
+              if (clinic.hasHours)
+                Padding(padding: const EdgeInsets.only(bottom: Gap.lg), child: ClinicHoursCard(clinic: clinic, now: now)),
               Row(children: [
                 Expanded(child: Text('Choose a doctor', style: AppText.titleSmall.copyWith(fontWeight: FontWeight.w700))),
                 Text(Fmt.relativeDay(dayKey(now)).replaceFirst('Today, ', 'Today, ${_weekday(now)} '),
@@ -86,6 +89,18 @@ class ClinicScreen extends ConsumerWidget {
   String _weekday(DateTime d) => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1];
 }
 
+/// "Open now" / "Opens 9 AM" follow the clinic hours when the clinic set them (D-101); otherwise the doctors' sessions.
+String _hoursFact(Clinic clinic, ({bool open, String label, String? hours, String? nextOpen}) info, DateTime now) {
+  if (!clinic.hasHours) return info.open ? 'Open now' : info.label;
+  final today = clinic.hours[weekdayKey(now)];
+  final minute = now.hour * 60 + now.minute;
+  if (today != null && minute >= today.startMinutes && minute < today.endMinutes) {
+    return today.breakAt(minute) != null ? 'On break' : 'Open now';
+  }
+  if (today != null && minute < today.startMinutes) return 'Opens ${Fmt.time(today.start).replaceAll(':00', '')}';
+  return 'Closed now';
+}
+
 /// Board P3 S-07 header: back, "Clinic", call; the clinic tile with name and
 /// "2.1 km · 3 doctors · Open now"; a cream card with the address, a
 /// directions button and the drawn map (tap opens Google Maps).
@@ -104,7 +119,7 @@ class ClinicHeader extends ConsumerWidget {
     final facts = [
       if (km != null) '${km < 10 ? km.toStringAsFixed(1) : km.round()} km',
       '$count ${count == 1 ? 'doctor' : 'doctors'}',
-      if (!clinic.status.acceptsBookings) 'Booking paused' else (info.open ? 'Open now' : info.label),
+      if (!clinic.status.acceptsBookings) 'Booking paused' else _hoursFact(clinic, info, nowFrom(ref)),
     ].join(' · ');
 
     return Container(
@@ -198,28 +213,6 @@ class ClinicHeader extends ConsumerWidget {
                     ),
                   ]),
                 ),
-                if (clinic.hasHours)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
-                    child: Semantics(
-                      container: true,
-                      label: 'Clinic hours: ${clinic.hoursLines.join(', ')}',
-                      excludeSemantics: true,
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 1),
-                          child: Icon(Icons.schedule_rounded, size: 16, color: AppColors.primary),
-                        ),
-                        const SizedBox(width: Gap.sm),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            for (final line in clinic.hoursLines)
-                              Text(line, style: AppText.labelSmall.copyWith(fontSize: 13, color: AppColors.textPrimary)),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  ),
                 Semantics(
                   button: true,
                   label: 'Map. Directions to ${clinic.name}',

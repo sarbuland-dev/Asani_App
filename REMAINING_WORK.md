@@ -112,6 +112,9 @@ Postgres). Section numbers are kept so older notes still point to the right plac
       the some-members-0 state (pale ripple, grey avatar). UI only, from data the app already has.
 - [x] Build the Tokens tab heartbeat ring (D-100, board P14, approved 2026-12-20): thin circular heartbeat line as the
       queue progress, draw-in on open, slow live beat that speeds up a little near your turn, number "lub-dub". UI only.
+- [x] Build the hour beads time ring and the clinic page Clinic hours card, plus replay of entry animations on return (D-102) (D-101, board P3, approved 2026-12-21):
+      one shared bead-ring widget for all time rings (patient app doctor cards and clinic page; clinic web W17 and W19b),
+      bead pop-in on open, current-hour glow; clinic hours card with today ring, Open/Closed chip and "All days" week. UI only.
 
 ## 13. Supabase setup (Sarbuland; steps in docs/02 §2b)
 - [ ] Auth settings: OTP 600 s and 6 digits, code-only email templates, Brevo SMTP; then log in on the phone with

@@ -173,13 +173,14 @@ class _DayTileState extends State<_DayTile> {
                         const SizedBox(height: 6),
                         Text(widget.forClinic ? 'Closed' : 'Off', style: ClinicText.small.copyWith(fontWeight: FontWeight.w800)),
                       ] else ...[
-                        SizedBox(
-                          width: 64,
-                          height: 64,
-                          child: Stack(alignment: Alignment.center, children: [
-                            CustomPaint(size: const Size(64, 64), painter: _RingPainter(s.startMinutes, s.endMinutes, s.breaks)),
-                            Text(_hoursShort(minutes), style: AppText.labelMedium.copyWith(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                          ]),
+                        DoctorRing(
+                          size: 64,
+                          start: s.startMinutes,
+                          end: s.endMinutes,
+                          breaks: [for (final b in s.breaks) RingBreak(b.startMinutes, b.endMinutes, jumma: b.kind == BreakKind.jumma)],
+                          nowMinutes: 0,
+                          mode: RingMode.notStarted,
+                          centerText: _hoursShort(minutes),
                         ),
                         const SizedBox(height: 6),
                         Text(Fmt.timeRangeShort(s), textAlign: TextAlign.center, style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w800, height: 1.2)),
@@ -238,55 +239,6 @@ class _DashedCirclePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-/// 12-hour face: 12 hour ticks, a light track and the working time as a green arc.
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.start, this.end, [this.breaks = const []]);
-  final int start, end;
-  final List<DayBreak> breaks;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final tick = Paint()
-      ..color = AppColors.borderStrong
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 12; i++) {
-      final a = i * math.pi / 6;
-      canvas.drawLine(c + Offset(math.cos(a), math.sin(a)) * 30, c + Offset(math.cos(a), math.sin(a)) * 31.5, tick);
-    }
-    final rect = Rect.fromCircle(center: c, radius: 26);
-    canvas.drawCircle(c, 26, Paint()..color = AppColors.cream..style = PaintingStyle.stroke..strokeWidth = 7);
-    final sweep = (end - start).clamp(0, 720) / 720 * 2 * math.pi;
-    canvas.drawArc(
-      rect,
-      (start % 720) / 720 * 2 * math.pi - math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..color = AppColors.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..strokeCap = StrokeCap.round,
-    );
-    for (final b in breaks) {
-      canvas.drawArc(
-        rect,
-        (b.startMinutes % 720) / 720 * 2 * math.pi - math.pi / 2,
-        (b.endMinutes - b.startMinutes) / 720 * 2 * math.pi,
-        false,
-        Paint()
-          ..color = AppColors.warning
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) => old.start != start || old.end != end || old.breaks != breaks;
 }
 
 // ------------------------------------------------------------------ off day

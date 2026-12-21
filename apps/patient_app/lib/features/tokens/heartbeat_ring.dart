@@ -31,7 +31,7 @@ class HeartbeatRing extends StatefulWidget {
   State<HeartbeatRing> createState() => _HeartbeatRingState();
 }
 
-class _HeartbeatRingState extends State<HeartbeatRing> with TickerProviderStateMixin {
+class _HeartbeatRingState extends State<HeartbeatRing> with TickerProviderStateMixin, ReplayOnShow {
   late final _grow = AnimationController(vsync: this);
   late final _pulse = AnimationController(vsync: this);
   double _from = 0;
@@ -40,6 +40,21 @@ class _HeartbeatRingState extends State<HeartbeatRing> with TickerProviderStateM
   bool _still = false;
 
   double get _value => _from + (_to - _from) * Curves.easeOutCubic.transform(_grow.value);
+
+  /// D-102: the line draws in again every time the tab is shown.
+  @override
+  void onShown() {
+    if (_still) return;
+    _from = 0;
+    _opened = false;
+    _pulse.stop();
+    _pulse.value = 0;
+    _grow.duration = const Duration(milliseconds: 1800);
+    _grow.forward(from: 0).whenComplete(() {
+      _opened = true;
+      if (mounted) _syncPulse();
+    });
+  }
 
   @override
   void didChangeDependencies() {
