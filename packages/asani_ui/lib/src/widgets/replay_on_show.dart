@@ -13,6 +13,10 @@ mixin ReplayOnShow<T extends StatefulWidget> on State<T> {
   /// Called after the widget becomes visible again. Restart the entry animation here.
   void onShown();
 
+  /// Called when the widget goes out of sight. Put the entry animation back to its start here, so that nothing flashes
+  /// in its finished state when the screen comes back.
+  void onHidden() {}
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -28,7 +32,14 @@ mixin ReplayOnShow<T extends StatefulWidget> on State<T> {
   void _changed() {
     final now = _visible!.value;
     final back = now && !_wasVisible;
+    final gone = !now && _wasVisible;
     _wasVisible = now;
+    if (gone) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_visible!.value) onHidden();
+      });
+      return;
+    }
     if (!back) return;
     // The notifier fires while the tree is being built; replay after the frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {

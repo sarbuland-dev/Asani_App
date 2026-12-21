@@ -344,13 +344,13 @@ class _DoctorCard extends ConsumerWidget {
             ),
           ]),
           const SizedBox(height: 11),
-          Row(children: [
-            Expanded(
-              child: Text(schedule == null ? 'Today' : 'Today · ${Fmt.timeRange(schedule)}',
-                  style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-            ),
-            Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall),
-          ]),
+          if (schedule == null)
+            Row(children: [
+              Expanded(child: Text('Today', style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700))),
+              Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall),
+            ])
+          else
+            _TodayRing(schedule: schedule, minute: now.hour * 60 + now.minute, live: live, booked: booked, max: doctor.maxTokensPerDay),
           if (live && day != null) ...[
             const SizedBox(height: 11),
             Container(
@@ -393,6 +393,62 @@ class _DoctorCard extends ConsumerWidget {
         ]),
       ),
     );
+  }
+}
+
+/// The doctor's day as hour beads (D-101) with today's timing and bookings beside it.
+class _TodayRing extends StatelessWidget {
+  const _TodayRing({required this.schedule, required this.minute, required this.live, required this.booked, required this.max});
+  final DaySchedule schedule;
+  final int minute, booked, max;
+  final bool live;
+
+  static String _hm(int m) => '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = schedule;
+    final inBreak = live ? s.breakAt(minute) : null;
+    final next = live ? ([...s.breaks]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes))).where((b) => b.startMinutes > minute).firstOrNull : null;
+    RingMode mode;
+    String text, label;
+    if (!live) {
+      mode = RingMode.notStarted;
+      text = _hm(s.startMinutes);
+      label = 'STARTS';
+    } else if (inBreak != null) {
+      mode = RingMode.onBreak;
+      text = _hm(inBreak.endMinutes - minute);
+      label = 'BACK IN';
+    } else if (next != null) {
+      mode = RingMode.running;
+      text = _hm(next.startMinutes - minute);
+      label = next.kind == BreakKind.lunch ? 'TO LUNCH' : 'TO BREAK';
+    } else {
+      mode = RingMode.running;
+      text = _hm((s.endMinutes - minute).clamp(0, 24 * 60));
+      label = 'LEFT';
+    }
+    return Row(children: [
+      DoctorRing(
+        size: 84,
+        start: s.startMinutes,
+        end: s.endMinutes,
+        breaks: [for (final b in s.breaks) RingBreak(b.startMinutes, b.endMinutes, jumma: b.kind == BreakKind.jumma)],
+        nowMinutes: minute,
+        mode: mode,
+        centerText: text,
+        centerLabel: label,
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Today · ${Fmt.timeRange(s)}', style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('$booked of $max booked', style: AppText.labelSmall),
+        ]),
+      ),
+    ]);
   }
 }
 

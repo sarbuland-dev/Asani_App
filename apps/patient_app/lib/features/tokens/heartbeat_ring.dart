@@ -41,6 +41,17 @@ class _HeartbeatRingState extends State<HeartbeatRing> with TickerProviderStateM
 
   double get _value => _from + (_to - _from) * Curves.easeOutCubic.transform(_grow.value);
 
+  @override
+  void onHidden() {
+    if (_still) return;
+    _from = 0;
+    _opened = false;
+    _grow.stop();
+    _grow.value = 0;
+    _pulse.stop();
+    _pulse.value = 0;
+  }
+
   /// D-102: the line draws in again every time the tab is shown.
   @override
   void onShown() {
