@@ -55,7 +55,7 @@ class ClinicScreen extends ConsumerWidget {
                     color: AppColors.warningContainer,
                     borderColor: AppColors.warningContainer,
                     child: Row(children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
+                      Icon(Icons.info_outline_rounded, color: AppColors.warning),
                       const SizedBox(width: Gap.md),
                       Expanded(
                         child: Text('Online booking is not available for this clinic right now.',
@@ -161,10 +161,10 @@ class ClinicHeader extends ConsumerWidget {
                 width: 54,
                 height: 54,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(16)),
                 child: ExcludeSemantics(
                   child: Text(clinicInitials(clinic.name),
-                      style: AppText.titleMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                      style: AppText.titleMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
                 ),
               ),
               const SizedBox(width: Gap.md),
@@ -180,7 +180,7 @@ class ClinicHeader extends ConsumerWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(16)),
               child: Column(children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
@@ -297,7 +297,7 @@ class _DoctorCard extends ConsumerWidget {
       SessionStatus.paused => ('❚❚ Paused', AppColors.warningContainer, AppColors.warningText),
       _ => availability == DoctorAvailability.full
           ? ('Full today', AppColors.dangerContainer, AppColors.dangerText)
-          : ('Not started', AppColors.cream, AppColors.textSecondary),
+          : ('Not started', AppColors.raised, AppColors.textSecondary),
     };
     final booked = day?.bookedCount ?? 0;
     final fill = doctor.maxTokensPerDay == 0 ? 0.0 : (booked / doctor.maxTokensPerDay).clamp(0.0, 1.0);
@@ -355,13 +355,13 @@ class _DoctorCard extends ConsumerWidget {
             const SizedBox(height: 11),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(14)),
               child: IntrinsicHeight(
                 child: Row(children: [
-                  QueueStat('Now serving', day.currentToken == 0 ? '—' : doctor.tokenLabel(day.currentToken), AppColors.primary),
-                  const VerticalDivider(width: 24, color: AppColors.border),
+                  QueueStat('Now serving', day.currentToken == 0 ? '—' : doctor.tokenLabel(day.currentToken), AppColors.accent),
+                  VerticalDivider(width: 24, color: AppColors.border),
                   QueueStat('In queue', '${day.waitingCount}', AppColors.textPrimary),
-                  const VerticalDivider(width: 24, color: AppColors.border),
+                  VerticalDivider(width: 24, color: AppColors.border),
                   QueueStat('Est. wait', Fmt.wait(estimatedWaitMinutes(day.waitingCount, doctor.avgConsultMinutes)), AppColors.textPrimary),
                 ]),
               ),
@@ -375,8 +375,8 @@ class _DoctorCard extends ConsumerWidget {
               child: ExcludeSemantics(child: LinearProgressIndicator(
                 value: fill,
                 minHeight: 6,
-                backgroundColor: AppColors.cream,
-                valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+                backgroundColor: AppColors.raised,
+                valueColor: AlwaysStoppedAnimation(AppColors.accent),
               )),
             ),
           ),
@@ -483,9 +483,9 @@ class DoctorFace extends StatelessWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: quiet ? AppColors.cream : AppColors.primaryContainer, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: quiet ? AppColors.raised : AppColors.primaryContainer, shape: BoxShape.circle),
             child: Text(Fmt.initials(name),
-                style: AppText.labelLarge.copyWith(color: quiet ? AppColors.textSecondary : AppColors.primary, fontWeight: FontWeight.w700)),
+                style: AppText.labelLarge.copyWith(color: quiet ? AppColors.textSecondary : AppColors.accent, fontWeight: FontWeight.w700)),
           ),
           if (dot != null)
             Positioned(
@@ -516,7 +516,7 @@ class _AlsoAt extends StatelessWidget {
               child: Text.rich(
                 TextSpan(children: [
                   const TextSpan(text: 'Also sits at '),
-                  TextSpan(text: o.clinic.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                  TextSpan(text: o.clinic.name, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
                   TextSpan(text: ' · ${weeklyTimings(o.doctor)}'),
                 ]),
                 style: AppText.labelSmall,
@@ -524,7 +524,7 @@ class _AlsoAt extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.primary),
+            Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.accent),
           ]),
         ),
       );

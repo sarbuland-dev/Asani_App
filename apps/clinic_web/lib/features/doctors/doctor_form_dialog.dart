@@ -158,7 +158,7 @@ class _DoctorFormState extends State<_DoctorForm> {
             const SizedBox(width: Gap.md),
             _numField('Booking window', _window, 0, 60, 'days'),
           ]),
-          Text('Weekly schedule', style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
+          Text('Weekly schedule', style: AppText.labelMedium.copyWith(color: LightColors.textSecondary)),
           Text('Click a day to change it.', style: ClinicText.small),
           const SizedBox(height: Gap.sm),
           WeekSchedule(

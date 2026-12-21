@@ -105,7 +105,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
             if (d != null && mounted) _pick(d);
           },
           icon: _loading ? const AsaniLoader(size: 18) : const Icon(Icons.calendar_today_rounded, size: 16),
-          label: Text(Fmt.relativeDay(key), style: const TextStyle(color: AppColors.textPrimary)),
+          label: Text(Fmt.relativeDay(key), style: const TextStyle(color: LightColors.textPrimary)),
         ),
         IconButton(
           tooltip: 'Next day',
@@ -126,11 +126,11 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
         child: Container(
           height: 42,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(color: LightColors.surface, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: LightColors.border)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(label, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(width: 8),
-            const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textSecondary),
+            const Icon(Icons.expand_more_rounded, size: 18, color: LightColors.textSecondary),
           ]),
         ),
       );
@@ -233,12 +233,12 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
         decoration: BoxDecoration(
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.cream, ClinicColors.creamDeep]),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: LightColors.border),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const IconTile(Icons.timer_outlined),
           const SizedBox(height: 14),
-          Text('Average wait', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary, fontWeight: FontWeight.w700)),
+          Text('Average wait', style: AppText.labelMedium.copyWith(fontSize: 13, color: LightColors.textSecondary, fontWeight: FontWeight.w700)),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(WebFmt.minutes(s.avgWait), style: ClinicText.big(42, color: AppColors.primary))),
           const Spacer(),
           Text('per patient, ${doctorName == 'All doctors' ? 'all doctors' : doctorName}', style: ClinicText.small.copyWith(fontWeight: FontWeight.w700)),
@@ -272,7 +272,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                         message: '${_hour(h)}: ${s.byHour[h]} patients',
                         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                           Text('${s.byHour[h]}',
-                              style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w800, color: h == s.busiestHour ? AppColors.primary : AppColors.textPrimary)),
+                              style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w800, color: h == s.busiestHour ? AppColors.primary : LightColors.textPrimary)),
                           const SizedBox(height: 6),
                           Container(
                             width: 40,
@@ -289,7 +289,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                             child: Text(_hour(h),
                                 style: AppText.labelSmall.copyWith(
                                     fontWeight: h == s.busiestHour ? FontWeight.w800 : FontWeight.w600,
-                                    color: h == s.busiestHour ? AppColors.primary : AppColors.textSecondary)),
+                                    color: h == s.busiestHour ? AppColors.primary : LightColors.textSecondary)),
                           ),
                         ]),
                       ),
@@ -324,7 +324,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
       );
 
   Widget _doctorRow(int index, Doctor d, DaySummary s) {
-    Text number(String v, [Color color = AppColors.textPrimary, FontWeight weight = FontWeight.w500]) =>
+    Text number(String v, [Color color = LightColors.textPrimary, FontWeight weight = FontWeight.w500]) =>
         Text(v, style: AppText.bodyMedium.copyWith(color: color, fontWeight: weight));
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -357,10 +357,10 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
         Text('${s.issued}', style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w800)),
         number('${s.app}'),
         number('${s.walkIn}'),
-        number('${s.completed}', AppColors.successText, FontWeight.w700),
-        number('${s.cancelled}', AppColors.warningText, FontWeight.w700),
-        number('${s.noShow}', AppColors.dangerText, FontWeight.w700),
-        number(WebFmt.minutes(s.avgWait), AppColors.textPrimary, FontWeight.w700),
+        number('${s.completed}', LightColors.successText, FontWeight.w700),
+        number('${s.cancelled}', LightColors.warningText, FontWeight.w700),
+        number('${s.noShow}', LightColors.dangerText, FontWeight.w700),
+        number(WebFmt.minutes(s.avgWait), LightColors.textPrimary, FontWeight.w700),
       ]),
     );
   }

@@ -44,7 +44,7 @@ class PersonPhoto extends ConsumerWidget {
           width: size,
           height: size,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(shape: shape, borderRadius: radius, color: AppColors.cream),
+          decoration: BoxDecoration(shape: shape, borderRadius: radius, color: AppColors.raised),
           child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true, filterQuality: FilterQuality.medium),
         ),
       );
@@ -56,7 +56,7 @@ class PersonPhoto extends ConsumerWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(shape: shape, borderRadius: radius, color: background ?? (dark ? AppColors.primary : AppColors.primaryContainer)),
         child: Text(Fmt.initials(name),
-            style: AppText.labelMedium.copyWith(color: foreground ?? (dark ? AppColors.onPrimary : AppColors.primary), fontWeight: FontWeight.w700, fontSize: size * 0.3)),
+            style: AppText.labelMedium.copyWith(color: foreground ?? (dark ? AppColors.onPrimary : AppColors.accent), fontWeight: FontWeight.w700, fontSize: size * 0.3)),
       ),
     );
   }

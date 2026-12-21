@@ -144,11 +144,11 @@ class NowServing extends ConsumerWidget {
                   Text(t.token.patientSnapshot.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ClinicText.small.copyWith(fontSize: 11)),
                   Text(arrived ? '● Arrived' : '○ ${t.status.label}',
                       maxLines: 1,
-                      style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: arrived ? AppColors.successText : AppColors.textSecondary)),
+                      style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: arrived ? LightColors.successText : LightColors.textSecondary)),
                 ]),
               ),
               if (nextUp)
-                const Positioned(top: -10, left: 10, child: CChip('Next up', fg: AppColors.surface, bg: AppColors.warning, fontSize: 10)),
+                const Positioned(top: -10, left: 10, child: CChip('Next up', fg: LightColors.surface, bg: LightColors.warning, fontSize: 10)),
             ]),
           ),
         ),

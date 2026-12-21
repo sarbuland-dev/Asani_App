@@ -70,7 +70,7 @@ class TokenSlip extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(token.label,
-                        style: ClinicText.big(54, color: cancelled ? AppColors.textSecondary : AppColors.primary)
+                        style: ClinicText.big(54, color: cancelled ? LightColors.textSecondary : AppColors.primary)
                             .copyWith(decoration: cancelled ? TextDecoration.lineThrough : null)),
                   ),
                 ),

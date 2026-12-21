@@ -26,12 +26,12 @@ abstract final class ClinicText {
 
   static TextStyle get pageTitle => AppText.titleLarge.copyWith(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.3);
   static TextStyle get cardTitle => AppText.titleSmall.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
-  static TextStyle get body => AppText.bodyMedium.copyWith(color: AppColors.textPrimary);
+  static TextStyle get body => AppText.bodyMedium.copyWith(color: LightColors.textPrimary);
   static TextStyle get small => AppText.labelSmall.copyWith(fontSize: 12);
   static TextStyle get caps => AppText.overline.copyWith(fontSize: 11, letterSpacing: 1.2);
 
   /// Big numbers: token codes, KPI values.
-  static TextStyle big(double size, {Color color = AppColors.textPrimary}) =>
+  static TextStyle big(double size, {Color color = LightColors.textPrimary}) =>
       AppText.titleLarge.copyWith(fontSize: size, fontWeight: FontWeight.w800, color: color, height: 1.1, letterSpacing: -size * 0.02);
 }
 
@@ -77,7 +77,7 @@ class PageHeader extends StatelessWidget {
 
 /// White card with a sand border.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(20), this.color = AppColors.surface, this.borderColor = AppColors.border, this.radius = ClinicRadii.card, this.onTap, this.borderWidth = 1});
+  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(20), this.color = LightColors.surface, this.borderColor = LightColors.border, this.radius = ClinicRadii.card, this.onTap, this.borderWidth = 1});
   final Widget child;
   final EdgeInsets padding;
   final Color color;
@@ -129,17 +129,17 @@ class HeroBlock extends StatelessWidget {
 
 /// Small pill: status, source, count.
 class CChip extends StatelessWidget {
-  const CChip(this.label, {super.key, this.fg = AppColors.textSecondary, this.bg = AppColors.cream, this.dot = false, this.icon, this.fontSize = 12});
+  const CChip(this.label, {super.key, this.fg = LightColors.textSecondary, this.bg = AppColors.cream, this.dot = false, this.icon, this.fontSize = 12});
 
   const CChip.green(this.label, {super.key, this.dot = true, this.icon, this.fontSize = 12})
-      : fg = AppColors.successText,
-        bg = AppColors.successContainer;
+      : fg = LightColors.successText,
+        bg = LightColors.successContainer;
   const CChip.amber(this.label, {super.key, this.dot = true, this.icon, this.fontSize = 12})
-      : fg = AppColors.warningText,
-        bg = AppColors.warningContainer;
+      : fg = LightColors.warningText,
+        bg = LightColors.warningContainer;
   const CChip.red(this.label, {super.key, this.dot = true, this.icon, this.fontSize = 12})
-      : fg = AppColors.dangerText,
-        bg = AppColors.dangerContainer;
+      : fg = LightColors.dangerText,
+        bg = LightColors.dangerContainer;
   const CChip.tint(this.label, {super.key, this.dot = false, this.icon, this.fontSize = 12})
       : fg = AppColors.primary,
         bg = ClinicColors.tint;
@@ -182,7 +182,7 @@ class TokenStatusChip extends StatelessWidget {
   Widget build(BuildContext context) => switch (status) {
         TokenStatus.booked => CChip(status.label, dot: true),
         TokenStatus.arrived => CChip.green(status.label),
-        TokenStatus.called => CChip(status.label, fg: AppColors.infoDark, bg: AppColors.infoContainer, dot: true),
+        TokenStatus.called => CChip(status.label, fg: AppColors.infoDark, bg: LightColors.infoContainer, dot: true),
         TokenStatus.completed => CChip.tint(status.label, dot: true),
         TokenStatus.onHold || TokenStatus.skipped => CChip.amber(status.label),
         TokenStatus.cancelled || TokenStatus.noShow => CChip.red(status.label),
@@ -242,14 +242,14 @@ class Kbd extends StatelessWidget {
         height: 22,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: onDark ? AppColors.onPrimary.withValues(alpha: 0.08) : AppColors.surface,
+          color: onDark ? AppColors.onPrimary.withValues(alpha: 0.08) : LightColors.surface,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: onDark ? AppColors.onPrimary.withValues(alpha: 0.3) : AppColors.borderStrong),
+          border: Border.all(color: onDark ? AppColors.onPrimary.withValues(alpha: 0.3) : LightColors.borderStrong),
         ),
         child: Center(
           widthFactor: 1,
           child: Text(text,
-              style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w700, height: 1, color: onDark ? AppColors.onPrimary : AppColors.textSecondary)),
+              style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w700, height: 1, color: onDark ? AppColors.onPrimary : LightColors.textSecondary)),
         ),
       );
 }
@@ -283,7 +283,7 @@ class SegmentedPill<T> extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
                     child: Text(label(v),
                         style: AppText.labelMedium.copyWith(
-                            fontWeight: v == selected ? FontWeight.w700 : FontWeight.w600, color: v == selected ? activeFg : AppColors.textSecondary)),
+                            fontWeight: v == selected ? FontWeight.w700 : FontWeight.w600, color: v == selected ? activeFg : LightColors.textSecondary)),
                   ),
                 ),
               ),
@@ -314,7 +314,7 @@ class FilterPill extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (leading != null) ...[leading!, const SizedBox(width: 6)],
-                Text(label, style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w700, color: selected ? AppColors.onPrimary : AppColors.textPrimary)),
+                Text(label, style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w700, color: selected ? AppColors.onPrimary : LightColors.textPrimary)),
               ]),
             ),
           ),
@@ -350,7 +350,7 @@ class SimpleTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: LightColors.border))),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
           child: _line([
             for (final c in columns)
@@ -386,7 +386,7 @@ class LabeledField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text.rich(
-          TextSpan(text: label, children: [if (required) TextSpan(text: ' *', style: TextStyle(color: AppColors.danger))]),
+          TextSpan(text: label, children: [if (required) TextSpan(text: ' *', style: TextStyle(color: LightColors.danger))]),
           style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
@@ -397,10 +397,10 @@ class LabeledField extends StatelessWidget {
 
 /// Coloured note box inside cards and dialogs.
 class NoteBox extends StatelessWidget {
-  const NoteBox(this.text, {super.key, this.fg = AppColors.warningText, this.bg = AppColors.warningContainer, this.icon, this.action});
+  const NoteBox(this.text, {super.key, this.fg = LightColors.warningText, this.bg = LightColors.warningContainer, this.icon, this.action});
   const NoteBox.error(this.text, {super.key, this.icon, this.action})
-      : fg = AppColors.dangerText,
-        bg = AppColors.dangerContainer;
+      : fg = LightColors.dangerText,
+        bg = LightColors.dangerContainer;
   const NoteBox.tint(this.text, {super.key, this.icon, this.action})
       : fg = AppColors.primary,
         bg = ClinicColors.tint;
@@ -435,7 +435,7 @@ class TearLine extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: 20,
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: DashedLine(color: AppColors.borderStrong)),
+          const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: DashedLine(color: LightColors.borderStrong)),
           Positioned(left: -10, child: _hole()),
           Positioned(right: -10, child: _hole()),
         ]),
@@ -512,11 +512,11 @@ class CancelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => outlined
       ? OutlinedButton(
-          style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: Color(0xFFF5C2C2), width: 1.5)),
+          style: OutlinedButton.styleFrom(foregroundColor: LightColors.danger, side: const BorderSide(color: Color(0xFFF5C2C2), width: 1.5)),
           onPressed: onPressed,
           child: Text(label),
         )
-      : TextButton(style: TextButton.styleFrom(foregroundColor: AppColors.danger), onPressed: onPressed, child: Text(label));
+      : TextButton(style: TextButton.styleFrom(foregroundColor: LightColors.danger), onPressed: onPressed, child: Text(label));
 }
 
 /// W-24, opening a page: a blurred placeholder of the page, the logo loader in the middle and a
@@ -528,9 +528,9 @@ class PageLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget block(double h, {Color color = AppColors.surface}) => Container(
+    Widget block(double h, {Color color = LightColors.surface}) => Container(
           height: h,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12), border: color == AppColors.surface ? Border.all(color: AppColors.border) : null),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12), border: color == LightColors.surface ? Border.all(color: LightColors.border) : null),
         );
     return Semantics(
       label: message,

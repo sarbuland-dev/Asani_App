@@ -256,7 +256,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 ),
               ),
             Container(
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
               child: SafeArea(
                 top: false,
                 child: Padding(
@@ -348,8 +348,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                           patientId: p.id,
                           name: p.name,
                           size: 44,
-                          background: existing != null ? AppColors.cream : (selected ? AppColors.primary : AppColors.primaryContainer),
-                          foreground: existing != null ? AppColors.textSecondary : (selected ? AppColors.onPrimary : AppColors.primary),
+                          background: existing != null ? AppColors.raised : (selected ? AppColors.primary : AppColors.primaryContainer),
+                          foreground: existing != null ? AppColors.textSecondary : (selected ? AppColors.onPrimary : AppColors.accent),
                         ),
                         const SizedBox(width: Gap.md),
                         Expanded(
@@ -384,7 +384,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           }),
         // Same action as the Family tab.
         Material(
-          color: AppColors.cream,
+          color: AppColors.raised,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -395,7 +395,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             child: SizedBox(
               height: 52,
               child: Center(
-                child: Text('+ Add family member', style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                child: Text('+ Add family member', style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
               ),
             ),
           ),
@@ -504,7 +504,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                             DoctorAvailability.notScheduled ||
                             DoctorAvailability.ended =>
                               (Colors.transparent, AppColors.borderStrong, true),
-                            _ => (AppColors.cream, AppColors.textPrimary, false),
+                            _ => (AppColors.raised, AppColors.textPrimary, false),
                           };
                     return Semantics(
                       button: canBook,
@@ -584,7 +584,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 child: LinearProgressIndicator(
                   value: doctor.maxTokensPerDay == 0 ? 0 : (booked / doctor.maxTokensPerDay).clamp(0.0, 1.0),
                   minHeight: 8,
-                  backgroundColor: AppColors.cream,
+                  backgroundColor: AppColors.raised,
                   color: AppColors.primary,
                 ),
               ),
@@ -592,7 +592,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               Row(children: [
                 Expanded(child: Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall.copyWith(fontSize: 13))),
                 Text('${doctor.maxTokensPerDay - booked} left',
-                    style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w700)),
+                    style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.accent, fontWeight: FontWeight.w700)),
               ]),
             ]),
           ),
@@ -631,7 +631,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     Widget tile(String label, String value, {bool dark = false}) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: dark ? AppColors.primary : AppColors.cream, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: dark ? AppColors.primary : AppColors.raised, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: AppText.labelSmall.copyWith(fontSize: 11, color: dark ? AppColors.onPrimaryMuted : AppColors.textSecondary)),
               Text(value,
@@ -660,9 +660,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   width: 48,
                   height: 48,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
                   child: Text(Fmt.initials(doctor.name),
-                      style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                      style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
                 ),
                 const SizedBox(width: Gap.md),
                 Expanded(
@@ -750,8 +750,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             Container(
               width: 28,
               height: 28,
-              decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-              child: const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.primary),
+              decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
+              child: Icon(Icons.info_outline_rounded, size: 16, color: AppColors.accent),
             ),
             const SizedBox(width: 10),
             Expanded(child: Text('Your token number is given when you confirm.', style: AppText.labelSmall.copyWith(height: 1.5))),
@@ -765,7 +765,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     );
   }
 
-  Widget _notch() => Container(width: 22, height: 22, decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle));
+  Widget _notch() => Container(width: 22, height: 22, decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle));
 }
 
 class _ErrorBox extends StatelessWidget {
@@ -777,7 +777,7 @@ class _ErrorBox extends StatelessWidget {
         padding: const EdgeInsets.all(Gap.md),
         decoration: BoxDecoration(color: AppColors.dangerContainer, borderRadius: BorderRadius.circular(Radii.button)),
         child: Row(children: [
-          const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 20),
+          Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 20),
           const SizedBox(width: Gap.sm),
           Expanded(child: Text(text, style: AppText.bodyMedium.copyWith(color: AppColors.danger))),
         ]),

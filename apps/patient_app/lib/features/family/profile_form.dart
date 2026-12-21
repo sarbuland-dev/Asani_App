@@ -134,13 +134,13 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                 height: 58,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.cream,
+                  color: AppColors.raised,
                   shape: BoxShape.circle,
                   boxShadow: [BoxShadow(color: AppColors.cream.withValues(alpha: 0.18), spreadRadius: 4)],
                 ),
                 child: name.isEmpty
-                    ? const Icon(Icons.person_outline_rounded, color: AppColors.primary)
-                    : Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                    ? Icon(Icons.person_outline_rounded, color: AppColors.accent)
+                    : Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -166,9 +166,9 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           style: AppText.bodyLarge,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'e.g. Shazia Begum',
-            prefixIcon: Icon(Icons.person_outline_rounded, color: AppColors.primary),
+            prefixIcon: Icon(Icons.person_outline_rounded, color: AppColors.accent),
           ),
           onChanged: (_) => setState(() => _ignoreDuplicate = false),
         ),
@@ -179,7 +179,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
             decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 18),
+                Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 18),
                 const SizedBox(width: Gap.sm),
                 Expanded(
                   child: Text.rich(
@@ -261,7 +261,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             for (final g in Gender.values)
               Expanded(
@@ -311,11 +311,11 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.cream,
+                decoration: BoxDecoration(
+                  color: AppColors.raised,
                   border: Border(right: BorderSide(color: AppColors.border)),
                 ),
-                child: Text('+92', style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                child: Text('+92', style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
               ),
               Expanded(
                 child: TextField(

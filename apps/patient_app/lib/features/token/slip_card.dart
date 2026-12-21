@@ -115,7 +115,7 @@ class SlipCard extends StatelessWidget {
 
     Widget row(String k, String v, {bool last = false}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.border))),
+          decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.border))),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(k, style: AppText.bodyMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
             const SizedBox(width: Gap.md),
@@ -142,7 +142,7 @@ class SlipCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: cancelled ? AppColors.cream : AppColors.primary, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: cancelled ? AppColors.raised : AppColors.primary, borderRadius: BorderRadius.circular(14)),
                 child: Text(clinicInitials(data.clinicName),
                     style: AppText.labelLarge.copyWith(color: cancelled ? AppColors.textSecondary : AppColors.onPrimary, fontWeight: FontWeight.w800)),
               ),
@@ -188,7 +188,7 @@ class SlipCard extends StatelessWidget {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 14),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(16)),
               child: Column(children: [
                 row('Patient', data.patientLine),
                 row('Doctor', data.doctorName),
@@ -263,6 +263,6 @@ class _TearLine extends StatelessWidget {
   Widget _notch() => Container(
         width: 22,
         height: 22,
-        decoration: const BoxDecoration(color: AppColors.background, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: AppColors.background, shape: BoxShape.circle),
       );
 }

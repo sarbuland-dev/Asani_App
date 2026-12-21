@@ -135,7 +135,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
               IconButton(
                 tooltip: 'Close (Esc)',
                 onPressed: () => Navigator.pop(context),
-                style: IconButton.styleFrom(backgroundColor: AppColors.surface, side: const BorderSide(color: AppColors.border)),
+                style: IconButton.styleFrom(backgroundColor: LightColors.surface, side: const BorderSide(color: LightColors.border)),
                 icon: const Icon(Icons.close_rounded, size: 20),
               ),
             ]),
@@ -164,7 +164,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
                           hintText: '300 1234567',
                           prefixIcon: const Icon(Icons.phone_rounded, size: 18),
                           prefixText: '+92  ',
-                          suffixIcon: _phoneOk ? const Icon(Icons.check_circle_rounded, color: AppColors.success) : null,
+                          suffixIcon: _phoneOk ? const Icon(Icons.check_circle_rounded, color: LightColors.success) : null,
                         ),
                         onChanged: (_) => setState(() {
                           _patientId = null;
@@ -245,10 +245,10 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
           decoration: BoxDecoration(color: done || active ? AppColors.primary : AppColors.cream, shape: BoxShape.circle),
           child: done
               ? const Icon(Icons.check_rounded, size: 16, color: AppColors.onPrimary)
-              : Text('$number', style: AppText.labelMedium.copyWith(fontSize: 13, color: active ? AppColors.onPrimary : AppColors.textSecondary)),
+              : Text('$number', style: AppText.labelMedium.copyWith(fontSize: 13, color: active ? AppColors.onPrimary : LightColors.textSecondary)),
         ),
         const SizedBox(width: 8),
-        Text(text, style: AppText.labelMedium.copyWith(color: active ? AppColors.textPrimary : AppColors.textSecondary)),
+        Text(text, style: AppText.labelMedium.copyWith(color: active ? LightColors.textPrimary : LightColors.textSecondary)),
       ]);
 
   /// A selectable white card with a trailing radio mark.
@@ -261,8 +261,8 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
           child: Panel(
             radius: 14,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            color: selected ? ClinicColors.tint : AppColors.surface,
-            borderColor: selected ? AppColors.primary : AppColors.border,
+            color: selected ? ClinicColors.tint : LightColors.surface,
+            borderColor: selected ? AppColors.primary : LightColors.border,
             borderWidth: selected ? 2 : 1,
             onTap: onTap,
             child: Row(children: [
@@ -276,7 +276,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
               ),
               if (radio)
                 Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    color: selected ? AppColors.primary : AppColors.textMuted),
+                    color: selected ? AppColors.primary : LightColors.textMuted),
             ]),
           ),
         ),

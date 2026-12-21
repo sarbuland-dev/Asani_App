@@ -82,7 +82,7 @@ class OfflineBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(isOnlineProvider)) return const SizedBox.shrink();
     return Material(
-      color: AppColors.danger,
+      color: LightColors.danger,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Gap.xl, vertical: Gap.sm),
         child: Row(children: [

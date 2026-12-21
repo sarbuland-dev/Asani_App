@@ -88,7 +88,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                   const SizedBox(height: Gap.lg),
                   Text('Set your Asani password', style: AppText.titleLarge),
                   const SizedBox(height: Gap.sm),
-                  Text(user?.email ?? '', style: AppText.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                  Text(user?.email ?? '', style: AppText.bodyMedium.copyWith(color: LightColors.textSecondary)),
                   const SizedBox(height: Gap.xl),
                   TextField(
                     controller: _password,
@@ -115,12 +115,12 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: Gap.md),
-                    Text(_error!, style: AppText.bodyMedium.copyWith(color: AppColors.danger)),
+                    Text(_error!, style: AppText.bodyMedium.copyWith(color: LightColors.danger)),
                   ],
                   const SizedBox(height: Gap.xl),
                   FilledButton(
                     onPressed: _busy ? null : _save,
-                    child: BusyLabel(busy: _busy, busyText: 'Saving…', color: AppColors.textSecondary, child: const Text('Save password')),
+                    child: BusyLabel(busy: _busy, busyText: 'Saving…', color: LightColors.textSecondary, child: const Text('Save password')),
                   ),
                   CancelButton(label: 'Cancel and log out', onPressed: _busy ? null : () => ref.read(repositoryProvider).signOut()),
                 ]),

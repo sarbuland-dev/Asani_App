@@ -211,17 +211,17 @@ class AdminDashboardScreen extends ConsumerWidget {
   }
 
   Widget _tile({required IconData icon, required String label, required String value, required String note, Widget? extra, VoidCallback? onTap, bool danger = false}) {
-    final soft = danger ? AppColors.dangerText : AppColors.textSecondary;
+    final soft = danger ? LightColors.dangerText : LightColors.textSecondary;
     return Panel(
-      color: danger ? AppColors.dangerContainer : AppColors.surface,
-      borderColor: danger ? AppColors.dangerContainer : AppColors.border,
+      color: danger ? LightColors.dangerContainer : LightColors.surface,
+      borderColor: danger ? LightColors.dangerContainer : LightColors.border,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        IconTile(icon, size: 38, bg: danger ? AppColors.surface : ClinicColors.tint, fg: danger ? AppColors.danger : AppColors.primary),
+        IconTile(icon, size: 38, bg: danger ? LightColors.surface : ClinicColors.tint, fg: danger ? LightColors.danger : AppColors.primary),
         const SizedBox(height: 8),
         Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: soft)),
-        Text(value, style: ClinicText.big(30, color: danger ? AppColors.dangerText : AppColors.primary)),
+        Text(value, style: ClinicText.big(30, color: danger ? LightColors.dangerText : AppColors.primary)),
         if (extra != null) ...[const SizedBox(height: 4), extra],
         const SizedBox(height: 4),
         Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: ClinicText.small.copyWith(color: soft)),
@@ -265,7 +265,7 @@ class NewDoctorsCard extends ConsumerWidget {
         Row(children: [
           Expanded(child: Text('New doctors · last 7 days', style: ClinicText.cardTitle.copyWith(fontSize: 16))),
           if (unseen > 0) ...[
-            CChip('$unseen unseen', fg: AppColors.infoDark, bg: AppColors.infoContainer),
+            CChip('$unseen unseen', fg: AppColors.infoDark, bg: LightColors.infoContainer),
             TextButton(onPressed: () => ref.read(newDoctorsSeenProvider.notifier).markSeen(), child: const Text('Mark as seen')),
           ],
         ]),
@@ -286,7 +286,7 @@ class NewDoctorsCard extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Flexible(child: Text(d.name, overflow: TextOverflow.ellipsis, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700))),
-                        if (seen == null || at.isAfter(seen)) ...[const SizedBox(width: 6), const CChip('New', fg: AppColors.infoDark, bg: AppColors.infoContainer, fontSize: 11)],
+                        if (seen == null || at.isAfter(seen)) ...[const SizedBox(width: 6), const CChip('New', fg: AppColors.infoDark, bg: LightColors.infoContainer, fontSize: 11)],
                       ]),
                       Text('${d.specialityEnum.display} · ${c.clinic.name}', overflow: TextOverflow.ellipsis, style: ClinicText.small),
                     ]),
@@ -315,7 +315,7 @@ class _ResetRequests extends ConsumerWidget {
       child: Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.lock_reset_rounded, size: 20, color: AppColors.warningText),
+            const Icon(Icons.lock_reset_rounded, size: 20, color: LightColors.warningText),
             const SizedBox(width: 8),
             Expanded(child: Text('Password reset requests', style: ClinicText.cardTitle.copyWith(fontSize: 16))),
             CChip.amber('${requests.length}', dot: false),
@@ -330,7 +330,7 @@ class _ResetRequests extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(children: [
                   Expanded(child: TwoLine(c.clinic.name, 'Asked ${WebFmt.ago(asked, now: now)}')),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                  const Icon(Icons.chevron_right_rounded, color: LightColors.textSecondary),
                 ]),
               ),
             ),
@@ -354,7 +354,7 @@ class _PinRequests extends ConsumerWidget {
       child: Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.pin_outlined, size: 20, color: AppColors.warningText),
+            const Icon(Icons.pin_outlined, size: 20, color: LightColors.warningText),
             const SizedBox(width: 8),
             Expanded(child: Text('Manager PIN reset requests', style: ClinicText.cardTitle.copyWith(fontSize: 16))),
             CChip.amber('${requests.length}', dot: false),
@@ -368,7 +368,7 @@ class _PinRequests extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(children: [
                   Expanded(child: TwoLine(c.clinic.name, 'Asked ${WebFmt.ago(asked, now: now)} · ${c.ownerName} · ${Fmt.phone(c.ownerPhone)}')),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                  const Icon(Icons.chevron_right_rounded, color: LightColors.textSecondary),
                 ]),
               ),
             ),

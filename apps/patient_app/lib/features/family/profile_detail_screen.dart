@@ -70,7 +70,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                 ),
                 child: Text(label,
                     textAlign: TextAlign.center,
-                    style: AppText.labelMedium.copyWith(color: on ? AppColors.primary : AppColors.textSecondary, fontWeight: FontWeight.w700)),
+                    style: AppText.labelMedium.copyWith(color: on ? AppColors.accent : AppColors.textSecondary, fontWeight: FontWeight.w700)),
               ),
             ),
           ),
@@ -105,7 +105,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
             const SizedBox(height: 18),
             Container(
               constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * 0.4),
-              decoration: const BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -197,8 +197,8 @@ class _MemberHero extends ConsumerWidget {
                 width: 132,
                 height: 132,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                child: Text(Fmt.initials(patient.name), style: AppText.headline.copyWith(color: AppColors.primary, fontSize: 46, fontWeight: FontWeight.w800)),
+                decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
+                child: Text(Fmt.initials(patient.name), style: AppText.headline.copyWith(color: AppColors.accent, fontSize: 46, fontWeight: FontWeight.w800)),
               ),
             ),
           ),
@@ -231,7 +231,7 @@ class _MemberHero extends ConsumerWidget {
               const SizedBox(height: 14),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.cream, foregroundColor: AppColors.primary, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.raised, foregroundColor: AppColors.primary, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
                   onPressed: () => changePhoto(context, ref, patient),
                   icon: const Icon(Icons.photo_camera_outlined, size: 20),
                   label: Text(bytes == null ? 'Add photo' : 'Change photo'),
@@ -308,8 +308,8 @@ class _DueCard extends ConsumerWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.event_repeat_rounded, color: AppColors.primary, size: 22),
+                decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.event_repeat_rounded, color: AppColors.accent, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -384,7 +384,7 @@ class _VisitCard extends ConsumerWidget {
       TokenStatus.cancelled => ('Cancelled', AppColors.dangerContainer, AppColors.dangerText),
       TokenStatus.noShow => ('Missed', AppColors.warningContainer, AppColors.warningText),
       _ when status.isOpenForPatient => ('Active', AppColors.primaryContainer, AppColors.primary),
-      _ => (status.label, AppColors.cream, AppColors.textSecondary),
+      _ => (status.label, AppColors.raised, AppColors.textSecondary),
     };
     final doc = (doctor?.name ?? '').split(' ').take(2).join(' ');
     final sub = [
@@ -396,7 +396,7 @@ class _VisitCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/token/${token.id}'),
@@ -407,7 +407,7 @@ class _VisitCard extends ConsumerWidget {
                 width: 52,
                 height: 52,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(14)),
                 child: FittedBox(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),

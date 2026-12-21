@@ -103,11 +103,11 @@ class _Slip extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _bar(96, AppColors.borderStrong, 9),
+              _bar(96, LightColors.borderStrong, 9),
               const SizedBox(height: 9),
-              _bar(130, AppColors.border, 9),
+              _bar(130, LightColors.border, 9),
               const SizedBox(height: 9),
-              _bar(80, AppColors.border, 9),
+              _bar(80, LightColors.border, 9),
             ]),
           ),
         ]),
@@ -151,7 +151,7 @@ class _Alert extends StatelessWidget {
         width: 200,
         height: 54,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: LightColors.surface, borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
           Container(
             width: 30,

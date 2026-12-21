@@ -151,13 +151,13 @@ class _ClinicDetailScreenState extends ConsumerState<ClinicDetailScreen> {
           if (c.status != ClinicStatus.pending)
           off
               ? FilledButton.icon(
-                  style: style(AppColors.successContainer, AppColors.successText),
+                  style: style(LightColors.successContainer, LightColors.successText),
                   onPressed: () => runAction(context, () => repo.setClinicStatus(c.id, ClinicStatus.active), success: 'Clinic reactivated.'),
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
                   label: const Text('Reactivate'),
                 )
               : FilledButton.icon(
-                  style: style(AppColors.dangerContainer, AppColors.dangerText),
+                  style: style(LightColors.dangerContainer, LightColors.dangerText),
                   onPressed: () async {
                     final r = await askReason(context, title: 'Suspend ${c.clinic.name}?', options: const ['Unpaid', 'Clinic request', 'Other'], confirmLabel: 'Suspend');
                     if (r != null && mounted) {
@@ -253,10 +253,10 @@ class _InfoTab extends ConsumerWidget {
   Widget _box(String label, String value, {bool good = false}) => Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: good ? AppColors.successContainer : ClinicColors.quiet, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: good ? LightColors.successContainer : ClinicColors.quiet, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: ClinicText.small.copyWith(color: good ? AppColors.successText : AppColors.textSecondary)),
-            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w800, color: good ? AppColors.successText : AppColors.textPrimary)),
+            Text(label, style: ClinicText.small.copyWith(color: good ? LightColors.successText : LightColors.textSecondary)),
+            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w800, color: good ? LightColors.successText : LightColors.textPrimary)),
           ]),
         ),
       );
@@ -326,7 +326,7 @@ class _InfoTab extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(child: TwoLine(d.name, d.specialityEnum.display)),
               if (d.doctorGroupId != null) const CChip.tint('Linked', icon: Icons.link_rounded),
-              if (isNewDoctor(addedAt[d.id])) ...[const SizedBox(width: 6), const CChip('New', fg: AppColors.infoDark, bg: AppColors.infoContainer)],
+              if (isNewDoctor(addedAt[d.id])) ...[const SizedBox(width: 6), const CChip('New', fg: AppColors.infoDark, bg: LightColors.infoContainer)],
               if (!d.active) ...[const SizedBox(width: 6), const CChip('Inactive')],
             ]),
           ),
@@ -365,7 +365,7 @@ class _ClinicLoginCard extends ConsumerWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(color: ClinicColors.quiet, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(color: ClinicColors.quiet, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: LightColors.border)),
           child: Row(children: [
             const Icon(Icons.mail_outline_rounded, size: 16),
             const SizedBox(width: 8),
@@ -393,7 +393,7 @@ class _ClinicLoginCard extends ConsumerWidget {
               )
             else
               OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                style: OutlinedButton.styleFrom(foregroundColor: LightColors.danger),
                 onPressed: () async {
                   final ok = await confirmDialog(context,
                       title: 'Disable the clinic login?',
@@ -417,7 +417,7 @@ class _ClinicLoginCard extends ConsumerWidget {
             if (login.pinSet) ...[
               const SizedBox(width: 8),
               OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                style: OutlinedButton.styleFrom(foregroundColor: LightColors.danger),
                 onPressed: () => runAction(context, () => repo.resetClinicPin(c.id), success: 'Manager PIN reset. The clinic can set a new one.'),
                 child: const Text('Reset PIN'),
               ),

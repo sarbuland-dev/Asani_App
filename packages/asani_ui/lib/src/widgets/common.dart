@@ -159,15 +159,15 @@ class ButtonSpinner extends StatelessWidget {
 /// Dashed tear line, like on a paper token slip.
 /// Painted, so it also works inside IntrinsicHeight / IntrinsicWidth.
 class DashedLine extends StatelessWidget {
-  const DashedLine({super.key, this.color = AppColors.border, this.axis = Axis.horizontal});
-  final Color color;
+  const DashedLine({super.key, this.color, this.axis = Axis.horizontal});
+  final Color? color;
   final Axis axis;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: axis == Axis.horizontal ? double.infinity : 1.5,
         height: axis == Axis.horizontal ? 1.5 : double.infinity,
-        child: CustomPaint(painter: _DashPainter(color, axis)),
+        child: CustomPaint(painter: _DashPainter(color ?? AppColors.border, axis)),
       );
 }
 
@@ -268,26 +268,26 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(Gap.lg),
-    this.color = AppColors.surface,
-    this.borderColor = AppColors.border,
+    this.color,
+    this.borderColor,
     this.radius = Radii.card,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
-  final Color color;
-  final Color borderColor;
+  final Color? color;
+  final Color? borderColor;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: borderColor),
+      side: BorderSide(color: borderColor ?? AppColors.border),
     );
     return Material(
-      color: color,
+      color: color ?? AppColors.surface,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
@@ -365,13 +365,13 @@ class AvailabilityPill extends StatelessWidget {
           bg: AppColors.warningContainer,
           icon: Icons.schedule_rounded),
       DoctorAvailability.onLeave =>
-        const Pill(label: 'On leave today', fg: AppColors.danger, bg: AppColors.dangerContainer, dot: true),
+        Pill(label: 'On leave today', fg: AppColors.danger, bg: AppColors.dangerContainer, dot: true),
       DoctorAvailability.notScheduled =>
-        const Pill(label: 'Not available today', fg: AppColors.textSecondary, bg: AppColors.muted, dot: true),
+        Pill(label: 'Not available today', fg: AppColors.textSecondary, bg: AppColors.muted, dot: true),
       DoctorAvailability.full =>
-        const Pill(label: 'Tokens full', fg: AppColors.danger, bg: AppColors.dangerContainer, dot: true),
+        Pill(label: 'Tokens full', fg: AppColors.danger, bg: AppColors.dangerContainer, dot: true),
       DoctorAvailability.ended =>
-        const Pill(label: 'Session ended', fg: AppColors.textSecondary, bg: AppColors.muted, dot: true),
+        Pill(label: 'Session ended', fg: AppColors.textSecondary, bg: AppColors.muted, dot: true),
     };
   }
 }
@@ -420,18 +420,18 @@ class SectionTitle extends StatelessWidget {
 
 /// Number tile: "Now serving A-7", "Ahead of you 3".
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, this.bg = AppColors.primaryContainer, this.fg = AppColors.primary, this.big = true});
+  const StatTile({super.key, required this.label, required this.value, this.bg, this.fg, this.big = true});
   final String label;
   final String value;
-  final Color bg;
-  final Color fg;
+  final Color? bg;
+  final Color? fg;
   final bool big;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(Gap.md + 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Radii.button)),
+      decoration: BoxDecoration(color: bg ?? AppColors.primaryContainer, borderRadius: BorderRadius.circular(Radii.button)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -454,7 +454,7 @@ class StatTile extends StatelessWidget {
               child: Text(value,
                   maxLines: 1,
                   softWrap: false,
-                  style: (big ? AppText.displaySmall : AppText.titleMedium).copyWith(color: fg, fontWeight: FontWeight.w800)),
+                  style: (big ? AppText.displaySmall : AppText.titleMedium).copyWith(color: fg ?? AppColors.accent, fontWeight: FontWeight.w800)),
             ),
           ),
         ],
@@ -481,7 +481,7 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 96,
             height: 96,
-            decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
             child: Icon(icon, size: 44, color: AppColors.primary),
           ),
           const SizedBox(height: Gap.xl),
@@ -537,18 +537,18 @@ class _SkeletonListState extends State<SkeletonList> with SingleTickerProviderSt
 
 /// Rounded square icon box used inside cards.
 class IconBox extends StatelessWidget {
-  const IconBox({super.key, required this.icon, this.bg = AppColors.primaryContainer, this.fg = AppColors.primary, this.size = 44});
+  const IconBox({super.key, required this.icon, this.bg, this.fg, this.size = 44});
   final IconData icon;
-  final Color bg;
-  final Color fg;
+  final Color? bg;
+  final Color? fg;
   final double size;
 
   @override
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Radii.button)),
-        child: Icon(icon, color: fg, size: size * 0.5),
+        decoration: BoxDecoration(color: bg ?? AppColors.primaryContainer, borderRadius: BorderRadius.circular(Radii.button)),
+        child: Icon(icon, color: fg ?? AppColors.accent, size: size * 0.5),
       );
 }
 

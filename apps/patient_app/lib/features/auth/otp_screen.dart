@@ -245,7 +245,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.schedule_rounded, size: 18, color: AppColors.textSecondary),
+                          Icon(Icons.schedule_rounded, size: 18, color: AppColors.textSecondary),
                           const SizedBox(width: Gap.sm),
                           Flexible(
                               child: Text("Didn't get it? Resend in ",

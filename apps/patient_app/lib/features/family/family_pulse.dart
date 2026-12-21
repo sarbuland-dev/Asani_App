@@ -26,10 +26,10 @@ class PulseChip extends StatelessWidget {
           ValueListenableBuilder<double>(
             valueListenable: time,
             builder: (_, t, child) => Transform.scale(scale: lubDub(t, 1.2, 0.3), child: child),
-            child: const Icon(Icons.favorite_rounded, size: 12, color: AppColors.primary),
+            child: Icon(Icons.favorite_rounded, size: 12, color: AppColors.accent),
           ),
           const SizedBox(width: 5),
-          Text(label, style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600)),
+          Text(label, style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.accent, fontWeight: FontWeight.w600)),
         ]),
       );
 }
@@ -123,7 +123,7 @@ void _grid(Canvas canvas, Size size) {
   canvas.save();
   canvas.clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)));
   final line = Paint()
-    ..color = AppColors.cream
+    ..color = AppColors.raised
     ..strokeWidth = 1;
   for (var x = 0.0; x <= size.width; x += 16) {
     canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
@@ -247,7 +247,7 @@ class _ChartPainter extends CustomPainter {
 
     if (t >= 2.7) {
       final blink = still || (t % 1.2) < 0.6 ? 1.0 : 0.25;
-      canvas.drawCircle(Offset(size.width - 6, _base), 4.5, Paint()..color = AppColors.primary.withValues(alpha: blink));
+      canvas.drawCircle(Offset(size.width - 6, _base), 4.5, Paint()..color = AppColors.accent.withValues(alpha: blink));
     }
   }
 
@@ -353,7 +353,7 @@ class NoVisitsPulse extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 17, color: AppColors.primary),
+              child: Icon(icon, size: 17, color: AppColors.accent),
             ),
             const SizedBox(width: 10),
             Expanded(child: Text(text, style: AppText.labelSmall.copyWith(color: AppColors.textPrimary))),
@@ -428,7 +428,7 @@ class _HeartPainter extends CustomPainter {
       ..lineTo(202, 84)
       ..lineTo(208, 76)
       ..lineTo(312, 76);
-    canvas.drawPath(_drawn(line, draw), _stroke(3)..color = AppColors.primary);
+    canvas.drawPath(_drawn(line, draw), _stroke(3)..color = AppColors.accent);
   }
 
   @override

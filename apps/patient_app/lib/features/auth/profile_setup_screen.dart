@@ -131,7 +131,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       );
     }
     final link = AppText.bodyLarge.copyWith(
-        color: AppColors.primary, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: AppColors.primary);
+        color: AppColors.accent, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: AppColors.accent);
 
     return StatusBarScrim(
       child: Scaffold(
@@ -165,9 +165,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             autofillHints: const [AutofillHints.name],
                             inputFormatters: [LengthLimitingTextInputFormatter(_maxName)],
                             style: AppText.bodyLarge,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'Ali Khan',
-                              prefixIcon: Icon(Icons.person_outline_rounded, color: AppColors.primary),
+                              prefixIcon: Icon(Icons.person_outline_rounded, color: AppColors.accent),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -213,7 +213,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             ),
             // Consent and Continue stay on screen; the form scrolls above them.
             Container(
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
               child: SafeArea(
               top: false,
               child: Padding(
@@ -358,7 +358,7 @@ class _SlipPreview extends StatelessWidget {
       // Board P2 S-04: cream card with the green initials circle.
       child: Container(
         padding: const EdgeInsets.all(Gap.lg),
-        decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
         child: Row(children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
@@ -369,7 +369,7 @@ class _SlipPreview extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(color: name.isEmpty ? AppColors.border : AppColors.primary, shape: BoxShape.circle),
               child: name.isEmpty
-                  ? const Icon(Icons.person_outline_rounded, color: AppColors.textSecondary)
+                  ? Icon(Icons.person_outline_rounded, color: AppColors.textSecondary)
                   : Text(Fmt.initials(name),
                       style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontSize: 19, fontWeight: FontWeight.w700)),
             ),
@@ -417,7 +417,7 @@ class _GenderTile extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: selected ? AppColors.primary : AppColors.cream,
+        color: selected ? AppColors.primary : AppColors.raised,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,

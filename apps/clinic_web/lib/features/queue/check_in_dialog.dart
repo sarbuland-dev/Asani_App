@@ -90,11 +90,11 @@ class _CheckInDialogState extends ConsumerState<_CheckInDialog> {
         Icons.calendar_today_rounded,
         'Booked for another date',
         'This token is for ${Fmt.shortDay(lookup!.otherDate!.token.date)}, ${lookup.otherDate!.token.patientSnapshot.name}.',
-        AppColors.warningContainer,
-        AppColors.warning,
+        LightColors.warningContainer,
+        LightColors.warning,
       );
     } else {
-      result = _message(Icons.search_off_rounded, 'Not found', 'No token ${code.toUpperCase()} today. Check the code.', AppColors.cream, AppColors.textSecondary);
+      result = _message(Icons.search_off_rounded, 'Not found', 'No token ${code.toUpperCase()} today. Check the code.', AppColors.cream, LightColors.textSecondary);
     }
 
     return Dialog(
@@ -106,7 +106,7 @@ class _CheckInDialogState extends ConsumerState<_CheckInDialog> {
           SizedBox(width: 290, child: _codePane(canArrive && !_busy ? () => _arrive(token) : null)),
           Expanded(
             child: ColoredBox(
-              color: AppColors.background,
+              color: LightColors.background,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(24, 24, 24, 12), child: result)),
                 Padding(padding: const EdgeInsets.fromLTRB(24, 4, 24, 20), child: _buttons(context, user, token, canArrive, online)),
@@ -144,7 +144,7 @@ class _CheckInDialogState extends ConsumerState<_CheckInDialog> {
           SizedBox(
             height: 52,
             child: OutlinedButton(
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+              style: OutlinedButton.styleFrom(foregroundColor: LightColors.danger),
               onPressed: _busy || !online ? null : () => QueueActions.perform(context, ref, token, TokenAction.cancel),
               child: const Text('Cancel token'),
             ),
@@ -257,13 +257,13 @@ class _CheckInDialogState extends ConsumerState<_CheckInDialog> {
         token: t.token,
         clinic: clinic,
         doctor: doctor,
-        notch: AppColors.background,
+        notch: LightColors.background,
         ribbon: _ribbon(t),
         headerTrailing: Text(
           '${t.source == TokenSource.app ? 'Booked in the app' : 'Walk-in'} · ${Fmt.clock(t.token.createdAt)}',
           style: ClinicText.small,
         ),
-        tokenTrailing: CChip('${doctor.name} · ${doctor.tokenPrefix}', bg: AppColors.surface, fg: AppColors.primary),
+        tokenTrailing: CChip('${doctor.name} · ${doctor.tokenPrefix}', bg: LightColors.surface, fg: AppColors.primary),
         rows: [
           ('Doctor', doctor.name),
           ('Date', '${Fmt.shortDay(t.token.date)}${schedule == null ? '' : ' · ${Fmt.timeRange(schedule)}'}'),
@@ -276,22 +276,22 @@ class _CheckInDialogState extends ConsumerState<_CheckInDialog> {
 
   Widget _ribbon(QueueToken t) {
     final (IconData icon, String text, Color bg, Color fg) = switch (t.status) {
-      TokenStatus.booked => (Icons.check_circle_rounded, 'Booked for today · valid', AppColors.successContainer, AppColors.successText),
+      TokenStatus.booked => (Icons.check_circle_rounded, 'Booked for today · valid', LightColors.successContainer, LightColors.successText),
       TokenStatus.skipped => (
           Icons.replay_rounded,
           'Skipped earlier. Arrived & print puts them next in line.',
-          AppColors.warningContainer,
-          AppColors.warningText
+          LightColors.warningContainer,
+          LightColors.warningText
         ),
-      TokenStatus.cancelled => (Icons.cancel_rounded, 'This token was cancelled.', AppColors.dangerContainer, AppColors.dangerText),
-      TokenStatus.noShow => (Icons.person_off_rounded, 'This token was marked No-show.', AppColors.dangerContainer, AppColors.dangerText),
+      TokenStatus.cancelled => (Icons.cancel_rounded, 'This token was cancelled.', LightColors.dangerContainer, LightColors.dangerText),
+      TokenStatus.noShow => (Icons.person_off_rounded, 'This token was marked No-show.', LightColors.dangerContainer, LightColors.dangerText),
       TokenStatus.completed => (
           Icons.task_alt_rounded,
           t.token.completedAt == null ? 'Already completed.' : 'Already completed at ${Fmt.clock(t.token.completedAt!)}.',
           ClinicColors.tint,
           AppColors.primary
         ),
-      _ => (Icons.info_outline_rounded, 'Already checked in · ${t.status.label}', AppColors.infoContainer, AppColors.infoDark),
+      _ => (Icons.info_outline_rounded, 'Already checked in · ${t.status.label}', LightColors.infoContainer, AppColors.infoDark),
     };
     return Container(
       color: bg,

@@ -28,7 +28,7 @@ class AdminPage extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-          decoration: const BoxDecoration(color: AppColors.background, border: Border(bottom: BorderSide(color: AppColors.border))),
+          decoration: const BoxDecoration(color: LightColors.background, border: Border(bottom: BorderSide(color: LightColors.border))),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -107,7 +107,7 @@ class _AdminSearchState extends State<AdminSearch> {
           textInputAction: TextInputAction.search,
           decoration: const InputDecoration(
             hintText: 'Search clinic, phone or email',
-            prefixIcon: Icon(Icons.search_rounded, size: 18, color: AppColors.textSecondary),
+            prefixIcon: Icon(Icons.search_rounded, size: 18, color: LightColors.textSecondary),
             suffixIcon: Padding(padding: EdgeInsets.only(right: 10), child: Center(widthFactor: 1, child: Kbd('/'))),
           ),
           onChanged: widget.onChanged,
@@ -136,7 +136,7 @@ class AdminTabs<T> extends StatelessWidget {
               selected: v == selected,
               button: true,
               child: Material(
-                color: v == selected ? AppColors.surface : Colors.transparent,
+                color: v == selected ? LightColors.surface : Colors.transparent,
                 borderRadius: BorderRadius.circular(10),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(10),
@@ -144,7 +144,7 @@ class AdminTabs<T> extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Text(label(v),
-                        style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: v == selected ? AppColors.primary : AppColors.textSecondary)),
+                        style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: v == selected ? AppColors.primary : LightColors.textSecondary)),
                   ),
                 ),
               ),
@@ -174,14 +174,14 @@ class FilterDrop<T> extends StatelessWidget {
         child: Container(
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(color: LightColors.surface, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: LightColors.border)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 170),
               child: Text(value == null ? allLabel : label(value as T), overflow: TextOverflow.ellipsis, style: ClinicText.body),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.textSecondary),
+            const Icon(Icons.expand_more_rounded, size: 18, color: LightColors.textSecondary),
           ]),
         ),
       );
@@ -207,7 +207,7 @@ Color clinicStatusBar(ClinicStatus s) => switch (s) {
     };
 
 const _blueFg = AppColors.infoDark;
-const _blueBg = AppColors.infoContainer;
+const _blueBg = LightColors.infoContainer;
 
 class ClinicStatusChip extends StatelessWidget {
   const ClinicStatusChip(this.status, {super.key});

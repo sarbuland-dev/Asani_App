@@ -90,8 +90,8 @@ enum _DayKind { today, works, leave, off }
 (Color, Color) _dayColors(_DayKind kind) => switch (kind) {
       _DayKind.today => (AppColors.primary, AppColors.onPrimary),
       _DayKind.works => (ClinicColors.tint, AppColors.primary),
-      _DayKind.leave => (AppColors.dangerContainer, AppColors.dangerText),
-      _DayKind.off => (AppColors.cream, AppColors.textSecondary),
+      _DayKind.leave => (LightColors.dangerContainer, LightColors.dangerText),
+      _DayKind.off => (AppColors.cream, LightColors.textSecondary),
     };
 
 class _DoctorTile extends ConsumerWidget {
@@ -115,7 +115,7 @@ class _DoctorTile extends ConsumerWidget {
         button: true,
         child: Panel(
           radius: 18,
-          borderColor: selected ? AppColors.primary : AppColors.border,
+          borderColor: selected ? AppColors.primary : LightColors.border,
           borderWidth: selected ? 2 : 1,
           padding: const EdgeInsets.all(14),
           onTap: onTap,
@@ -153,7 +153,7 @@ class _DoctorTile extends ConsumerWidget {
                     'Today ${d.onLeave(today) ? 'on leave' : schedule == null ? 'off' : Fmt.timeRange(schedule)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ClinicText.small.copyWith(color: d.onLeave(today) ? AppColors.dangerText : AppColors.textSecondary),
+                    style: ClinicText.small.copyWith(color: d.onLeave(today) ? LightColors.dangerText : LightColors.textSecondary),
                   ),
                 ),
                 Text('${d.maxTokensPerDay} tokens / day', style: ClinicText.small),
@@ -223,7 +223,7 @@ class _LetterAvatar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: onDark || !solid ? AppColors.primary : AppColors.cream,
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: onDark ? AppColors.navy : AppColors.surface, width: 2),
+                border: Border.all(color: onDark ? AppColors.navy : LightColors.surface, width: 2),
               ),
               child: Text(doctor.tokenPrefix,
                   style: ClinicText.small.copyWith(fontSize: 11, height: 1, fontWeight: FontWeight.w800, color: onDark || !solid ? AppColors.onPrimary : AppColors.primary)),
@@ -325,7 +325,7 @@ class _DoctorEditorState extends ConsumerState<_DoctorEditor> {
                 const SizedBox(height: 16),
                 Row(children: [
                   OutlinedButton(
-                    style: OutlinedButton.styleFrom(foregroundColor: widget.doctor.active ? AppColors.danger : AppColors.primary),
+                    style: OutlinedButton.styleFrom(foregroundColor: widget.doctor.active ? LightColors.danger : AppColors.primary),
                     onPressed: _writable ? () => toggleDoctorActive(context, ref, widget.doctor) : null,
                     child: Text(widget.doctor.active ? 'Deactivate doctor' : 'Reactivate doctor'),
                   ),
@@ -390,7 +390,7 @@ class _DoctorEditorState extends ConsumerState<_DoctorEditor> {
   }
 
   Widget _section(IconData icon, String title, {bool danger = false, Widget? trailing}) => Row(children: [
-        IconTile(icon, size: 30, bg: danger ? AppColors.dangerContainer : ClinicColors.tint, fg: danger ? AppColors.dangerText : AppColors.primary),
+        IconTile(icon, size: 30, bg: danger ? LightColors.dangerContainer : ClinicColors.tint, fg: danger ? LightColors.dangerText : AppColors.primary),
         const SizedBox(width: 10),
         Expanded(child: Text(title, style: AppText.titleSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w800))),
         ?trailing,
@@ -459,9 +459,9 @@ class _DoctorEditorState extends ConsumerState<_DoctorEditor> {
                     height: 48,
                     padding: const EdgeInsets.only(left: 14, right: 4),
                     decoration: BoxDecoration(
-                        color: ClinicColors.quiet, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: AppColors.border)),
+                        color: ClinicColors.quiet, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: LightColors.border)),
                     child: Row(children: [
-                      Expanded(child: Text('On file', style: AppText.bodyMedium.copyWith(color: AppColors.textPrimary))),
+                      Expanded(child: Text('On file', style: AppText.bodyMedium.copyWith(color: LightColors.textPrimary))),
                       TextButton(onPressed: () => setState(() => _editPmdc = true), child: const Text('Change')),
                     ]),
                   )
@@ -494,10 +494,10 @@ class _DoctorEditorState extends ConsumerState<_DoctorEditor> {
         for (final l in leaves)
           InputChip(
             label: Text(Fmt.shortDay(l)),
-            labelStyle: AppText.labelSmall.copyWith(color: AppColors.dangerText, fontWeight: FontWeight.w700),
-            backgroundColor: AppColors.dangerContainer,
+            labelStyle: AppText.labelSmall.copyWith(color: LightColors.dangerText, fontWeight: FontWeight.w700),
+            backgroundColor: LightColors.dangerContainer,
             side: BorderSide.none,
-            deleteIconColor: AppColors.dangerText,
+            deleteIconColor: LightColors.dangerText,
             deleteButtonTooltipMessage: 'Remove leave',
             onDeleted: _writable ? () => runAction(context, () => repo.removeLeave(d.id, l), success: 'Leave removed.') : null,
           ),
@@ -525,7 +525,7 @@ class _DoctorEditorState extends ConsumerState<_DoctorEditor> {
       child: NoteBox(
         '$booked $noun ${booked == 1 ? 'is' : 'are'} booked on ${Fmt.shortDay(date)}.',
         action: TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.warningText),
+          style: TextButton.styleFrom(foregroundColor: LightColors.warningText),
           onPressed: () async {
             final reason = await askReason(
               context,

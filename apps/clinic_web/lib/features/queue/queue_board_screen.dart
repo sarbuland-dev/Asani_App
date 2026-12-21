@@ -318,7 +318,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     final canType = user.role.canRunQueue && !widget.readOnly;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-      decoration: const BoxDecoration(color: AppColors.background, border: Border(bottom: BorderSide(color: AppColors.border))),
+      decoration: const BoxDecoration(color: LightColors.background, border: Border(bottom: BorderSide(color: LightColors.border))),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -417,7 +417,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
       button: true,
       child: Panel(
         radius: 16,
-        borderColor: selected ? AppColors.primary : AppColors.border,
+        borderColor: selected ? AppColors.primary : LightColors.border,
         borderWidth: selected ? 2 : 1,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         onTap: () => setState(() {
@@ -530,8 +530,8 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     ButtonStyle style({bool red = false}) => OutlinedButton.styleFrom(
           minimumSize: const Size(0, 38),
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          foregroundColor: red ? AppColors.dangerText : AppColors.textPrimary,
-          side: BorderSide(color: red ? const Color(0xFFF5C2C2) : AppColors.border, width: 1.5),
+          foregroundColor: red ? LightColors.dangerText : LightColors.textPrimary,
+          side: BorderSide(color: red ? const Color(0xFFF5C2C2) : LightColors.border, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
           textStyle: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700, fontSize: 13),
         );
@@ -544,7 +544,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
         Container(
           width: 36,
           height: 36,
-          decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(11)),
+          decoration: BoxDecoration(color: LightColors.primaryContainer, borderRadius: BorderRadius.circular(11)),
           child: const Icon(Icons.schedule_rounded, size: 20, color: AppColors.primary),
         ),
         const SizedBox(width: 12),
@@ -626,7 +626,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
     } else if (onBreak) {
       // D-97: Next and Call wait until the break is over.
       main = FilledButton(
-        style: style(bg: AppColors.warningContainer, fg: AppColors.warningText),
+        style: style(bg: LightColors.warningContainer, fg: LightColors.warningText),
         onPressed: null,
         child: Text('${brk.kind.label} · back at ${Fmt.time(brk.end)}'),
       );
@@ -811,7 +811,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
               if (t.token.isNextUp || isNewBooking(t)) ...[
                 const SizedBox(width: 6),
                 t.token.isNextUp
-                    ? const CChip('Next up', fg: AppColors.surface, bg: AppColors.warning, fontSize: 10)
+                    ? const CChip('Next up', fg: LightColors.surface, bg: LightColors.warning, fontSize: 10)
                     : const CChip('New', fg: AppColors.onPrimary, bg: AppColors.primaryLight, fontSize: 10),
               ],
             ]),
@@ -821,7 +821,7 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
       ]),
       if (full)
         Row(children: [
-          Icon(t.source == TokenSource.app ? Icons.phone_iphone_rounded : Icons.directions_walk_rounded, size: 14, color: AppColors.textSecondary),
+          Icon(t.source == TokenSource.app ? Icons.phone_iphone_rounded : Icons.directions_walk_rounded, size: 14, color: LightColors.textSecondary),
           const SizedBox(width: 5),
           Flexible(child: Text(t.source.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyMedium.copyWith(fontSize: 13))),
         ]),
@@ -829,13 +829,13 @@ class _QueueBoardScreenState extends ConsumerState<QueueBoardScreen> {
         TokenStatusChip(t.status),
         if (note != null) ...[
           const SizedBox(height: 3),
-          Text(note, style: ClinicText.small.copyWith(fontSize: 11, color: skipped ? AppColors.warningText : AppColors.textSecondary)),
+          Text(note, style: ClinicText.small.copyWith(fontSize: 11, color: skipped ? LightColors.warningText : LightColors.textSecondary)),
         ],
       ]),
       if (full)
         Text(_showDone ? WebFmt.minutes(t.waitMinutes) : Fmt.clock(t.token.createdAt),
             maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: ClinicText.body),
-      const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+      const Icon(Icons.chevron_right_rounded, size: 18, color: LightColors.textMuted),
     ];
     // A skipped patient is out of the line until they check in again.
     return skipped ? [for (final c in cells) Opacity(opacity: 0.75, child: c)] : cells;

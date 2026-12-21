@@ -100,7 +100,7 @@ class _ClinicFacts {
   (String, Color, Color) get chip => suspended
       ? ('❚❚ Booking paused', AppColors.warningContainer, AppColors.warningText)
       : open
-          ? ('● Open now', AppColors.cream, AppColors.primary)
+          ? ('● Open now', AppColors.raised, AppColors.primary)
           : ('○ Closed', AppColors.dangerContainer, AppColors.dangerText);
 
   String? get distance => km == null ? null : '${km! < 10 ? km!.toStringAsFixed(1) : km!.round()} km';
@@ -164,7 +164,7 @@ class _Cover extends StatelessWidget {
           ),
         ),
         // "Open now" is white on the pastel; Closed and Booking paused keep their colours.
-        Positioned(left: 12, top: 12, child: chip(label, bg == AppColors.cream ? AppColors.surface : bg, fg)),
+        Positioned(left: 12, top: 12, child: chip(label, bg == AppColors.raised ? AppColors.surface : bg, fg)),
         if (facts.distance != null)
           Positioned(right: 12, top: 12, child: chip(facts.distance!, AppColors.surface.withValues(alpha: 0.75), AppColors.textPrimary)),
       ]),
@@ -184,13 +184,13 @@ class _CoverTile extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.cream,
+          color: AppColors.raised,
           borderRadius: BorderRadius.circular(size * 0.3),
           border: Border.all(color: AppColors.surface, width: 3),
           boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.15), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: Text(clinicInitials(name),
-            style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: size * 0.34)),
+            style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800, fontSize: size * 0.34)),
       );
 }
 
@@ -299,12 +299,12 @@ class _DoctorFaces extends StatelessWidget {
               height: 24,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: i.isEven ? AppColors.primaryContainer : AppColors.cream,
+                color: i.isEven ? AppColors.primaryContainer : AppColors.raised,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.surface, width: 2),
               ),
               child: Text(Fmt.initials(shown[i].name),
-                  style: AppText.labelSmall.copyWith(color: AppColors.primary, fontSize: 9, fontWeight: FontWeight.w700)),
+                  style: AppText.labelSmall.copyWith(color: AppColors.accent, fontSize: 9, fontWeight: FontWeight.w700)),
             ),
           ),
       ]),
@@ -377,7 +377,7 @@ class _HighlightText extends StatelessWidget {
         TextSpan(text: text.substring(0, i)),
         TextSpan(
             text: text.substring(i, i + q.length),
-            style: TextStyle(backgroundColor: AppColors.primaryContainer, color: AppColors.primary)),
+            style: TextStyle(backgroundColor: AppColors.primaryContainer, color: AppColors.accent)),
         TextSpan(text: text.substring(i + q.length)),
       ]),
       overflow: TextOverflow.ellipsis,

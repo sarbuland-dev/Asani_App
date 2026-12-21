@@ -223,9 +223,9 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
                 Expanded(
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: AppColors.cream,
+                      activeTrackColor: AppColors.raised,
                       inactiveTrackColor: AppColors.cream.withValues(alpha: 0.25),
-                      thumbColor: AppColors.cream,
+                      thumbColor: AppColors.raised,
                       overlayColor: AppColors.cream.withValues(alpha: 0.16),
                     ),
                     child: Semantics(
@@ -257,7 +257,7 @@ class _FitPhotoScreenState extends State<FitPhotoScreen> {
                 Expanded(
                   flex: 2,
                   child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: AppColors.cream, foregroundColor: AppColors.primary, minimumSize: const Size.fromHeight(54)),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.raised, foregroundColor: AppColors.primary, minimumSize: const Size.fromHeight(54)),
                     onPressed: _busy ? null : _use,
                     child: _busy
                         ? const ButtonSpinner()

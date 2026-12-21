@@ -45,7 +45,7 @@ class PageScaffold extends StatelessWidget {
 
 /// Number card for dashboards and summaries.
 class KpiCard extends StatelessWidget {
-  const KpiCard({super.key, required this.label, required this.value, required this.icon, this.fg = AppColors.primary, this.bg = AppColors.primaryContainer, this.hint, this.onTap, this.danger = false});
+  const KpiCard({super.key, required this.label, required this.value, required this.icon, this.fg = AppColors.primary, this.bg = LightColors.primaryContainer, this.hint, this.onTap, this.danger = false});
   final String label;
   final String value;
   final IconData icon;
@@ -59,17 +59,17 @@ class KpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       onTap: onTap,
-      color: danger ? AppColors.dangerContainer : AppColors.surface,
-      borderColor: danger ? AppColors.danger.withValues(alpha: 0.3) : AppColors.border,
+      color: danger ? LightColors.dangerContainer : LightColors.surface,
+      borderColor: danger ? LightColors.danger.withValues(alpha: 0.3) : LightColors.border,
       child: Row(children: [
-        IconBox(icon: icon, bg: danger ? AppColors.surface : bg, fg: danger ? AppColors.danger : fg, size: 48),
+        IconBox(icon: icon, bg: danger ? LightColors.surface : bg, fg: danger ? LightColors.danger : fg, size: 48),
         const SizedBox(width: Gap.lg),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            Text(value, style: AppText.titleLarge.copyWith(fontWeight: FontWeight.w800, color: danger ? AppColors.danger : AppColors.textPrimary)),
-            if (hint != null) Text(hint!, style: AppText.labelSmall.copyWith(color: AppColors.textMuted)),
+            Text(value, style: AppText.titleLarge.copyWith(fontWeight: FontWeight.w800, color: danger ? LightColors.danger : LightColors.textPrimary)),
+            if (hint != null) Text(hint!, style: AppText.labelSmall.copyWith(color: LightColors.textMuted)),
           ]),
         ),
       ]),
@@ -121,7 +121,7 @@ class AppTable extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          color: AppColors.muted,
+          color: LightColors.muted,
           padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
           child: Row(children: [
             for (final c in columns) _cell(c, Text(c.label.toUpperCase(), style: AppText.overline.copyWith(fontSize: 11, letterSpacing: 0.8))),
@@ -169,7 +169,7 @@ class LetterBadge extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: inverted ? AppColors.onPrimary.withValues(alpha: 0.2) : AppColors.primaryContainer,
+          color: inverted ? AppColors.onPrimary.withValues(alpha: 0.2) : LightColors.primaryContainer,
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
         child: Text(letter,
@@ -185,10 +185,10 @@ class SessionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, fg, bg) = switch (status) {
-      SessionStatus.notStarted => ('Not started', AppColors.textSecondary, AppColors.muted),
-      SessionStatus.running => ('Running', AppColors.success, AppColors.successContainer),
-      SessionStatus.paused => ('Paused', AppColors.warning, AppColors.warningContainer),
-      SessionStatus.ended => ('Ended', AppColors.textSecondary, AppColors.muted),
+      SessionStatus.notStarted => ('Not started', LightColors.textSecondary, LightColors.muted),
+      SessionStatus.running => ('Running', LightColors.success, LightColors.successContainer),
+      SessionStatus.paused => ('Paused', LightColors.warning, LightColors.warningContainer),
+      SessionStatus.ended => ('Ended', LightColors.textSecondary, LightColors.muted),
     };
     return Pill(label: label, fg: fg, bg: bg, dot: true);
   }
@@ -200,8 +200,8 @@ class SourcePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => source == TokenSource.app
-      ? const Pill(label: 'App', fg: AppColors.secondary, bg: AppColors.avatarCool, icon: Icons.phone_iphone_rounded)
-      : const Pill(label: 'Walk-in', fg: AppColors.textSecondary, bg: AppColors.muted, icon: Icons.directions_walk_rounded);
+      ? const Pill(label: 'App', fg: AppColors.secondary, bg: LightColors.avatarCool, icon: Icons.phone_iphone_rounded)
+      : const Pill(label: 'Walk-in', fg: LightColors.textSecondary, bg: LightColors.muted, icon: Icons.directions_walk_rounded);
 }
 
 class ClinicStatusPill extends StatelessWidget {
@@ -209,12 +209,12 @@ class ClinicStatusPill extends StatelessWidget {
   final ClinicStatus status;
 
   static (String, Color, Color) style(ClinicStatus s) => switch (s) {
-        ClinicStatus.pending => ('Setup', AppColors.warning, AppColors.warningContainer),
-        ClinicStatus.pilot => ('Pilot', AppColors.info, AppColors.infoContainer),
-        ClinicStatus.active => ('Active', AppColors.success, AppColors.successContainer),
-        ClinicStatus.grace => ('Grace', AppColors.warning, AppColors.warningContainer),
-        ClinicStatus.suspended => ('Suspended', AppColors.danger, AppColors.dangerContainer),
-        ClinicStatus.cancelled => ('Cancelled', AppColors.textSecondary, AppColors.muted),
+        ClinicStatus.pending => ('Setup', LightColors.warning, LightColors.warningContainer),
+        ClinicStatus.pilot => ('Pilot', AppColors.info, LightColors.infoContainer),
+        ClinicStatus.active => ('Active', LightColors.success, LightColors.successContainer),
+        ClinicStatus.grace => ('Grace', LightColors.warning, LightColors.warningContainer),
+        ClinicStatus.suspended => ('Suspended', LightColors.danger, LightColors.dangerContainer),
+        ClinicStatus.cancelled => ('Cancelled', LightColors.textSecondary, LightColors.muted),
       };
 
   @override
@@ -231,10 +231,10 @@ class InvoicePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
-      InvoiceStatus.unpaid => (AppColors.warning, AppColors.warningContainer),
-      InvoiceStatus.overdue => (AppColors.danger, AppColors.dangerContainer),
-      InvoiceStatus.paid => (AppColors.success, AppColors.successContainer),
-      InvoiceStatus.waived => (AppColors.textSecondary, AppColors.muted),
+      InvoiceStatus.unpaid => (LightColors.warning, LightColors.warningContainer),
+      InvoiceStatus.overdue => (LightColors.danger, LightColors.dangerContainer),
+      InvoiceStatus.paid => (LightColors.success, LightColors.successContainer),
+      InvoiceStatus.waived => (LightColors.textSecondary, LightColors.muted),
     };
     return Pill(label: status.label, fg: fg, bg: bg, dot: true);
   }
@@ -247,9 +247,9 @@ class LoginStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
-      LoginStatus.invited => (AppColors.info, AppColors.infoContainer),
-      LoginStatus.active => (AppColors.success, AppColors.successContainer),
-      LoginStatus.disabled => (AppColors.textSecondary, AppColors.muted),
+      LoginStatus.invited => (AppColors.info, LightColors.infoContainer),
+      LoginStatus.active => (LightColors.success, LightColors.successContainer),
+      LoginStatus.disabled => (LightColors.textSecondary, LightColors.muted),
     };
     return Pill(label: status.label, fg: fg, bg: bg, dot: true);
   }
@@ -262,10 +262,10 @@ class FollowUpPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
-      FollowUpStatus.pending => (AppColors.warning, AppColors.warningContainer),
-      FollowUpStatus.booked => (AppColors.info, AppColors.infoContainer),
-      FollowUpStatus.done => (AppColors.success, AppColors.successContainer),
-      FollowUpStatus.missed => (AppColors.danger, AppColors.dangerContainer),
+      FollowUpStatus.pending => (LightColors.warning, LightColors.warningContainer),
+      FollowUpStatus.booked => (AppColors.info, LightColors.infoContainer),
+      FollowUpStatus.done => (LightColors.success, LightColors.successContainer),
+      FollowUpStatus.missed => (LightColors.danger, LightColors.dangerContainer),
     };
     return Pill(label: status.label, fg: fg, bg: bg, dot: true);
   }
@@ -273,7 +273,7 @@ class FollowUpPill extends StatelessWidget {
 
 /// Coloured banner strip (grace, suspended, read-only, info).
 class Banner2 extends StatelessWidget {
-  const Banner2({super.key, required this.text, this.icon = Icons.info_outline_rounded, this.fg = AppColors.warning, this.bg = AppColors.warningContainer, this.action});
+  const Banner2({super.key, required this.text, this.icon = Icons.info_outline_rounded, this.fg = LightColors.warning, this.bg = LightColors.warningContainer, this.action});
   final String text;
   final IconData icon;
   final Color fg;
@@ -326,7 +326,7 @@ class AppDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.md, Gap.xl, Gap.lg),
               // From the theme: the clinic and the admin screens use different palettes.
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color ?? AppColors.border))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color ?? LightColors.border))),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: Gap.sm), actions[i]],
               ]),
@@ -347,7 +347,7 @@ class FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Gap.lg),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(text, style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
+          Text(text, style: AppText.labelMedium.copyWith(color: LightColors.textSecondary)),
           const SizedBox(height: 6),
           child,
         ]),
@@ -394,7 +394,7 @@ class _BusyOverlay extends StatelessWidget {
         const ModalBarrier(dismissible: false, color: Color(0x33000000)),
         Center(
           child: Material(
-            color: AppColors.surface,
+            color: LightColors.surface,
             elevation: 8,
             borderRadius: BorderRadius.circular(Radii.card),
             child: Padding(
@@ -449,18 +449,18 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       width: 440,
       actions: [
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          style: TextButton.styleFrom(foregroundColor: LightColors.danger),
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: widget.danger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
+          style: widget.danger ? FilledButton.styleFrom(backgroundColor: LightColors.danger) : null,
           onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),
           child: Text(widget.confirmLabel),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Reason', style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
+        Text('Reason', style: AppText.labelMedium.copyWith(color: LightColors.textSecondary)),
         const SizedBox(height: Gap.sm),
         Wrap(spacing: Gap.sm, runSpacing: Gap.sm, children: [
           for (final o in widget.options) ChoiceChip(label: Text(o), selected: _choice == o, onSelected: (_) => setState(() => _choice = o)),

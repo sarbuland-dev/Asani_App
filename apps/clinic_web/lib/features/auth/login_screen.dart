@@ -92,7 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) => ClinicThemed(
         child: Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: LightColors.background,
           body: LayoutBuilder(builder: (context, c) {
             if (c.maxWidth < _wide) {
               return Stack(children: [
@@ -162,7 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _card() => Container(
         padding: const EdgeInsets.fromLTRB(40, 36, 40, 30),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: LightColors.surface,
           borderRadius: BorderRadius.circular(32),
           boxShadow: [BoxShadow(color: AppColors.primaryDeep.withValues(alpha: 0.22), blurRadius: 60, offset: const Offset(0, 26))],
         ),
@@ -171,7 +171,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             Text.rich(
               const TextSpan(text: 'Welcome to ', children: [TextSpan(text: 'asani', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))]),
-              style: AppText.titleMedium.copyWith(color: AppColors.textSecondary),
+              style: AppText.titleMedium.copyWith(color: LightColors.textSecondary),
             ),
             const SizedBox(height: 4),
             Text(_admin ? 'Super Admin' : 'Log in', style: AppText.displayLarge.copyWith(fontWeight: FontWeight.w900)),

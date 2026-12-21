@@ -12,7 +12,9 @@ import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/device.dart';
 import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
+import '../../core/theme/appearance.dart';
 import 'account_sheets.dart';
+import 'appearance_sheet.dart';
 import 'phone_sheet.dart';
 import '../../data/repositories/repositories.dart';
 import '../home/home_screen.dart' show showCityPicker;
@@ -69,14 +71,14 @@ class AccountScreen extends ConsumerWidget {
                     Builder(builder: (context) {
                       final self = ref.watch(selfPatientProvider);
                       if (self != null) {
-                        return PersonPhoto(patientId: self.id, name: user.name, size: 52, background: AppColors.cream, foreground: AppColors.primary);
+                        return PersonPhoto(patientId: self.id, name: user.name, size: 52, background: AppColors.raised, foreground: AppColors.primary);
                       }
                       return Container(
                         width: 52,
                         height: 52,
                         alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                        child: Text(Fmt.initials(user.name), style: AppText.labelLarge.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                        decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
+                        child: Text(Fmt.initials(user.name), style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
                       );
                     }),
                     const SizedBox(width: Gap.md),
@@ -113,6 +115,7 @@ class AccountScreen extends ConsumerWidget {
                       : _toggleNotifications(context, ref, on),
                 ),
                 _Tile(icon: Icons.location_on_outlined, label: 'City', value: city, onTap: () => showCityPicker(context, ref)),
+                _Tile(icon: Icons.lightbulb_outline_rounded, label: 'Appearance', value: ref.watch(appearanceProvider).label, onTap: () => showAppearanceSheet(context)),
                 // D-52: the login email can't be changed here.
                 _Tile(icon: Icons.mail_outline_rounded, label: 'Email', value: user.email),
                 // D-52 (S-4): the number is not verified; one number per Asani account.
@@ -162,10 +165,10 @@ class AccountScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(16)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      const Icon(Icons.science_outlined, color: AppColors.primary, size: 20),
+                      Icon(Icons.science_outlined, color: AppColors.accent, size: 20),
                       const SizedBox(width: Gap.sm),
                       Text('Demo tools', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700)),
                     ]),
@@ -220,7 +223,7 @@ class AccountScreen extends ConsumerWidget {
               const SizedBox(height: 18),
               Text.rich(
                 TextSpan(children: [
-                  const TextSpan(text: 'asani', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                  TextSpan(text: 'asani', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800)),
                   TextSpan(text: ' · Version $appVersion'),
                 ]),
                 textAlign: TextAlign.center,
@@ -295,7 +298,7 @@ class AccountScreen extends ConsumerWidget {
                   CircleAvatar(
                     radius: 13,
                     backgroundColor: AppColors.primaryContainer,
-                    child: Text('${i + 1}', style: AppText.labelSmall.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                    child: Text('${i + 1}', style: AppText.labelSmall.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(width: Gap.md),
                   Expanded(child: Text(s, style: AppText.bodyLarge)),
@@ -377,13 +380,13 @@ class _Tile extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 14),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.cream))),
+          decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.raised))),
           child: Row(children: [
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 18, color: AppColors.primary),
+              decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, size: 18, color: AppColors.accent),
             ),
             const SizedBox(width: Gap.md),
             // A row with a button (Mobile number) puts its value under the label, so
@@ -423,11 +426,11 @@ class _Tile extends StatelessWidget {
               const SizedBox(width: Gap.sm),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(Radii.pill)),
-                child: Text(action!, style: AppText.labelMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
+                child: Text(action!, style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
               ),
             ] else if (onTap != null && chip == null)
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
           ]),
         ),
       );

@@ -91,7 +91,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                 Container(
                   width: 56,
                   height: 56,
-                  decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: LightColors.primaryContainer, shape: BoxShape.circle),
                   child: const Icon(Icons.event_available_rounded, size: 26, color: AppColors.primary),
                 ),
                 const SizedBox(height: 10),
@@ -127,9 +127,9 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                 painter: _DonutPainter(followUps.isEmpty ? 0 : booked / followUps.length),
                 child: Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text.rich(TextSpan(style: ClinicText.big(26, color: AppColors.textPrimary), children: [
+                    Text.rich(TextSpan(style: ClinicText.big(26, color: LightColors.textPrimary), children: [
                       TextSpan(text: followUps.isEmpty ? '0' : '$booked'),
-                      if (followUps.isNotEmpty) TextSpan(text: ' of ${followUps.length}', style: AppText.labelLarge.copyWith(fontSize: 15, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                      if (followUps.isNotEmpty) TextSpan(text: ' of ${followUps.length}', style: AppText.labelLarge.copyWith(fontSize: 15, color: LightColors.textSecondary, fontWeight: FontWeight.w600)),
                     ])),
                     Text(followUps.isEmpty ? 'none' : 'booked', style: ClinicText.small.copyWith(fontSize: 11)),
                   ]),
@@ -147,7 +147,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
             const SizedBox(height: 12),
             _legend(ClinicColors.lime, 'Booked', booked),
             const SizedBox(height: 6),
-            _legend(AppColors.border, 'Not booked yet', left),
+            _legend(LightColors.border, 'Not booked yet', left),
           ]),
         ),
       ]),
@@ -174,7 +174,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                     child: Padding(
                       padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        Text('${perDay[i]}', style: ClinicText.small.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: d == _date ? AppColors.primary : AppColors.textSecondary)),
+                        Text('${perDay[i]}', style: ClinicText.small.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: d == _date ? AppColors.primary : LightColors.textSecondary)),
                         const SizedBox(height: 4),
                         Container(
                           width: double.infinity,
@@ -208,7 +208,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
   Widget _legend(Color color, String label, int n) => Row(children: [
         Container(width: 12, height: 12, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
         const SizedBox(width: 8),
-        Expanded(child: Text(label, style: AppText.bodyMedium.copyWith(color: AppColors.textPrimary))),
+        Expanded(child: Text(label, style: AppText.bodyMedium.copyWith(color: LightColors.textPrimary))),
         Text('$n', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700)),
       ]);
 }
@@ -229,8 +229,8 @@ class _DayPill extends StatelessWidget {
         excludeSemantics: true,
         onTap: onTap,
         child: Material(
-          color: selected ? AppColors.primary : AppColors.surface,
-          shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.primary : AppColors.border)),
+          color: selected ? AppColors.primary : LightColors.surface,
+          shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.primary : LightColors.border)),
           child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: onTap,
@@ -239,10 +239,10 @@ class _DayPill extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
-                Text(label, style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w600, color: selected ? AppColors.onPrimary : AppColors.textPrimary)),
+                Text(label, style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w600, color: selected ? AppColors.onPrimary : LightColors.textPrimary)),
                 if (small != null) ...[
                   const SizedBox(width: 6),
-                  Text(small!, style: ClinicText.small.copyWith(fontSize: 12, color: selected ? AppColors.onPrimaryMuted : AppColors.textSecondary)),
+                  Text(small!, style: ClinicText.small.copyWith(fontSize: 12, color: selected ? AppColors.onPrimaryMuted : LightColors.textSecondary)),
                 ],
                 ]),
               ),
@@ -262,7 +262,7 @@ class _DonutPainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 16
-      ..color = AppColors.border;
+      ..color = LightColors.border;
     canvas.drawArc(rect, 0, math.pi * 2, false, ring);
     if (fraction > 0) canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * fraction.clamp(0, 1), false, ring..color = ClinicColors.lime);
   }

@@ -17,10 +17,10 @@ class NotificationStyle {
   final Color bg;
 
   static NotificationStyle of(NotificationKind k) => switch (k) {
-        NotificationKind.pinReset => const NotificationStyle(Icons.lock_outline_rounded, AppColors.warningText, AppColors.warningContainer),
-        NotificationKind.paymentOverdue => const NotificationStyle(Icons.credit_card_rounded, AppColors.dangerText, AppColors.dangerContainer),
-        NotificationKind.pilotEnding => const NotificationStyle(Icons.event_outlined, AppColors.infoDark, AppColors.infoContainer),
-        NotificationKind.clinicStatus => const NotificationStyle(Icons.pause_rounded, AppColors.textSecondary, AppColors.cream),
+        NotificationKind.pinReset => const NotificationStyle(Icons.lock_outline_rounded, LightColors.warningText, LightColors.warningContainer),
+        NotificationKind.paymentOverdue => const NotificationStyle(Icons.credit_card_rounded, LightColors.dangerText, LightColors.dangerContainer),
+        NotificationKind.pilotEnding => const NotificationStyle(Icons.event_outlined, AppColors.infoDark, LightColors.infoContainer),
+        NotificationKind.clinicStatus => const NotificationStyle(Icons.pause_rounded, LightColors.textSecondary, AppColors.cream),
       };
 }
 
@@ -83,19 +83,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: on ? AppColors.primary : AppColors.surface,
+                color: on ? AppColors.primary : LightColors.surface,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: on ? AppColors.primary : AppColors.border, width: 1.5),
+                border: Border.all(color: on ? AppColors.primary : LightColors.border, width: 1.5),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 14, color: on ? AppColors.onPrimary : iconColor), const SizedBox(width: 6)],
-                Text(label, style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: on ? AppColors.onPrimary : AppColors.textPrimary)),
+                Text(label, style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: on ? AppColors.onPrimary : LightColors.textPrimary)),
                 if (count != null && count > 0) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                     decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(999)),
-                    child: Text('$count', style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w800, color: on ? AppColors.primary : AppColors.textSecondary)),
+                    child: Text('$count', style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w800, color: on ? AppColors.primary : LightColors.textSecondary)),
                   ),
                 ],
               ]),
@@ -121,7 +121,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ],
       children: [
         Row(children: [
-          const Icon(Icons.visibility_outlined, size: 16, color: AppColors.textSecondary),
+          const Icon(Icons.visibility_outlined, size: 16, color: LightColors.textSecondary),
           const SizedBox(width: 8),
           Text('A notification is marked read when you open the clinic.', style: ClinicText.small.copyWith(fontSize: 13)),
         ]),
@@ -188,9 +188,9 @@ class _NotificationRowState extends State<NotificationRow> {
         curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, _hover ? -2 : 0, 0),
         decoration: BoxDecoration(
-          color: n.unread ? ClinicColors.tint.withValues(alpha: 0.65) : AppColors.surface,
+          color: n.unread ? ClinicColors.tint.withValues(alpha: 0.65) : LightColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: n.unread ? AppColors.primarySoft.withValues(alpha: 0.45) : AppColors.border),
+          border: Border.all(color: n.unread ? AppColors.primarySoft.withValues(alpha: 0.45) : LightColors.border),
           boxShadow: _hover ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.12), blurRadius: 26, offset: const Offset(0, 12))] : const [],
         ),
         child: Material(
@@ -215,7 +215,7 @@ class _NotificationRowState extends State<NotificationRow> {
                         TextSpan(text: n.clinicName, style: const TextStyle(fontWeight: FontWeight.w800)),
                         TextSpan(text: ' ${n.body}'),
                       ]),
-                      style: AppText.bodyMedium.copyWith(fontSize: 14, height: 1.4, color: AppColors.textPrimary),
+                      style: AppText.bodyMedium.copyWith(fontSize: 14, height: 1.4, color: LightColors.textPrimary),
                     ),
                     if (waitingPin)
                       Padding(
@@ -224,16 +224,16 @@ class _NotificationRowState extends State<NotificationRow> {
                           height: 32,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: LightColors.surface,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: const Color(0xFFFCD9B6), width: 1.5),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.lock_outline_rounded, size: 13, color: AppColors.warningText),
+                            const Icon(Icons.lock_outline_rounded, size: 13, color: LightColors.warningText),
                             const SizedBox(width: 6),
-                            Text('Open clinic and reset PIN', style: AppText.labelSmall.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.warningText)),
+                            Text('Open clinic and reset PIN', style: AppText.labelSmall.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700, color: LightColors.warningText)),
                             const SizedBox(width: 4),
-                            const Icon(Icons.chevron_right_rounded, size: 14, color: AppColors.warningText),
+                            const Icon(Icons.chevron_right_rounded, size: 14, color: LightColors.warningText),
                           ]),
                         ),
                       ),
@@ -255,7 +255,7 @@ class _NotificationRowState extends State<NotificationRow> {
                   transform: Matrix4.translationValues(_hover ? 4 : 0, 0, 0),
                   width: 40,
                   height: 40,
-                  child: Icon(Icons.chevron_right_rounded, size: 22, color: _hover ? AppColors.primary : AppColors.textMuted),
+                  child: Icon(Icons.chevron_right_rounded, size: 22, color: _hover ? AppColors.primary : LightColors.textMuted),
                 ),
               ]),
             ),

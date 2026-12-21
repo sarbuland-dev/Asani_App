@@ -47,7 +47,7 @@ class QueueStats extends StatelessWidget {
           Text.rich(TextSpan(
             text: '${completed.length}',
             style: ClinicText.big(30),
-            children: [TextSpan(text: ' / $total', style: AppText.labelMedium.copyWith(color: AppColors.textSecondary))],
+            children: [TextSpan(text: ' / $total', style: AppText.labelMedium.copyWith(color: LightColors.textSecondary))],
           )),
           _Bars([for (final h in (byHour.keys.toList()..sort())) byHour[h]!.toDouble()]),
         ),
@@ -122,14 +122,14 @@ class QueueStats extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const IconTile(Icons.arrow_forward_rounded, size: 26, bg: AppColors.warning, fg: AppColors.surface),
+            const IconTile(Icons.arrow_forward_rounded, size: 26, bg: LightColors.warning, fg: LightColors.surface),
             const SizedBox(width: 8),
-            Text('Next up', style: ClinicText.small.copyWith(fontWeight: FontWeight.w600, color: AppColors.warningText)),
+            Text('Next up', style: ClinicText.small.copyWith(fontWeight: FontWeight.w600, color: LightColors.warningText)),
           ]),
           const SizedBox(height: 6),
           FittedBox(fit: BoxFit.scaleDown, child: Text(t?.label ?? '—', style: ClinicText.big(30, color: ClinicColors.amberDeep))),
           const SizedBox(height: 4),
-          Text(why, maxLines: 1, overflow: TextOverflow.ellipsis, style: ClinicText.small.copyWith(color: AppColors.warningText)),
+          Text(why, maxLines: 1, overflow: TextOverflow.ellipsis, style: ClinicText.small.copyWith(color: LightColors.warningText)),
         ]),
       ),
     );

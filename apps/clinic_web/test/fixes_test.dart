@@ -77,7 +77,7 @@ void main() {
     expect(find.text('Enter'), findsNothing);
     final cancel = t.widget<Text>(find.descendant(of: find.widgetWithText(TextButton, 'Cancel'), matching: find.text('Cancel')));
     final color = t.widget<TextButton>(find.widgetWithText(TextButton, 'Cancel')).style?.foregroundColor?.resolve({});
-    expect(color, AppColors.danger, reason: 'Cancel is red');
+    expect(color, LightColors.danger, reason: 'Cancel is red');
     expect(cancel.data, 'Cancel');
   });
 
@@ -287,10 +287,10 @@ void main() {
     final cancel = find.widgetWithText(OutlinedButton, 'Cancel');
     expect(cancel, findsOneWidget);
     final color = t.widget<OutlinedButton>(cancel).style?.foregroundColor?.resolve({});
-    expect(color, AppColors.danger);
+    expect(color, LightColors.danger);
     // The shared confirm dialog uses the theme's red too.
     final theme = buildClinicTheme();
-    expect(theme.extension<CancelColor>()?.color, AppColors.danger);
+    expect(theme.extension<CancelColor>()?.color, LightColors.danger);
   });
 
   testWidgets('D-91 Change password asks for the manager PIN every time', (t) async {

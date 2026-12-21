@@ -61,8 +61,10 @@ Source of truth: `packages/asani_ui/lib/src/theme/colors.dart`; screens: the Art
 
 Shapes: buttons are rounded rectangles (16, height 54), cards 18, green headers have a 30 bottom radius.
 
-Dark mode (agreed, not built yet): page `#071A18`, card `#0D2522`, line `#173632`, text `#E3F1ED`, muted text
-`#8FB0A8`, header `#00332E`, accent and buttons mint `#6BD1B5` with `#02211C` text.
+Dark mode (D-103, built; board P18): page `#051F20`, card `#0B2B26`, raised / chips `#163832`, line `#163832` (strong `#235347`), text `#DAF1DE`,
+muted text `#8EB69B`, header stays `#004741`, nav `#00332E`, accent (text and icons on the page) and buttons mint `#6BD1B5` with `#02211C` text.
+In code: `AppColors.dark` flips the neutral and status tokens; `AppColors.accent` is the green for text and icons (forest on light, mint on dark);
+`AppColors.raised` is the cream chip fill. The clinic web uses `LightColors` (the same tokens as constants) and has no dark mode.
 
 All text/background pairs must meet **WCAG AA** (4.5:1 for body text). Placeholders use `textSecondary`.
 

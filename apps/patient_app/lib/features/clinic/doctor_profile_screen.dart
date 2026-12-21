@@ -82,7 +82,7 @@ class DoctorProfileScreen extends ConsumerWidget {
           ),
           if (canBookClinic)
             Container(
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
               child: SafeArea(
                 top: false,
                 child: Padding(
@@ -251,12 +251,12 @@ class _DoctorToday extends StatelessWidget {
     final (chip, chipBg, chipFg) = switch (availability) {
       DoctorAvailability.onLeave => ('On leave', AppColors.dangerContainer, AppColors.dangerText),
       DoctorAvailability.ended => ('Session ended', AppColors.warningContainer, AppColors.warningText),
-      DoctorAvailability.notScheduled => ('Not today', AppColors.cream, AppColors.textSecondary),
+      DoctorAvailability.notScheduled => ('Not today', AppColors.raised, AppColors.textSecondary),
       DoctorAvailability.full => ('Full today', AppColors.dangerContainer, AppColors.dangerText),
       _ => switch (session) {
           SessionStatus.running => ('● Running', AppColors.successContainer, AppColors.successText),
           SessionStatus.paused => ('❚❚ Paused', AppColors.warningContainer, AppColors.warningText),
-          _ => ('Not started', AppColors.cream, AppColors.textSecondary),
+          _ => ('Not started', AppColors.raised, AppColors.textSecondary),
         },
     };
 
@@ -300,13 +300,13 @@ class _DoctorToday extends StatelessWidget {
           const SizedBox(height: 11),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(14)),
             child: IntrinsicHeight(
               child: Row(children: [
-                QueueStat('Now serving', day!.currentToken == 0 ? '—' : doctor.tokenLabel(day!.currentToken), AppColors.primary),
-                const VerticalDivider(width: 20, color: AppColors.border),
+                QueueStat('Now serving', day!.currentToken == 0 ? '—' : doctor.tokenLabel(day!.currentToken), AppColors.accent),
+                VerticalDivider(width: 20, color: AppColors.border),
                 QueueStat('In queue', '${day!.waitingCount}', AppColors.textPrimary),
-                const VerticalDivider(width: 20, color: AppColors.border),
+                VerticalDivider(width: 20, color: AppColors.border),
                 QueueStat('Est. wait', Fmt.wait(estimatedWaitMinutes(day!.waitingCount, doctor.avgConsultMinutes)),
                     AppColors.textPrimary),
               ]),
@@ -319,8 +319,8 @@ class _DoctorToday extends StatelessWidget {
           child: ExcludeSemantics(child: LinearProgressIndicator(
             value: fill,
             minHeight: 6,
-            backgroundColor: AppColors.cream,
-            valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+            backgroundColor: AppColors.raised,
+            valueColor: AlwaysStoppedAnimation(AppColors.accent),
           )),
         ),
       ]);
@@ -353,7 +353,7 @@ class _DoctorToday extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Next available', style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.primaryLight)),
                   Text('${Fmt.shortDay(dayKey(next!))}${nextSched == null ? '' : ' · ${Fmt.timeRange(nextSched)}'}',
-                      style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w700)),
+                      style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.accent, fontWeight: FontWeight.w700)),
                 ]),
               ),
             ]),
@@ -450,7 +450,7 @@ class _Timings extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              border: i == rows.length - 1 ? null : const Border(bottom: BorderSide(color: AppColors.cream)),
+              border: i == rows.length - 1 ? null : Border(bottom: BorderSide(color: AppColors.raised)),
             ),
             child: Row(children: [
               Expanded(

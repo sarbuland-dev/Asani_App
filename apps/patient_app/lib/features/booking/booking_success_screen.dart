@@ -69,7 +69,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
         : switch (day?.sessionStatus) {
             SessionStatus.running => ('● Live', AppColors.primary, AppColors.onPrimary),
             SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
-            SessionStatus.ended => ('Session ended', AppColors.cream, AppColors.textSecondary),
+            SessionStatus.ended => ('Session ended', AppColors.raised, AppColors.textSecondary),
             _ => ('Not started', AppColors.warningContainer, AppColors.warningText),
           };
 
@@ -125,7 +125,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
                               width: 72,
                               height: 72,
                               decoration: BoxDecoration(
-                                color: AppColors.cream,
+                                color: AppColors.raised,
                                 shape: BoxShape.circle,
                                 boxShadow: [BoxShadow(color: AppColors.cream.withValues(alpha: 0.12), spreadRadius: 8)],
                               ),
@@ -169,7 +169,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
             ),
           ),
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
             child: SafeArea(
               top: false,
               child: Padding(
@@ -217,7 +217,7 @@ class _TickPainter extends CustomPainter {
     canvas.drawPath(
       m.extractPath(0, m.length * t),
       Paint()
-        ..color = AppColors.primary
+        ..color = AppColors.accent
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5 * s
         ..strokeCap = StrokeCap.round

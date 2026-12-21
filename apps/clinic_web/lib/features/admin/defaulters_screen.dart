@@ -52,10 +52,10 @@ class DefaultersScreen extends ConsumerWidget {
   Widget _timeline(AdminSettings s) {
     final steps = [
       ('Billing day', 'Invoice made', AppColors.primary, AppColors.onPrimary),
-      ('Due date passed', 'Overdue · clinic Grace · banner', ClinicColors.chartAmber, AppColors.textPrimary),
-      ('+${s.graceDays} days', 'Reminder recorded', ClinicColors.chartAmber, AppColors.textPrimary),
-      ('+${s.suspendDays} days', 'Clinic Suspended', ClinicColors.chartRed, AppColors.textPrimary),
-      ('Payment recorded', 'Active again at once', ClinicColors.live, AppColors.textPrimary),
+      ('Due date passed', 'Overdue · clinic Grace · banner', ClinicColors.chartAmber, LightColors.textPrimary),
+      ('+${s.graceDays} days', 'Reminder recorded', ClinicColors.chartAmber, LightColors.textPrimary),
+      ('+${s.suspendDays} days', 'Clinic Suspended', ClinicColors.chartRed, LightColors.textPrimary),
+      ('Payment recorded', 'Active again at once', ClinicColors.live, LightColors.textPrimary),
     ];
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -65,7 +65,7 @@ class DefaultersScreen extends ConsumerWidget {
         ]),
         const SizedBox(height: 16),
         Stack(children: [
-          const Positioned(left: 80, right: 80, top: 14, child: SizedBox(height: 2, child: ColoredBox(color: AppColors.border))),
+          const Positioned(left: 80, right: 80, top: 14, child: SizedBox(height: 2, child: ColoredBox(color: LightColors.border))),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final (i, step) in steps.indexed)
               Expanded(
@@ -100,7 +100,7 @@ class DefaultersScreen extends ConsumerWidget {
       InkWell(
         onTap: () => context.go('/admin/clinics/${c.id}'),
         child: Row(children: [
-          Av(c.clinic.name, size: 36, radius: 11, bg: AppColors.dangerContainer, fg: AppColors.dangerText),
+          Av(c.clinic.name, size: 36, radius: 11, bg: LightColors.dangerContainer, fg: LightColors.dangerText),
           const SizedBox(width: 10),
           Expanded(child: TwoLine(c.clinic.name, '${c.clinic.area}, ${c.clinic.city}')),
         ]),
@@ -156,7 +156,7 @@ class DefaultersScreen extends ConsumerWidget {
         ),
         if (!suspended)
           OutlinedButton(
-            style: compact.copyWith(foregroundColor: const WidgetStatePropertyAll(AppColors.danger)),
+            style: compact.copyWith(foregroundColor: const WidgetStatePropertyAll(LightColors.danger)),
             onPressed: () async {
               final ok = await confirmDialog(context,
                   title: 'Suspend ${c.clinic.name} now?',

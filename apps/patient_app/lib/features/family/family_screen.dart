@@ -324,12 +324,12 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment(-0.8, -0.8),
             tileMode: TileMode.repeated,
-            colors: [AppColors.cream, AppColors.cream, Color(0xFFE9E4D7), Color(0xFFE9E4D7)],
+            colors: [AppColors.raised, AppColors.raised, Color(0xFFE9E4D7), Color(0xFFE9E4D7)],
             stops: [0, 0.5, 0.5, 1],
           ),
         ),
@@ -381,7 +381,7 @@ class _MemberRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: followUpDue ? AppColors.primary : AppColors.cream, borderRadius: BorderRadius.circular(Radii.pill)),
+                  decoration: BoxDecoration(color: followUpDue ? AppColors.primary : AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
                   child: Text(
                     followUpDue ? 'Follow-up' : (visits == 0 ? 'No visits yet' : '$visits ${visits == 1 ? 'visit' : 'visits'}'),
                     style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: followUpDue ? AppColors.onPrimary : AppColors.textSecondary),

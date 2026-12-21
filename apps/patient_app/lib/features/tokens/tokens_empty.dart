@@ -109,7 +109,7 @@ class _TicketPainter extends CustomPainter {
     canvas.rotate(-8 * math.pi / 180);
     canvas.translate(-c.dx, -c.dy);
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(56, 56, 88, 64), const Radius.circular(12)),
-        Paint()..color = AppColors.primary);
+        Paint()..color = AppColors.accent);
     canvas.drawCircle(const Offset(56, 88), 9, fill);
     canvas.drawCircle(const Offset(144, 88), 9, fill);
     final tear = Paint()
@@ -131,7 +131,7 @@ class _TicketPainter extends CustomPainter {
     canvas.restore();
     for (final dot in const [(166.0, 40.0, 6.0), (30.0, 132.0, 5.0), (176.0, 128.0, 3.5)]) {
       final (x, y, r) = dot;
-      canvas.drawCircle(Offset(x, y), r, Paint()..color = AppColors.primary.withValues(alpha: 0.25));
+      canvas.drawCircle(Offset(x, y), r, Paint()..color = AppColors.accent.withValues(alpha: 0.25));
     }
   }
 
@@ -145,7 +145,7 @@ class _PastPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawCircle(const Offset(100, 88), 78, Paint()..color = AppColors.cream);
+    canvas.drawCircle(const Offset(100, 88), 78, Paint()..color = AppColors.raised);
     final white = Paint()..color = AppColors.surface;
     final edge = Paint()
       ..style = PaintingStyle.stroke
@@ -158,7 +158,7 @@ class _PastPainter extends CustomPainter {
     canvas.drawCircle(const Offset(66, 82), 6, Paint()..color = AppColors.successContainer);
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(78, 79, 48, 6), const Radius.circular(3)), Paint()..color = AppColors.border);
     const clock = Offset(142, 120);
-    canvas.drawCircle(clock, 24, Paint()..color = AppColors.primary);
+    canvas.drawCircle(clock, 24, Paint()..color = AppColors.accent);
     final hands = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5

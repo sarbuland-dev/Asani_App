@@ -111,7 +111,7 @@ class _MapPainter extends CustomPainter {
       ..cubicTo(125, 62, 165, 54, 190, 48)
       ..cubicTo(200, 45, 207, 40, 210, 32);
     final dash = Paint()
-      ..color = AppColors.primary
+      ..color = AppColors.accent
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -127,7 +127,7 @@ class _MapPainter extends CustomPainter {
 
     // Pulse under the pin.
     canvas.drawCircle(const Offset(210, 32), 6 + 10 * (t < 0.5 ? t * 2 : (1 - t) * 2),
-        Paint()..color = AppColors.primary.withValues(alpha: 0.35 * (1 - t)));
+        Paint()..color = AppColors.accent.withValues(alpha: 0.35 * (1 - t)));
     // Pin.
     canvas.drawPath(
         Path()
@@ -136,13 +136,13 @@ class _MapPainter extends CustomPainter {
           ..arcToPoint(const Offset(219, 17), radius: const Radius.circular(9))
           ..cubicTo(219, 21, 216, 25, 210, 32)
           ..close(),
-        Paint()..color = AppColors.primary);
+        Paint()..color = AppColors.accent);
     canvas.drawCircle(const Offset(210, 17), 3.5, Paint()..color = AppColors.cream);
     // Name tag.
     final tag = _layout(label, 9, AppColors.cream);
     final tw = tag.width + 16;
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(222, 8, tw, 18), const Radius.circular(9)),
-        Paint()..color = AppColors.primary);
+        Paint()..color = AppColors.accent);
     tag.paint(canvas, Offset(222 + 8, 17 - tag.height / 2));
     canvas.restore();
   }

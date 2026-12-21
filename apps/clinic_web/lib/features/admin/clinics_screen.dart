@@ -159,10 +159,10 @@ class _ClinicsScreenState extends ConsumerState<ClinicsScreen> {
       ClinicStatusChip(c.status),
       Text('${c.clinic.doctorCount}', style: ClinicText.body),
       Text('${ref.watch(clinicMonthTokensProvider(c.id))}', style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
-      Text(until, style: ClinicText.body.copyWith(color: overdue ? AppColors.dangerText : AppColors.textPrimary)),
+      Text(until, style: ClinicText.body.copyWith(color: overdue ? LightColors.dangerText : LightColors.textPrimary)),
       login == null ? Text('—', style: ClinicText.body) : LoginChip(login.status),
       Text(lastActivity == null ? '—' : WebFmt.ago(lastActivity, now: now), style: ClinicText.small),
-      const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
+      const Icon(Icons.chevron_right_rounded, size: 18, color: LightColors.textMuted),
     ];
   }
 }

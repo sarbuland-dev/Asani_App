@@ -64,7 +64,7 @@ class SavedSlipScreen extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, Gap.lg),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(offlineIcon, size: 15, color: AppColors.textSecondary),
+                        Icon(offlineIcon, size: 15, color: AppColors.textSecondary),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text('Offline · last updated ${updatedLabel(saved.value!.updatedAt)}',
