@@ -50,6 +50,13 @@ class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTicker
     _ticker = createTicker((elapsed) => _time.value = _from + elapsed.inMicroseconds / 1e6);
   }
 
+  @override
+  void onHidden() {
+    if (_still) return;
+    _ticker.stop();
+    _time.value = 0;
+  }
+
   /// D-102: the line draws in again every time the tab is shown.
   @override
   void onShown() {

@@ -53,6 +53,11 @@ class _DoctorRingState extends State<DoctorRing> with TickerProviderStateMixin, 
   bool _started = false;
 
   @override
+  void onHidden() {
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _in.value = 0;
+  }
+
+  @override
   void onShown() => _play();
 
   void _play() {
