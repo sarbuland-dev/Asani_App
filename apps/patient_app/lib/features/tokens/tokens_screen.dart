@@ -33,10 +33,7 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
         children: [
           // Board P6 S-12: green header, "My tokens", Active · n | Past.
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-            ),
+            decoration: AppColors.headerBox(Radii.header),
             child: SafeArea(
               bottom: false,
               child: Padding(

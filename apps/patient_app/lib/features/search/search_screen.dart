@@ -67,10 +67,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             // Board P2 S-06 (D-50): back button + cream field inside the green header.
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-              ),
+              decoration: AppColors.headerBox(Radii.header),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -97,7 +94,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                       focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.primary, width: 1.6)),
+                          borderSide: BorderSide(color: AppColors.accent, width: 1.6)),
                       suffixIcon: _controller.text.isEmpty
                           ? null
                           : IconButton(tooltip: 'Clear', icon: const Icon(Icons.close_rounded), onPressed: () => _setQuery('')),

@@ -361,7 +361,7 @@ class _MemberRow extends StatelessWidget {
       onTap: () => context.push('/family/${patient.id}'),
       child: Material(
         color: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: highlight ? AppColors.primary : const Color(0xFFEDE8DC), width: highlight ? 1.5 : 1)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: highlight ? AppColors.accent : const Color(0xFFEDE8DC), width: highlight ? 1.5 : 1)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/family/${patient.id}'),

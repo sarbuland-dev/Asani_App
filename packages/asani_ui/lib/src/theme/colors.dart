@@ -9,7 +9,7 @@ abstract final class AppColors {
   static bool dark = false;
 
   /// Green used for text and icons on the page: forest on light, mint on dark (D-103).
-  static Color get accent => dark ? const Color(0xFF6BD1B5) : const Color(0xFF004741);
+  static Color get accent => dark ? const Color(0xFFDAF1DE) : const Color(0xFF004741);
 
   /// Cream fill that flips: cream chips on light, a raised dark green on dark.
   static Color get raised => dark ? const Color(0xFF163832) : const Color(0xFFF0EDE4);
@@ -71,6 +71,9 @@ abstract final class AppColors {
   /// Blue is used only for "Your turn" (called state).
   static const info = Color(0xFF0369A1);
   static const infoDark = Color(0xFF075985);
+  /// Blue for text and icons on the page: the same blue on light, a lighter one on dark.
+  static Color get infoInk => dark ? const Color(0xFF7CC4EE) : info;
+
   static Color get infoContainer => dark ? const Color(0xFF0C2E44) : const Color(0xFFE0F2FE);
 
   // ---- follow-ups (approved exception: lime 400)
@@ -80,19 +83,30 @@ abstract final class AppColors {
   static const onLimeMuted = Color(0xFF2E4A0A);
 
   /// Fill for chips and switches with cream text on the green header.
-  static const headerChip = Color(0xFF0B5A52);
+  static Color get headerChip => dark ? const Color(0xFF235347) : const Color(0xFF0B5A52);
 
   /// Back button / chips on the grey header of a finished token (board P5 S-11 Completed).
   static const headerChipGrey = Color(0xFF717E79);
   static Color get avatarWarm => dark ? const Color(0xFF2A2416) : const Color(0xFFFEF3E2);
   static Color get avatarCool => dark ? const Color(0xFF123C36) : const Color(0xFFDCE9E5);
 
-  /// Header gradient used across screens: almost flat forest.
-  static const headerGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [primaryMid, primary],
-  );
+  /// Header gradient used across screens: almost flat forest on light, a soft green-to-deep gradient on dark.
+  static LinearGradient get headerGradient => dark
+      ? const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF235347), Color(0xFF163832)])
+      : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [primaryMid, primary]);
+
+  /// The coloured page header (board stacked-pills palette): flat forest on light; on dark a gradient with a
+  /// soft shadow under it so it floats above the page.
+  static BoxDecoration headerBox([double radius = 30]) => BoxDecoration(
+        color: dark ? null : primary,
+        gradient: dark ? headerGradient : null,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
+        boxShadow: dark ? const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))] : null,
+      );
+
+  /// Depth under cards. Dark only: on light the borders carry it.
+  static List<BoxShadow> get cardShadow =>
+      dark ? const [BoxShadow(color: Color(0x61000000), blurRadius: 16, offset: Offset(0, 6))] : const [];
 
   /// Card covers (clinic cards) and dark tickets.
   static const coverGradient = LinearGradient(
@@ -104,12 +118,19 @@ abstract final class AppColors {
 
   /// Clinic card covers (board P2, 2026-11-29): soft pastel tops, an approved
   /// exception to the forest + cream palette. Green, peach, lavender, blue.
-  static const clinicCovers = [
-    [Color(0xFFE4F0EC), Color(0xFFCBE2DA)],
-    [Color(0xFFFCEBDD), Color(0xFFF6D4BB)],
-    [Color(0xFFEEEAF9), Color(0xFFD9D1F1)],
-    [Color(0xFFE5EFF8), Color(0xFFCADDEE)],
-  ];
+  static List<List<Color>> get clinicCovers => dark
+      ? const [
+          [Color(0xFF235347), Color(0xFF235347)],
+          [Color(0xFF3A2618), Color(0xFF3A2618)],
+          [Color(0xFF2A2540), Color(0xFF2A2540)],
+          [Color(0xFF10304A), Color(0xFF10304A)],
+        ]
+      : const [
+          [Color(0xFFE4F0EC), Color(0xFFCBE2DA)],
+          [Color(0xFFFCEBDD), Color(0xFFF6D4BB)],
+          [Color(0xFFEEEAF9), Color(0xFFD9D1F1)],
+          [Color(0xFFE5EFF8), Color(0xFFCADDEE)],
+        ];
 
   /// The Terms panel's sand tile (board P15).
   static Color get sandContainer => dark ? const Color(0xFF3A2616) : const Color(0xFFFBE7D6);

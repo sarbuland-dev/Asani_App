@@ -142,10 +142,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             children: [
               // Board P1 S-03: green header with back, "Check your email" and the address.
               Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-                ),
+                decoration: AppColors.headerBox(32),
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
@@ -302,7 +299,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           borderRadius: BorderRadius.circular(14),
           border: error
               ? Border.all(color: AppColors.danger, width: 1.5)
-              : (active ? Border.all(color: AppColors.primary, width: 2) : null),
+              : (active ? Border.all(color: AppColors.accent, width: 2) : null),
         ),
         child: Text(digit, style: AppText.titleLarge.copyWith(fontSize: 24)),
       ),

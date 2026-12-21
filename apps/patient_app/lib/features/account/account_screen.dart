@@ -42,8 +42,7 @@ class AccountScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
+            border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
         );
@@ -56,10 +55,7 @@ class AccountScreen extends ConsumerWidget {
           // Board P6 S-16: "Account" and a cream card with the user. The name is
           // changed from Family > the Self profile > Edit (that also updates the account).
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-            ),
+            decoration: AppColors.headerBox(Radii.header),
             child: SafeArea(
               bottom: false,
               child: Padding(
@@ -71,7 +67,7 @@ class AccountScreen extends ConsumerWidget {
                     Builder(builder: (context) {
                       final self = ref.watch(selfPatientProvider);
                       if (self != null) {
-                        return PersonPhoto(patientId: self.id, name: user.name, size: 52, background: AppColors.raised, foreground: AppColors.primary);
+                        return PersonPhoto(patientId: self.id, name: user.name, size: 52, background: AppColors.raised, foreground: AppColors.accent);
                       }
                       return Container(
                         width: 52,

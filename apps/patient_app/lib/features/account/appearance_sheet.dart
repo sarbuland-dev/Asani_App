@@ -99,7 +99,8 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> with TickerPr
     final sub = dark ? const Color(0xFF8EB69B) : AppColors.textSecondary;
     final ink = dark ? const Color(0xFFDAF1DE) : const Color(0xFF1A2A27);
     final width = MediaQuery.sizeOf(context).width;
-    final scale = width / 260;
+    final scale = math.min(width, 286) / 260; // board P18: the lamp is about 286 px wide, centred
+    final dx = (width - 260 * scale) / 2;
     return SizedBox(
       height: 520,
       child: ClipRRect(
@@ -108,7 +109,7 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> with TickerPr
           color: bg,
           child: Stack(children: [
             Positioned(
-              left: 0,
+              left: dx,
               top: 0,
               child: AnimatedBuilder(
                 animation: Listenable.merge([_sway, _hint, _flicker]),
@@ -129,10 +130,10 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> with TickerPr
               ),
             ),
             // The bulb's spot, for the reveal.
-            Positioned(left: 130 * scale - 1, top: 131 * scale - 1, child: SizedBox(key: _bulbKey, width: 2, height: 2)),
+            Positioned(left: dx + 130 * scale - 1, top: 131 * scale - 1, child: SizedBox(key: _bulbKey, width: 2, height: 2)),
             // The brass knob: only a pull down does anything.
             Positioned(
-              left: (168 - 22) * scale,
+              left: dx + (168 - 22) * scale,
               top: (180 + _pull) * scale,
               width: 44 * scale,
               height: 44 * scale,
@@ -160,7 +161,7 @@ class _AppearanceSheetState extends ConsumerState<AppearanceSheet> with TickerPr
             Positioned(
               left: 0,
               right: 0,
-              top: 350,
+              top: 300 * scale + 14,
               child: Column(children: [
                 Text(_lampOn ? 'Light is on' : 'Lights off', style: TextStyle(fontFamily: 'Inter', fontSize: 22, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.2, decoration: TextDecoration.none)),
                 const SizedBox(height: 6),

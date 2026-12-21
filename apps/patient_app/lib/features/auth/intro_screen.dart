@@ -93,7 +93,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                           width: i == _index ? 26 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: i == _index ? AppColors.primary : AppColors.border,
+                            color: i == _index ? AppColors.accent : AppColors.border,
                             borderRadius: BorderRadius.circular(Radii.pill),
                           ),
                         ),
@@ -230,10 +230,7 @@ class _PageState extends ConsumerState<_Page> with SingleTickerProviderStateMixi
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
             height: headerH,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-            ),
+            decoration: AppColors.headerBox(32),
             padding: EdgeInsets.fromLTRB(Gap.xl, widget.topInset + Gap.sm, Gap.sm, Gap.xl),
             child: Column(children: [
               Row(children: [
@@ -375,7 +372,7 @@ class _BookCard extends StatelessWidget {
         _doctorRow(),
         const SizedBox(height: 14),
         _white(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _stat('Your token', 'A-11', color: AppColors.primary),
+          _stat('Your token', 'A-11', color: AppColors.accent),
           _stat('Ahead of you', '3', end: true),
         ])),
         const SizedBox(height: 14),
@@ -405,7 +402,7 @@ class _QueueCard extends StatelessWidget {
         const SizedBox(height: Gap.md),
         _white(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           _stat('Now serving', 'A-8'),
-          _stat('Ahead', '3', color: AppColors.primary),
+          _stat('Ahead', '3', color: AppColors.accent),
           _stat('Est. wait', '30m', end: true),
         ])),
         const SizedBox(height: 14),
@@ -416,7 +413,7 @@ class _QueueCard extends StatelessWidget {
               child: Container(
                 height: 6,
                 decoration: BoxDecoration(
-                  color: i < 2 ? AppColors.primary : AppColors.border,
+                  color: i < 2 ? AppColors.accent : AppColors.border,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -462,7 +459,7 @@ class _TurnCard extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-              child: const Icon(Icons.notifications_active_outlined, color: AppColors.info),
+              child: Icon(Icons.notifications_active_outlined, color: AppColors.infoInk),
             ),
             const SizedBox(width: Gap.md),
             Expanded(

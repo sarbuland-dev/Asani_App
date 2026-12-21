@@ -443,8 +443,7 @@ class _Timings extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
+        border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
       child: Column(children: [
         for (var i = 0; i < rows.length; i++)
           Container(
@@ -457,14 +456,14 @@ class _Timings extends StatelessWidget {
                 child: Text(rows[i].$1,
                     style: AppText.labelSmall.copyWith(
                         fontSize: 13,
-                        color: rows[i].$3 ? AppColors.primary : AppColors.textSecondary,
+                        color: rows[i].$3 ? AppColors.accent : AppColors.textSecondary,
                         fontWeight: rows[i].$3 ? FontWeight.w700 : FontWeight.w500)),
               ),
               Text(rows[i].$2,
                   style: AppText.labelSmall.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: rows[i].$4 ? AppColors.textSecondary : (rows[i].$3 ? AppColors.primary : AppColors.textPrimary))),
+                      color: rows[i].$4 ? AppColors.textSecondary : (rows[i].$3 ? AppColors.accent : AppColors.textPrimary))),
             ]),
           ),
       ]),

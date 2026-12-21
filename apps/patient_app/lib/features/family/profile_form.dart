@@ -235,17 +235,19 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: _relation == r ? null : Border.all(color: const Color(0xFFB9D3CA)),
+                        border: _relation == r ? null : Border.all(color: AppColors.dark ? const Color(0xFF235347) : const Color(0xFFB9D3CA)),
                         gradient: _relation == r
                             ? const LinearGradient(colors: [AppColors.primaryMid, AppColors.primary])
-                            : const LinearGradient(
-                                begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFFE8F1EE), Color(0xFFCDE2DA)]),
+                            : LinearGradient(
+                                begin: const Alignment(-0.3, -1),
+                                end: const Alignment(0.3, 1),
+                                colors: AppColors.dark ? const [Color(0xFF163832), Color(0xFF163832)] : const [Color(0xFFE8F1EE), Color(0xFFCDE2DA)]),
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(_relation == r ? '✓ ${r.label}' : r.label,
                             style: AppText.labelSmall.copyWith(
-                                fontWeight: FontWeight.w700, color: _relation == r ? AppColors.onPrimary : AppColors.primary)),
+                                fontWeight: FontWeight.w700, color: _relation == r ? AppColors.onPrimary : AppColors.accent)),
                       ),
                     ),
                   ),
@@ -304,8 +306,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _phoneOk ? AppColors.border : AppColors.danger),
-            ),
+              border: Border.all(color: _phoneOk ? AppColors.border : AppColors.danger), boxShadow: AppColors.cardShadow),
             clipBehavior: Clip.antiAlias,
             child: Row(children: [
               Container(
@@ -354,10 +355,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-        ),
+        decoration: AppColors.headerBox(Radii.header),
         child: SafeArea(
           bottom: false,
           child: Padding(

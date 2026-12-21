@@ -65,7 +65,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
     final isToday = token.date == dayKey(pktNow());
     final day = ref.watch(queueDayProvider((doctorId: doctor.id, date: token.date))).value;
     final chip = !isToday
-        ? (Fmt.shortDay(token.date), AppColors.surface, AppColors.primary)
+        ? (Fmt.shortDay(token.date), AppColors.surface, AppColors.accent)
         : switch (day?.sessionStatus) {
             SessionStatus.running => ('● Live', AppColors.primary, AppColors.onPrimary),
             SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
@@ -103,10 +103,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
                 final slip = _seg(0.3, 0.6, Curves.easeOutBack);
                 return ListView(padding: EdgeInsets.zero, children: [
                   Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-                    ),
+                    decoration: AppColors.headerBox(Radii.header),
                     child: SafeArea(
                       bottom: false,
                       child: Padding(

@@ -48,10 +48,7 @@ class _NotificationsListScreenState extends ConsumerState<NotificationsListScree
         backgroundColor: AppColors.background,
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-            ),
+            decoration: AppColors.headerBox(Radii.header),
             child: SafeArea(
               bottom: false,
               child: Padding(
@@ -201,7 +198,7 @@ class _TurnCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       boxShadow: [BoxShadow(color: AppColors.surface.withValues(alpha: 0.18), spreadRadius: 6)],
                     ),
-                    child: const Icon(Icons.notifications_active_outlined, color: AppColors.info),
+                    child: Icon(Icons.notifications_active_outlined, color: AppColors.infoInk),
                   ),
                   const SizedBox(width: Gap.md),
                   Expanded(
@@ -228,7 +225,7 @@ class _TurnCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
-                    child: Text('View token', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.info, fontWeight: FontWeight.w700)),
+                    child: Text('View token', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.infoInk, fontWeight: FontWeight.w700)),
                   ),
                 ]),
               ]),
@@ -379,7 +376,7 @@ class _NoticeCard extends StatelessWidget {
       'skip' => (Icons.directions_walk_rounded, AppColors.warningContainer, AppColors.warning),
       _ => step == 4
           ? (Icons.check_rounded, AppColors.infoContainer, AppColors.info)
-          : (Icons.notifications_none_rounded, AppColors.primaryContainer, AppColors.primary),
+          : (Icons.notifications_none_rounded, AppColors.primaryContainer, AppColors.accent),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -497,7 +494,7 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
             const SizedBox(width: Gap.md),
             Expanded(
               child: Text(title,
-                  style: AppText.labelMedium.copyWith(fontWeight: blue ? FontWeight.w700 : FontWeight.w600, color: blue ? AppColors.info : AppColors.textPrimary)),
+                  style: AppText.labelMedium.copyWith(fontWeight: blue ? FontWeight.w700 : FontWeight.w600, color: blue ? AppColors.infoInk : AppColors.textPrimary)),
             ),
             Text(hint, style: AppText.labelSmall.copyWith(fontSize: 11)),
           ]),
@@ -546,7 +543,7 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
                   Positioned(left: 40, top: 10, child: bubble(Text('3', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)), AppColors.surface, 0, border: true)),
                   Positioned(right: 44, top: 2, child: bubble(Text('2', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)), AppColors.surface, 0.17, border: true)),
                   Positioned(left: 54, bottom: 12, child: bubble(Text('1', style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w800)), AppColors.accent, 0.33)),
-                  Positioned(right: 50, bottom: 18, child: bubble(Icon(Icons.check_rounded, size: 15, color: AppColors.surface), AppColors.info, 0.5)),
+                  Positioned(right: 50, bottom: 18, child: bubble(Icon(Icons.check_rounded, size: 15, color: AppColors.surface), AppColors.infoInk, 0.5)),
                 ]);
               },
             ),
@@ -561,7 +558,7 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
       const SizedBox(height: Gap.lg),
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border)),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text("What you'll get for each token", style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
           const SizedBox(height: 4),

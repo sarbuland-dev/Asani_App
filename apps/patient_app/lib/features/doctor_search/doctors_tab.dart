@@ -147,10 +147,7 @@ class _DoctorsHeader extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kStatusBarLight,
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-        ),
+        decoration: AppColors.headerBox(Radii.header),
         child: SafeArea(
           bottom: false,
           child: Padding(

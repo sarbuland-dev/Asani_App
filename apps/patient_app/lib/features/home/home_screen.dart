@@ -135,10 +135,7 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-      ),
+      decoration: AppColors.headerBox(Radii.header),
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -169,7 +166,7 @@ class _Header extends ConsumerWidget {
                         ),
                         child: self == null
                             ? Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800))
-                            : PersonPhoto(patientId: self.id, name: name, size: 56, background: AppColors.raised, foreground: AppColors.primary),
+                            : PersonPhoto(patientId: self.id, name: name, size: 56, background: AppColors.raised, foreground: AppColors.accent),
                       );
                     }),
                   ),
@@ -308,7 +305,7 @@ class _ActiveTokensState extends State<_ActiveTokens> {
               width: i == page ? 18 : 6,
               height: 6,
               decoration: BoxDecoration(
-                color: i == page ? AppColors.primary : AppColors.border,
+                color: i == page ? AppColors.accent : AppColors.border,
                 borderRadius: BorderRadius.circular(Radii.pill),
               ),
             ),
@@ -341,7 +338,7 @@ class _ActiveTokenCard extends ConsumerWidget {
             ? ('Turn passed', AppColors.warningContainer, AppColors.warningText)
             : running
                 ? ('● Live', AppColors.primary, AppColors.onPrimary)
-                : (isToday ? 'Today' : Fmt.shortDay(token.date), AppColors.surface, AppColors.primary);
+                : (isToday ? 'Today' : Fmt.shortDay(token.date), AppColors.surface, AppColors.accent);
 
     final serving = pos == null || pos.day.currentToken == 0 ? null : '${token.tokenPrefix}-${pos.day.currentToken}';
     final String big;
@@ -392,7 +389,7 @@ class _ActiveTokenCard extends ConsumerWidget {
                     style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text(token.label,
                     style: AppText.tokenDisplaySmall.copyWith(
-                        fontSize: 40, letterSpacing: -0.8, color: called ? AppColors.info : AppColors.primary)),
+                        fontSize: 40, letterSpacing: -0.8, color: called ? AppColors.info : AppColors.accent)),
               ]),
             ),
             const SizedBox(width: Gap.sm),
@@ -438,7 +435,7 @@ class _BookAgainCard extends ConsumerWidget {
     return _Cream(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          _chip('Book again', AppColors.surface, AppColors.primary),
+          _chip('Book again', AppColors.surface, AppColors.accent),
           const SizedBox(width: Gap.sm),
           Expanded(
             child: Text('Last visit · ${Fmt.shortDay(token.date)}',
@@ -720,7 +717,7 @@ class _HowItWorksState extends State<_HowItWorks> with TickerProviderStateMixin 
                         still ? 'Find · Book · Go when called' : _captions[on],
                         key: ValueKey(on),
                         style: AppText.labelMedium.copyWith(
-                            fontSize: 13, color: on == 2 ? AppColors.info : AppColors.primary),
+                            fontSize: 13, color: on == 2 ? AppColors.info : AppColors.accent),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

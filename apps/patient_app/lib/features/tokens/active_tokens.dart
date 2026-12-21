@@ -133,7 +133,7 @@ class QueueRingCard extends ConsumerWidget {
             gradient: LinearGradient(
               begin: Alignment(-0.4, -1),
               end: Alignment(0.4, 1),
-              colors: [AppColors.surface, AppColors.raised],
+              colors: [AppColors.surface, AppColors.dark ? AppColors.background : AppColors.raised],
             ),
             boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.10), blurRadius: 30, offset: const Offset(0, 14))],
           ),
@@ -265,13 +265,16 @@ class _Ring extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final called = facts.called;
-    final color = called ? AppColors.info : AppColors.primary;
+    final dark = AppColors.dark;
+    final color = called ? (dark ? const Color(0xFF7CC4EE) : AppColors.info) : (dark ? const Color(0xFFDAF1DE) : AppColors.primary);
     return LayoutBuilder(builder: (context, box) {
       final size = math.min(216.0, box.maxWidth);
       return HeartbeatRing(
         size: size,
         value: facts.fill,
-        colors: called ? const [AppColors.info, AppColors.infoDark] : const [AppColors.primaryLight, AppColors.primary],
+        colors: called
+            ? const [AppColors.info, AppColors.infoDark]
+            : (dark ? const [Color(0xFF4B8F7C), Color(0xFF235347)] : const [AppColors.primaryLight, AppColors.primary]),
         beat: _beat,
         child: Center(
           child: SizedBox(
@@ -288,7 +291,7 @@ class _Ring extends StatelessWidget {
                     constraints: BoxConstraints(maxWidth: size - 60),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                        color: called ? AppColors.infoContainer : AppColors.primaryContainer,
+                        color: called ? AppColors.infoContainer : (dark ? const Color(0xFF235347) : AppColors.primaryContainer),
                         borderRadius: BorderRadius.circular(Radii.pill)),
                     child: Text(facts.line,
                         textAlign: TextAlign.center,
@@ -344,11 +347,16 @@ class _Bubbles extends StatelessWidget {
           for (var i = 0; i < shown.length; i++) ...[
             i == 0 && serving != null
                 ? bubble(shown[i], bg: AppColors.primary, fg: AppColors.onPrimary)
-                : bubble(shown[i], bg: AppColors.primaryContainer, fg: AppColors.primary),
+                : (AppColors.dark
+                    ? bubble(shown[i], bg: const Color(0xFF235347), fg: const Color(0xFFDAF1DE))
+                    : bubble(shown[i], bg: AppColors.primaryContainer, fg: AppColors.primary)),
             Container(width: 10, height: 2, margin: const EdgeInsets.symmetric(horizontal: 6), color: AppColors.borderStrong),
           ],
           bubble('You',
-              bg: AppColors.raised, fg: AppColors.primary, size: 42, border: Border.all(color: AppColors.primary, width: 2.5)),
+              bg: AppColors.raised,
+              fg: AppColors.accent,
+              size: 42,
+              border: Border.all(color: AppColors.dark ? const Color(0xFF8EB69B) : AppColors.primary, width: 2.5)),
         ]),
       ),
     );
@@ -389,7 +397,7 @@ class _MiniTokenRow extends ConsumerWidget {
                 SizedBox.square(
                   dimension: 46,
                   child: CustomPaint(
-                    painter: _SmallRingPainter(value: f.fill, color: f.called ? AppColors.info : AppColors.primary),
+                    painter: _SmallRingPainter(value: f.fill, color: f.called ? AppColors.info : AppColors.accent),
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(7),

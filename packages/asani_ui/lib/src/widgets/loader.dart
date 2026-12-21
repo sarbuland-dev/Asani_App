@@ -154,10 +154,7 @@ class LoadingScreen extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 height: 220,
-                decoration: const BoxDecoration(
-                  gradient: AppColors.headerGradient,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-                ),
+                decoration: AppColors.headerBox(),
               ),
               Padding(
                 padding: const EdgeInsets.all(Gap.screen),

@@ -189,10 +189,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           children: [
             // Board P4: green header with back, the step's title and the 3 step bars.
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-              ),
+              decoration: AppColors.headerBox(Radii.header),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -336,7 +333,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   color: selected || existing != null ? AppColors.background : AppColors.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
-                    side: BorderSide(color: selected ? AppColors.primary : AppColors.border, width: selected ? 2 : 1),
+                    side: BorderSide(color: selected ? AppColors.accent : AppColors.border, width: selected ? 2 : 1),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -372,7 +369,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                             height: 22,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: selected ? AppColors.primary : AppColors.borderStrong, width: selected ? 7 : 2),
+                              border: Border.all(color: selected ? AppColors.accent : AppColors.borderStrong, width: selected ? 7 : 2),
                             ),
                           ),
                       ]),
@@ -451,8 +448,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
+            border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Text(DateFormat('MMMM').format(month), style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w700))),
@@ -566,8 +562,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
+              border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(child: Text(schedule == null ? '—' : Fmt.timeRange(schedule), style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700))),

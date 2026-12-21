@@ -120,10 +120,7 @@ class CreamSlip extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
-              ),
+              decoration: AppColors.headerBox(22),
               child: Row(children: [
                 Expanded(
                   child: Text(clinic.address,

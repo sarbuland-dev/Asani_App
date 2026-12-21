@@ -66,7 +66,7 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> {
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: on ? AppColors.primary : AppColors.border, width: on ? 3 : 1)),
+                  border: Border(bottom: BorderSide(color: on ? AppColors.accent : AppColors.border, width: on ? 3 : 1)),
                 ),
                 child: Text(label,
                     textAlign: TextAlign.center,
@@ -383,7 +383,7 @@ class _VisitCard extends ConsumerWidget {
       TokenStatus.completed => ('Done', AppColors.successContainer, AppColors.successText),
       TokenStatus.cancelled => ('Cancelled', AppColors.dangerContainer, AppColors.dangerText),
       TokenStatus.noShow => ('Missed', AppColors.warningContainer, AppColors.warningText),
-      _ when status.isOpenForPatient => ('Active', AppColors.primaryContainer, AppColors.primary),
+      _ when status.isOpenForPatient => ('Active', AppColors.primaryContainer, AppColors.accent),
       _ => (status.label, AppColors.raised, AppColors.textSecondary),
     };
     final doc = (doctor?.name ?? '').split(' ').take(2).join(' ');
@@ -413,7 +413,7 @@ class _VisitCard extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(token.label,
                         style: AppText.labelLarge.copyWith(
-                            color: completed || status.isOpenForPatient ? AppColors.primary : AppColors.textSecondary,
+                            color: completed || status.isOpenForPatient ? AppColors.accent : AppColors.textSecondary,
                             fontWeight: FontWeight.w800)),
                   ),
                 ),
