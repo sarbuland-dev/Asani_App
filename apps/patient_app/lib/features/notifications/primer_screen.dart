@@ -132,12 +132,12 @@ class _PrimerScreenState extends ConsumerState<PrimerScreen> {
           const SizedBox(height: Gap.lg),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(16)),
             child: Column(children: [
               _step(const Text('3'), '3 patients ahead of you', AppColors.surface, AppColors.primary),
               _step(const Text('2'), '2 patients ahead of you', AppColors.surface, AppColors.primary),
               _step(const Text('1'), "You're next", AppColors.primary, AppColors.onPrimary),
-              _step(const Icon(Icons.check_rounded, size: 16, color: AppColors.surface), 'Your turn now', AppColors.info,
+              _step(Icon(Icons.check_rounded, size: 16, color: AppColors.surface), 'Your turn now', AppColors.info,
                   AppColors.surface,
                   last: true),
             ]),
@@ -159,7 +159,7 @@ class _PrimerScreenState extends ConsumerState<PrimerScreen> {
 
   Widget _step(Widget leading, String text, Color bg, Color fg, {bool last = false}) => Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.border))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.border))),
         child: Row(children: [
           Container(
             width: 30,

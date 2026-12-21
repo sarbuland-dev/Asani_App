@@ -93,8 +93,8 @@ class _AdminSidebar extends ConsumerWidget {
                   unread: unread,
                   badge: switch (i.path) {
                     '/admin/notifications' => NotificationBadge(unread),
-                    '/admin/doctors' when suggestions > 0 => CChip('$suggestions', fontSize: 11, bg: ClinicColors.chartAmber, fg: AppColors.textPrimary),
-                    '/admin/defaulters' when defaulters > 0 => CChip('$defaulters', fontSize: 11, bg: ClinicColors.chartRed, fg: AppColors.textPrimary),
+                    '/admin/doctors' when suggestions > 0 => CChip('$suggestions', fontSize: 11, bg: ClinicColors.chartAmber, fg: LightColors.textPrimary),
+                    '/admin/defaulters' when defaulters > 0 => CChip('$defaulters', fontSize: 11, bg: ClinicColors.chartRed, fg: LightColors.textPrimary),
                     _ => null,
                   },
                 ),

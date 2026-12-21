@@ -163,13 +163,13 @@ class _Header extends ConsumerWidget {
                         alignment: Alignment.center,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: AppColors.cream,
+                          color: AppColors.raised,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.primaryLight, width: 2),
                         ),
                         child: self == null
-                            ? Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800))
-                            : PersonPhoto(patientId: self.id, name: name, size: 56, background: AppColors.cream, foreground: AppColors.primary),
+                            ? Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800))
+                            : PersonPhoto(patientId: self.id, name: name, size: 56, background: AppColors.raised, foreground: AppColors.primary),
                       );
                     }),
                   ),
@@ -231,7 +231,7 @@ class _Cream extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
         child: child,
       );
 }
@@ -482,7 +482,7 @@ class _BookAgainCard extends ConsumerWidget {
               child: Text.rich(
                 TextSpan(children: [
                   const TextSpan(text: 'For '),
-                  TextSpan(text: who, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                  TextSpan(text: who, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
                 ]),
                 style: AppText.labelSmall,
                 maxLines: 1,
@@ -494,7 +494,7 @@ class _BookAgainCard extends ConsumerWidget {
                 TextSpan(children: [
                   TextSpan(
                       text: '${day?.bookedCount ?? 0} of ${doctor.maxTokensPerDay}',
-                      style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
                   const TextSpan(text: ' booked'),
                 ]),
                 style: AppText.labelSmall,
@@ -604,8 +604,8 @@ class _SearchCard extends StatelessWidget {
                     Container(
                       width: 42,
                       height: 42,
-                      decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(icon, size: 22, color: AppColors.primary),
+                      decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),
+                      child: Icon(icon, size: 22, color: AppColors.accent),
                     ),
                     const SizedBox(height: 10),
                     Text(title, style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
@@ -691,7 +691,7 @@ class _HowItWorksState extends State<_HowItWorks> with TickerProviderStateMixin 
                     padding: const EdgeInsets.fromLTRB(6, 18, 6, 8),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      gradient: const RadialGradient(
+                      gradient: RadialGradient(
                         center: Alignment.topCenter,
                         radius: 1.3,
                         colors: [AppColors.surface, Color(0xFFF7F4EC), Color(0xFFECE7DA)],
@@ -775,7 +775,7 @@ class _IconSlot extends StatelessWidget {
       const SizedBox(height: 6),
       AnimatedDefaultTextStyle(
         duration: const Duration(milliseconds: 300),
-        style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w700, color: active ? AppColors.primary : AppColors.textMuted),
+        style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w700, color: active ? AppColors.accent : AppColors.textMuted),
         child: Text(label),
       ),
     ]);
@@ -827,7 +827,7 @@ class _GlossyIcon extends CustomPainter {
     c.drawOval(
         lens,
         Paint()
-          ..shader = const RadialGradient(
+          ..shader = RadialGradient(
                   center: Alignment(-0.25, -0.35), radius: 0.9, colors: [AppColors.surface, AppColors.primaryContainer, Color(0xFF8FB8AE)])
               .createShader(lens));
     // Shine.
@@ -863,8 +863,8 @@ class _GlossyIcon extends CustomPainter {
     c.drawPath(
         ticket,
         Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.surface, AppColors.cream, Color(0xFFD9D2C1)])
+          ..shader = LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.surface, AppColors.raised, Color(0xFFD9D2C1)])
               .createShader(const Rect.fromLTWH(6, 22, 68, 36)));
     final stub = Path.combine(PathOperation.intersect, ticket, body(26));
     c.drawPath(
@@ -890,8 +890,8 @@ class _GlossyIcon extends CustomPainter {
     c.drawCircle(const Offset(16, 40), 3, Paint()..color = AppColors.cream.withValues(alpha: 0.9));
     // "A-11".
     final tp = TextPainter(
-      text: const TextSpan(
-          text: 'A-11', style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primary)),
+      text: TextSpan(
+          text: 'A-11', style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.accent)),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(c, Offset(50 - tp.width / 2, 40 - tp.height / 2));
@@ -918,7 +918,7 @@ class _GlossyIcon extends CustomPainter {
                   center: Alignment(-0.3, -0.4), radius: 0.95, colors: [Color(0xFF4FA3D1), AppColors.info, deep])
               .createShader(const Rect.fromLTWH(15, 16, 50, 40)));
     c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(15, 54, 50, 6), const Radius.circular(3)), Paint()..color = deep);
-    c.drawCircle(const Offset(40, 64), 5.5, Paint()..color = AppColors.cream);
+    c.drawCircle(const Offset(40, 64), 5.5, Paint()..color = AppColors.raised);
     final shine = Path()
       ..moveTo(29, 32)
       ..quadraticBezierTo(30, 23, 39, 21);

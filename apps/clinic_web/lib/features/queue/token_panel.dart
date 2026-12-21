@@ -61,11 +61,11 @@ class TokenPanel extends ConsumerWidget {
               tooltip: 'Close',
               onPressed: onClose,
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.surface,
-                side: const BorderSide(color: AppColors.border),
+                backgroundColor: LightColors.surface,
+                side: const BorderSide(color: LightColors.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
               ),
-              icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
+              icon: const Icon(Icons.close_rounded, size: 18, color: LightColors.textSecondary),
             ),
           ]),
           const SizedBox(height: 10),
@@ -130,7 +130,7 @@ class TokenPanel extends ConsumerWidget {
           Panel(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('History', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
+              Text('History', style: AppText.labelMedium.copyWith(fontSize: 13, color: LightColors.textSecondary)),
               const SizedBox(height: 8),
               for (final (i, e) in t.history.reversed.indexed)
                 Padding(
@@ -156,8 +156,8 @@ class TokenPanel extends ConsumerWidget {
   /// Latest step forest, a skip amber, older steps sage (board W-10).
   Widget _dot(int index, TokenEvent e) {
     final skip = e.action.startsWith('Skipped');
-    final color = skip ? AppColors.warning : (index == 0 ? AppColors.primary : AppColors.primarySoft);
-    final ring = skip ? AppColors.warningContainer : (index == 0 ? ClinicColors.tint : null);
+    final color = skip ? LightColors.warning : (index == 0 ? AppColors.primary : AppColors.primarySoft);
+    final ring = skip ? LightColors.warningContainer : (index == 0 ? ClinicColors.tint : null);
     return Container(
       margin: const EdgeInsets.only(top: 3),
       width: 10,
@@ -174,11 +174,11 @@ class TokenPanel extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(color: ClinicColors.amberTint, borderRadius: BorderRadius.circular(14), border: Border.all(color: ClinicColors.amberBorder)),
       child: Row(children: [
-        const Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.warningText),
+        const Icon(Icons.arrow_forward_rounded, size: 18, color: LightColors.warningText),
         const SizedBox(width: 10),
         Expanded(
           child: Text('Next up. Pressing Next patient calls ${t.label}.$why',
-              style: AppText.bodyMedium.copyWith(fontSize: 13, color: AppColors.warningText)),
+              style: AppText.bodyMedium.copyWith(fontSize: 13, color: LightColors.warningText)),
         ),
       ]),
     );
@@ -189,7 +189,7 @@ class TokenPanel extends ConsumerWidget {
   Widget _actionGrid(BuildContext context, WidgetRef ref, QueueToken t, List<TokenAction> actions, bool online) {
     VoidCallback? run(TokenAction a) => online ? () => QueueActions.perform(context, ref, t, a) : null;
     Widget button(TokenAction a) => OutlinedButton(
-          style: QueueActions.isDanger(a) ? OutlinedButton.styleFrom(foregroundColor: AppColors.danger) : null,
+          style: QueueActions.isDanger(a) ? OutlinedButton.styleFrom(foregroundColor: LightColors.danger) : null,
           onPressed: run(a),
           child: Text(a == TokenAction.noShow ? 'No-show' : QueueActions.label(a, t), maxLines: 1, overflow: TextOverflow.ellipsis),
         );
@@ -213,7 +213,7 @@ class TokenPanel extends ConsumerWidget {
         const SizedBox(height: 6),
         Center(
           child: TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+            style: TextButton.styleFrom(foregroundColor: LightColors.textSecondary),
             onPressed: run(TokenAction.callNow),
             child: Text('Call out of turn (emergency)', style: ClinicText.small.copyWith(fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
           ),

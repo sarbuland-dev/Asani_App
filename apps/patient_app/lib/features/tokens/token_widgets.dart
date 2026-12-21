@@ -190,14 +190,14 @@ class ActiveTokenBanner extends ConsumerWidget {
                   Row(children: [
                     Expanded(
                       child: Text(isToday ? 'ACTIVE TOKEN' : 'UPCOMING TOKEN',
-                          style: AppText.overline.copyWith(color: AppColors.primary), overflow: TextOverflow.ellipsis),
+                          style: AppText.overline.copyWith(color: AppColors.accent), overflow: TextOverflow.ellipsis),
                     ),
                     const SizedBox(width: Gap.sm),
                     StatusChip(token.status),
                   ]),
                   const SizedBox(height: Gap.xs),
                   Text('Token ${token.label}',
-                      style: AppText.displaySmall.copyWith(color: called ? AppColors.info : AppColors.primary, fontWeight: FontWeight.w800)),
+                      style: AppText.displaySmall.copyWith(color: called ? AppColors.info : AppColors.accent, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text('${doctor?.name ?? ''} · ${clinic?.name ?? ''}', style: AppText.bodyMedium, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: Gap.md),
@@ -233,7 +233,7 @@ class ActiveTokenBanner extends ConsumerWidget {
                   const SizedBox(height: Gap.md),
                   Row(children: [
                     if (isToday && running && !called && token.status != TokenStatus.skipped && token.status != TokenStatus.onHold) ...[
-                      const Icon(Icons.schedule_rounded, size: 18, color: AppColors.textSecondary),
+                      Icon(Icons.schedule_rounded, size: 18, color: AppColors.textSecondary),
                       const SizedBox(width: 6),
                       Flexible(child: Text('${Fmt.wait(pos!.waitMinutes)} wait', style: AppText.labelMedium)),
                     ],
@@ -278,7 +278,7 @@ class TokenListCard extends ConsumerWidget {
     final missed = status == TokenStatus.noShow || (status == TokenStatus.skipped && !active);
 
     final (chipText, chipBg, chipFg) = sessionOver && !missed
-        ? ('Session over', AppColors.cream, AppColors.textSecondary)
+        ? ('Session over', AppColors.raised, AppColors.textSecondary)
         : switch (status) {
             TokenStatus.called => ('● Your turn', AppColors.infoContainer, AppColors.info),
             TokenStatus.completed => ('✓ Completed', AppColors.successContainer, AppColors.successText),
@@ -290,7 +290,7 @@ class TokenListCard extends ConsumerWidget {
             TokenStatus.onHold => ('On hold', AppColors.warningContainer, AppColors.warningText),
             _ => live
                 ? ('● Live', AppColors.primaryContainer, AppColors.primary)
-                : (isToday ? 'Today' : Fmt.shortDay(token.date).replaceAll(',', ''), AppColors.cream, AppColors.textSecondary),
+                : (isToday ? 'Today' : Fmt.shortDay(token.date).replaceAll(',', ''), AppColors.raised, AppColors.textSecondary),
           };
 
     final day = isToday ? 'Today' : Fmt.shortDay(token.date).replaceAll(',', '');
@@ -307,7 +307,7 @@ class TokenListCard extends ConsumerWidget {
             const TextSpan(text: 'Serving '),
             TextSpan(
                 text: pos.day.currentToken == 0 ? '—' : '${token.tokenPrefix}-${pos.day.currentToken}',
-                style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
             const TextSpan(text: ' · '),
             TextSpan(
                 text: status == TokenStatus.called
@@ -315,7 +315,7 @@ class TokenListCard extends ConsumerWidget {
                     : status == TokenStatus.skipped
                         ? 'go to reception'
                         : (pos.ahead == 0 ? "you're next" : '${pos.ahead} ahead'),
-                style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
           ]),
           style: AppText.labelSmall.copyWith(fontSize: 13),
         ),
@@ -348,7 +348,7 @@ class TokenListCard extends ConsumerWidget {
         label: 'Token ${token.label}, ${token.patientSnapshot.name}, $sub. ${chipText.replaceAll(RegExp(r'[●✓] '), '')}',
         child: Material(
           color: AppColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.border)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.border)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => context.push('/token/${token.id}'),
@@ -361,7 +361,7 @@ class TokenListCard extends ConsumerWidget {
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: tileDark ? (status == TokenStatus.called ? AppColors.info : AppColors.primary) : AppColors.cream,
+                        color: tileDark ? (status == TokenStatus.called ? AppColors.info : AppColors.primary) : AppColors.raised,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -417,8 +417,8 @@ class TokenListCard extends ConsumerWidget {
   Widget _strip({required bool cream, required Widget left, String? action, required VoidCallback onAction}) => Container(
         padding: const EdgeInsets.fromLTRB(14, 9, 6, 9),
         decoration: BoxDecoration(
-          color: cream ? AppColors.cream : AppColors.surface,
-          border: cream ? null : const Border(top: BorderSide(color: AppColors.cream)),
+          color: cream ? AppColors.raised : AppColors.surface,
+          border: cream ? null : Border(top: BorderSide(color: AppColors.raised)),
         ),
         child: Row(children: [
           Expanded(child: left),
@@ -428,7 +428,7 @@ class TokenListCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(action, style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w700)),
+                child: Text(action, style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.accent, fontWeight: FontWeight.w700)),
               ),
             ),
         ]),

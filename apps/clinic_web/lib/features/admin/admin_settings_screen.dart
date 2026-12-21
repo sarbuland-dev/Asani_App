@@ -78,16 +78,16 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
   /// One plan with its editable default price; Basic is the dark card.
   Widget _planCard(Plan p) {
     final dark = p == Plan.basic;
-    final fg = dark ? AppColors.onPrimary : AppColors.textPrimary;
-    final soft = dark ? AppColors.onPrimaryMuted : AppColors.textSecondary;
+    final fg = dark ? AppColors.onPrimary : LightColors.textPrimary;
+    final soft = dark ? AppColors.onPrimaryMuted : LightColors.textSecondary;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: dark ? null : AppColors.surface,
+          color: dark ? null : LightColors.surface,
           gradient: dark ? ClinicColors.heroGradient : null,
           borderRadius: BorderRadius.circular(ClinicRadii.card),
-          border: Border.all(color: dark ? AppColors.primary : AppColors.border),
+          border: Border.all(color: dark ? AppColors.primary : LightColors.border),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -180,7 +180,7 @@ class _AdminSettingsScreenState extends ConsumerState<AdminSettingsScreen> {
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                      decoration: BoxDecoration(color: ClinicColors.quiet, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: AppColors.border)),
+                      decoration: BoxDecoration(color: ClinicColors.quiet, borderRadius: BorderRadius.circular(ClinicRadii.control), border: Border.all(color: LightColors.border)),
                       child: Row(children: [
                         const Icon(Icons.mail_outline_rounded, size: 18),
                         const SizedBox(width: 10),

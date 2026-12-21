@@ -89,7 +89,7 @@ class _ChangePasswordCardState extends ConsumerState<ChangePasswordCard> {
             child: TextFormField(
               initialValue: user.email,
               enabled: false,
-              style: AppText.bodyLarge.copyWith(color: AppColors.textSecondary),
+              style: AppText.bodyLarge.copyWith(color: LightColors.textSecondary),
               decoration: const InputDecoration(fillColor: ClinicColors.quiet),
             ),
           ),

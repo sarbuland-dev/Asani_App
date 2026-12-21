@@ -108,7 +108,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
                             style: AppText.titleMedium.copyWith(fontSize: 17),
                             decoration: InputDecoration(
                               hintText: 'name@example.com',
-                              prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppColors.primary),
+                              prefixIcon: Icon(Icons.mail_outline_rounded, color: AppColors.accent),
                               errorText: _error,
                             ),
                             onChanged: (_) => setState(() => _error = null),
@@ -166,7 +166,7 @@ class DemoNote extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.primary),
+            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.accent),
             const SizedBox(width: Gap.sm),
             Expanded(child: Text(text, style: AppText.bodyMedium.copyWith(color: AppColors.textPrimary))),
           ],

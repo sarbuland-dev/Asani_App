@@ -46,7 +46,7 @@ class DoctorList extends ConsumerWidget {
           child: Banner2(
             icon: Icons.visibility_outlined,
             fg: AppColors.info,
-            bg: AppColors.infoContainer,
+            bg: LightColors.infoContainer,
             text: 'View only. The clinic adds and manages its own doctors (D-19).',
           ),
         ),
@@ -81,7 +81,7 @@ class _DoctorCard extends ConsumerWidget {
     final last = ref.watch(activityProvider(clinicId)).where((a) => a.target.startsWith(d.name)).firstOrNull;
 
     return AppCard(
-      color: d.active ? AppColors.surface : AppColors.muted,
+      color: d.active ? LightColors.surface : LightColors.muted,
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         LetterBadge(d.tokenPrefix, size: 52),
         const SizedBox(width: Gap.lg),
@@ -91,33 +91,33 @@ class _DoctorCard extends ConsumerWidget {
               Flexible(child: Text(d.name, style: AppText.titleMedium, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: Gap.sm),
               d.active
-                  ? const Pill(label: 'Active', fg: AppColors.success, bg: AppColors.successContainer, dot: true)
-                  : const Pill(label: 'Inactive', fg: AppColors.textSecondary, bg: AppColors.border, dot: true),
+                  ? const Pill(label: 'Active', fg: LightColors.success, bg: LightColors.successContainer, dot: true)
+                  : const Pill(label: 'Inactive', fg: LightColors.textSecondary, bg: LightColors.border, dot: true),
               if (isNewDoctor(addedAt)) ...[
                 const SizedBox(width: Gap.xs),
                 const Pill(label: 'New', fg: AppColors.onPrimary, bg: AppColors.primaryLight),
               ],
             ]),
             Text([d.specialityEnum.display, ?d.qualification].join(' · '), style: AppText.bodyMedium),
-            if (d.specialityFlagged) const Text('Please pick a speciality (Edit).', style: TextStyle(color: AppColors.warning)),
+            if (d.specialityFlagged) const Text('Please pick a speciality (Edit).', style: TextStyle(color: LightColors.warning)),
             const SizedBox(height: Gap.sm),
             Text(_scheduleText(), style: AppText.labelSmall),
             const SizedBox(height: Gap.sm),
             Wrap(spacing: Gap.sm, runSpacing: Gap.xs, children: [
-              Pill(label: '${d.avgConsultMinutes} min / patient', fg: AppColors.textSecondary, bg: AppColors.muted, icon: Icons.timer_outlined),
-              Pill(label: 'Max ${d.maxTokensPerDay} tokens', fg: AppColors.textSecondary, bg: AppColors.muted, icon: Icons.confirmation_number_outlined),
-              Pill(label: 'Booking ${d.bookingWindowDays} days ahead', fg: AppColors.textSecondary, bg: AppColors.muted, icon: Icons.event_outlined),
+              Pill(label: '${d.avgConsultMinutes} min / patient', fg: LightColors.textSecondary, bg: LightColors.muted, icon: Icons.timer_outlined),
+              Pill(label: 'Max ${d.maxTokensPerDay} tokens', fg: LightColors.textSecondary, bg: LightColors.muted, icon: Icons.confirmation_number_outlined),
+              Pill(label: 'Booking ${d.bookingWindowDays} days ahead', fg: LightColors.textSecondary, bg: LightColors.muted, icon: Icons.event_outlined),
               for (final l in leaves)
                 canManage
                     ? InputChip(
                         label: Text('Leave ${Fmt.shortDay(l)}'),
-                        labelStyle: AppText.labelSmall.copyWith(color: AppColors.danger),
-                        backgroundColor: AppColors.dangerContainer,
+                        labelStyle: AppText.labelSmall.copyWith(color: LightColors.danger),
+                        backgroundColor: LightColors.dangerContainer,
                         side: BorderSide.none,
                         onDeleted: () => runAction(context, () => repo.removeLeave(d.id, l), success: 'Leave removed.'),
                         deleteButtonTooltipMessage: 'Remove leave',
                       )
-                    : Pill(label: 'Leave ${Fmt.shortDay(l)}', fg: AppColors.danger, bg: AppColors.dangerContainer),
+                    : Pill(label: 'Leave ${Fmt.shortDay(l)}', fg: LightColors.danger, bg: LightColors.dangerContainer),
             ]),
             const SizedBox(height: Gap.sm),
             Text(
@@ -125,7 +125,7 @@ class _DoctorCard extends ConsumerWidget {
                 if (addedAt != null) 'Added ${WebFmt.ago(addedAt, now: now)}',
                 if (last != null) 'Last change: ${last.action} by ${last.actorName} · ${WebFmt.ago(last.at, now: now)}',
               ].join('  ·  '),
-              style: AppText.labelSmall.copyWith(color: AppColors.textMuted),
+              style: AppText.labelSmall.copyWith(color: LightColors.textMuted),
             ),
           ]),
         ),

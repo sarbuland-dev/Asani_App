@@ -77,7 +77,7 @@ class _Point extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.cream))),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.raised))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 32,
@@ -113,7 +113,7 @@ Widget _quietButton(String label, VoidCallback? onPressed) => TextButton(
     );
 
 Future<void> showPrivacyPanel(BuildContext context) => _showPanel<void>(context, (ctx) {
-      const tile = AppColors.primaryContainer, ink = AppColors.primary;
+      final tile = AppColors.primaryContainer, ink = AppColors.primary;
       return _Panel(
         icon: Icons.shield_outlined,
         tile: tile,
@@ -122,25 +122,25 @@ Future<void> showPrivacyPanel(BuildContext context) => _showPanel<void>(context,
         lead: 'The short version. The full policy is on our website.',
         children: [
           const SizedBox(height: 10),
-          const _Point(
+          _Point(
               icon: Icons.inventory_2_outlined,
               tile: tile,
               ink: ink,
               title: 'What we keep',
               text: 'Your email and phone, and each family profile: name, age, gender and relation.'),
-          const _Point(
+          _Point(
               icon: Icons.local_hospital_outlined,
               tile: tile,
               ink: ink,
               title: 'What clinics see',
               text: 'Only the profile you book for, so they can call you and match your slip.'),
-          const _Point(
+          _Point(
               icon: Icons.location_on_outlined,
               tile: tile,
               ink: ink,
               title: 'Your location',
               text: 'Used on your phone to find clinics near you. Never saved on our server.'),
-          const _Point(
+          _Point(
               icon: Icons.delete_outline_rounded,
               tile: AppColors.dangerContainer,
               ink: AppColors.dangerText,
@@ -153,7 +153,7 @@ Future<void> showPrivacyPanel(BuildContext context) => _showPanel<void>(context,
     });
 
 Future<void> showTermsPanel(BuildContext context) => _showPanel<void>(context, (ctx) {
-      const tile = AppColors.sandContainer, ink = AppColors.sandInk;
+      final tile = AppColors.sandContainer, ink = AppColors.sandInk;
       return _Panel(
         icon: Icons.description_outlined,
         tile: tile,
@@ -162,25 +162,25 @@ Future<void> showTermsPanel(BuildContext context) => _showPanel<void>(context, (
         lead: 'A few simple rules that keep the queue fair for everyone.',
         children: [
           const SizedBox(height: 10),
-          const _Point(
+          _Point(
               icon: Icons.phone_iphone_rounded,
               tile: tile,
               ink: ink,
               title: 'One phone, one account',
               text: 'Book for your whole family from it. Use a number you answer.'),
-          const _Point(
+          _Point(
               icon: Icons.event_available_outlined,
               tile: tile,
               ink: ink,
               title: 'Book only when you will go',
               text: 'Cancel in the app if your plans change, so the next person moves up.'),
-          const _Point(
+          _Point(
               icon: Icons.schedule_rounded,
               tile: tile,
               ink: ink,
               title: 'Be there when it is near',
               text: 'Not there when called? You are skipped, and called next once you check in.'),
-          const _Point(
+          _Point(
               icon: Icons.emergency_outlined,
               tile: AppColors.dangerContainer,
               ink: AppColors.dangerText,
@@ -261,7 +261,7 @@ class _DeletePanelState extends State<_DeletePanel> {
   Widget _removed(String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          const Icon(Icons.close_rounded, size: 16, color: AppColors.danger),
+          Icon(Icons.close_rounded, size: 16, color: AppColors.danger),
           const SizedBox(width: Gap.sm),
           Expanded(child: Text(text, style: AppText.labelSmall.copyWith(fontSize: 13))),
         ]),
@@ -286,7 +286,7 @@ class _DeletePanelState extends State<_DeletePanel> {
         const SizedBox(height: Gap.sm),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-          decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),
           child: Text('Clinics keep visit records, without your name.', style: AppText.labelSmall),
         ),
         const SizedBox(height: 14),
@@ -303,7 +303,7 @@ class _DeletePanelState extends State<_DeletePanel> {
             fillColor: AppColors.surface,
             enabledBorder: border(_ready ? AppColors.danger : AppColors.border),
             focusedBorder: border(AppColors.danger),
-            suffixIcon: _ready ? const Icon(Icons.check_circle_rounded, color: AppColors.danger) : null,
+            suffixIcon: _ready ? Icon(Icons.check_circle_rounded, color: AppColors.danger) : null,
           ),
           onChanged: (_) => setState(() {}),
         ),

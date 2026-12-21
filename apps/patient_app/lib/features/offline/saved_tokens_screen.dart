@@ -58,7 +58,7 @@ class _SavedTokensScreenState extends ConsumerState<SavedTokensScreen> {
                     : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.md), children: [
                         const SizedBox(height: Gap.lg),
                         Row(children: [
-                          const Icon(Icons.schedule_rounded, size: 16, color: AppColors.textSecondary),
+                          Icon(Icons.schedule_rounded, size: 16, color: AppColors.textSecondary),
                           const SizedBox(width: Gap.sm),
                           Expanded(
                             child: Text('Last updated ${updatedLabel(saved.value!.updatedAt)}',
@@ -70,7 +70,7 @@ class _SavedTokensScreenState extends ConsumerState<SavedTokensScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(14)),
                           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warningText),
+                            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warningText),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text('A token may have changed since then.',
@@ -151,12 +151,12 @@ class _Empty extends StatelessWidget {
               width: 150,
               height: 150,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
               child: Container(
                 width: 96,
                 height: 96,
-                decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                child: const Icon(offlineIcon, size: 46, color: AppColors.primary),
+                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                child: Icon(offlineIcon, size: 46, color: AppColors.accent),
               ),
             ),
             const SizedBox(height: Gap.xl),
@@ -202,7 +202,7 @@ class _SavedCard extends StatelessWidget {
                   Text('TOKEN', style: AppText.overline.copyWith(fontSize: 10, color: AppColors.textSecondary)),
                   FittedBox(
                     child: Text(slip.label,
-                        style: AppText.displaySmall.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                        style: AppText.displaySmall.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.accent)),
                   ),
                 ]),
               ),
@@ -214,10 +214,10 @@ class _SavedCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
-                        color: isToday ? AppColors.primary : AppColors.cream, borderRadius: BorderRadius.circular(Radii.pill)),
+                        color: isToday ? AppColors.primary : AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
                     child: Text(day,
                         style: AppText.labelSmall
-                            .copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? AppColors.onPrimary : AppColors.primary)),
+                            .copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? AppColors.onPrimary : AppColors.accent)),
                   ),
                   const SizedBox(height: 6),
                   Text.rich(
@@ -225,7 +225,7 @@ class _SavedCard extends StatelessWidget {
                       TextSpan(text: slip.patientName),
                       TextSpan(
                           text: ' (${slip.relation})',
-                          style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+                          style: TextStyle(fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
                     ]),
                     style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
@@ -236,12 +236,12 @@ class _SavedCard extends StatelessWidget {
             ]),
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: AppColors.cream),
+        Divider(height: 1, thickness: 1, color: AppColors.raised),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 2, 10, 2),
           child: Row(children: [
             if (isToday) ...[
-              const Icon(Icons.signal_cellular_alt_rounded, size: 15, color: AppColors.textSecondary),
+              Icon(Icons.signal_cellular_alt_rounded, size: 15, color: AppColors.textSecondary),
               const SizedBox(width: 6),
             ],
             Expanded(child: isToday ? Text('Connect to see the live queue', style: muted) : const SizedBox.shrink()),

@@ -134,11 +134,11 @@ class _ClinicHead extends StatelessWidget {
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(color: open ? const Color(0xFFDCEFE3) : AppColors.warningContainer, borderRadius: BorderRadius.circular(999)),
+            decoration: BoxDecoration(color: open ? const Color(0xFFDCEFE3) : LightColors.warningContainer, borderRadius: BorderRadius.circular(999)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 6, height: 6, decoration: BoxDecoration(color: open ? const Color(0xFF1E5E3A) : AppColors.warningText, shape: BoxShape.circle)),
+              Container(width: 6, height: 6, decoration: BoxDecoration(color: open ? const Color(0xFF1E5E3A) : LightColors.warningText, shape: BoxShape.circle)),
               const SizedBox(width: 5),
-              Text(open ? 'Open' : 'Paused', style: AppText.labelSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: open ? const Color(0xFF1E5E3A) : AppColors.warningText)),
+              Text(open ? 'Open' : 'Paused', style: AppText.labelSmall.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: open ? const Color(0xFF1E5E3A) : LightColors.warningText)),
             ]),
           ),
         ]),
@@ -251,7 +251,7 @@ class _StatusBanner extends ConsumerWidget {
     final open = ref.watch(invoicesProvider(clinic.id)).where((i) => i.isOpen).toList()..sort((a, b) => a.dueDate.compareTo(b.dueDate));
     final suspendOn = open.isEmpty ? null : open.first.dueDate.add(Duration(days: ref.watch(adminSettingsProvider).suspendDays));
     final suspended = status == ClinicStatus.suspended;
-    final fg = suspended ? AppColors.dangerText : AppColors.warningText;
+    final fg = suspended ? LightColors.dangerText : LightColors.warningText;
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 16, 28, 0),
       child: NoteBox(
@@ -259,7 +259,7 @@ class _StatusBanner extends ConsumerWidget {
             ? 'This clinic is suspended. You can view, export and cancel tokens; other changes wait until the payment is recorded.'
             : 'Payment pending. Please pay${suspendOn == null ? '' : ' by ${WebFmt.date(suspendOn)}'} to avoid interruption.',
         fg: fg,
-        bg: suspended ? AppColors.dangerContainer : AppColors.warningContainer,
+        bg: suspended ? LightColors.dangerContainer : LightColors.warningContainer,
         icon: suspended ? Icons.block_rounded : Icons.warning_amber_rounded,
         action: TextButton(
           style: TextButton.styleFrom(foregroundColor: fg),

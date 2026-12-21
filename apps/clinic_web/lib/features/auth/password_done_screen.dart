@@ -35,8 +35,8 @@ class PasswordDoneScreen extends ConsumerWidget {
                       child: Container(
                         width: 56,
                         height: 56,
-                        decoration: const BoxDecoration(color: AppColors.successContainer, shape: BoxShape.circle),
-                        child: const Icon(Icons.check_rounded, size: 32, color: AppColors.successText),
+                        decoration: const BoxDecoration(color: LightColors.successContainer, shape: BoxShape.circle),
+                        child: const Icon(Icons.check_rounded, size: 32, color: LightColors.successText),
                       ),
                     ),
                     const SizedBox(height: Gap.lg),

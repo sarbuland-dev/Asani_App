@@ -89,9 +89,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     // Board P2 S-06: cream field, rounded 14, green search icon.
                     decoration: InputDecoration(
                       hintText: 'Clinic name or area',
-                      prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
+                      prefixIcon: Icon(Icons.search_rounded, color: AppColors.accent),
                       filled: true,
-                      fillColor: AppColors.cream,
+                      fillColor: AppColors.raised,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -129,8 +129,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         padding: const EdgeInsets.only(right: Gap.sm),
                         child: ActionChip(
                           label: Text(c.name),
-                          backgroundColor: AppColors.cream,
-                          side: const BorderSide(color: AppColors.cream),
+                          backgroundColor: AppColors.raised,
+                          side: BorderSide(color: AppColors.raised),
                           shape: const StadiumBorder(),
                           onPressed: () => _setQuery(c.name),
                         ),

@@ -19,10 +19,10 @@ class _NotArrivedNotice extends StatelessWidget {
     final who = one
         ? '${skipped.first.name.isEmpty ? 'This patient' : skipped.first.name} was skipped.'
         : 'These patients were skipped:';
-    final body = AppText.bodyMedium.copyWith(color: AppColors.warningText, height: 1.5);
+    final body = AppText.bodyMedium.copyWith(color: LightColors.warningText, height: 1.5);
 
     return Dialog(
-      backgroundColor: AppColors.warningContainer,
+      backgroundColor: LightColors.warningContainer,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(ClinicRadii.hero),
         side: const BorderSide(color: ClinicColors.amberBorder, width: 1.5),
@@ -33,7 +33,7 @@ class _NotArrivedNotice extends StatelessWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Center(child: IconTile(Icons.person_off_outlined, size: 52, bg: AppColors.warning, fg: AppColors.surface)),
+            const Center(child: IconTile(Icons.person_off_outlined, size: 52, bg: LightColors.warning, fg: LightColors.surface)),
             const SizedBox(height: 14),
             Text(title, textAlign: TextAlign.center, style: AppText.titleMedium.copyWith(fontSize: 20, fontWeight: FontWeight.w800, color: ClinicColors.amberDeep)),
             const SizedBox(height: 8),
@@ -50,7 +50,7 @@ class _NotArrivedNotice extends StatelessWidget {
               height: 48,
               child: FilledButton(
                 autofocus: true, // Enter closes it
-                style: FilledButton.styleFrom(backgroundColor: AppColors.warning, foregroundColor: AppColors.surface),
+                style: FilledButton.styleFrom(backgroundColor: LightColors.warning, foregroundColor: LightColors.surface),
                 onPressed: () => Navigator.pop(context),
                 child: const Text('OK'),
               ),

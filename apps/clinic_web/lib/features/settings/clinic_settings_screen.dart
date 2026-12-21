@@ -98,7 +98,7 @@ class _ClinicSettingsScreenState extends ConsumerState<ClinicSettingsScreen> {
                 child: TextFormField(
                   initialValue: c.clinic.name,
                   enabled: false,
-                  style: AppText.bodyLarge.copyWith(color: AppColors.textSecondary),
+                  style: AppText.bodyLarge.copyWith(color: LightColors.textSecondary),
                   decoration: const InputDecoration(fillColor: ClinicColors.quiet),
                 ),
               ),
@@ -172,7 +172,7 @@ class _DrawnMap extends StatelessWidget {
         child: Container(
           height: 110,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: ClinicColors.creamDeep, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(color: ClinicColors.creamDeep, borderRadius: BorderRadius.circular(14), border: Border.all(color: LightColors.border)),
           child: Stack(alignment: Alignment.center, children: [
             const Positioned(left: 0, right: 0, top: 62, height: 12, child: ColoredBox(color: ClinicColors.page)),
             const Align(alignment: Alignment(-0.1, 0), child: SizedBox(width: 12, height: double.infinity, child: ColoredBox(color: ClinicColors.page))),

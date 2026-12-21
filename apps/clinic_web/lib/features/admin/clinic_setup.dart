@@ -76,7 +76,7 @@ class _ClinicSetupPanelState extends ConsumerState<ClinicSetupPanel> {
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
           Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-              size: 20, color: done ? AppColors.successText : AppColors.textSecondary),
+              size: 20, color: done ? LightColors.successText : LightColors.textSecondary),
           const SizedBox(width: 10),
           Expanded(child: Text(done ? done_ : waiting, style: ClinicText.body)),
         ]),

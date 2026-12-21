@@ -41,7 +41,7 @@ class PatientDetail extends ConsumerWidget {
         : 'Last visit ${Fmt.shortDay(cp.lastVisit!.token.date)} · ${WebFmt.ordinal(cp.visitCount)} visit';
     // The board's buttons here are fully round.
     final outlined = OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary, shape: const StadiumBorder(), side: const BorderSide(color: AppColors.border));
+        foregroundColor: AppColors.primary, shape: const StadiumBorder(), side: const BorderSide(color: LightColors.border));
 
     final identity = Row(children: [
       Av.solid(p.name, size: 60),
@@ -110,7 +110,7 @@ class PatientDetail extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                CChip(effectiveFollowUpStatus(f, today).label, bg: AppColors.surface, fg: ClinicColors.limeText),
+                CChip(effectiveFollowUpStatus(f, today).label, bg: LightColors.surface, fg: ClinicColors.limeText),
               ]),
             ),
           ),

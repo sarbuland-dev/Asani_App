@@ -217,7 +217,7 @@ class _RingPainter extends CustomPainter {
     }
 
     // 12 empty beads, always there.
-    final empty = stroke(AppColors.cream, 8);
+    final empty = stroke(AppColors.raised, 8);
     for (var h = 0; h < 12; h++) {
       arc(h * 30 + _gap, h * 30 + 30 - _gap, empty);
     }
@@ -248,7 +248,7 @@ class _RingPainter extends CustomPainter {
       return Curves.easeOutBack.transform(p).clamp(0.0, 1.3);
     }
 
-    final paleColor = const Color(0xFFC6D8D2).withValues(alpha: dim ? 0.6 : 1);
+    final paleColor = (AppColors.dark ? const Color(0xFF2A5C52) : const Color(0xFFC6D8D2)).withValues(alpha: dim ? 0.6 : 1);
     final gradient = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E7D6F), Color(0xFF004741)])
         .createShader(const Rect.fromLTWH(0, 0, 96, 96));
     var i = 0;
@@ -313,7 +313,7 @@ class _RingPainter extends CustomPainter {
     }
 
     final small = w.centerText.length > 5;
-    _centre(canvas, w.centerText, w.centerLabel, w.mode == RingMode.onBreak ? const Color(0xFF7A5A22) : AppColors.primary, small ? 13 : 16);
+    _centre(canvas, w.centerText, w.centerLabel, w.mode == RingMode.onBreak ? (AppColors.dark ? const Color(0xFFF3C98B) : const Color(0xFF7A5A22)) : AppColors.accent, small ? 13 : 16);
   }
 
   void _centre(Canvas canvas, String text, String label, Color color, double size) {
@@ -324,7 +324,7 @@ class _RingPainter extends CustomPainter {
     big.paint(canvas, Offset(48 - big.width / 2, (label.isEmpty ? 48 : 50) - big.height / 2 - (label.isEmpty ? 0 : 1)));
     if (label.isNotEmpty) {
       final small = TextPainter(
-        text: TextSpan(text: label, style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.textSecondary, fontFamily: 'Inter')),
+        text: TextSpan(text: label, style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.textSecondary, fontFamily: 'Inter')),
         textDirection: TextDirection.ltr,
       )..layout();
       small.paint(canvas, Offset(48 - small.width / 2, 61 - small.height / 2));

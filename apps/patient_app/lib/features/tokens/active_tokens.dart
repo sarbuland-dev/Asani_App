@@ -82,7 +82,7 @@ class _RingFacts {
       TokenStatus.onHold => ('On hold', AppColors.warningContainer, AppColors.warningText),
       _ when inQueue && session == SessionStatus.running => ('Live now', AppColors.primary, AppColors.onPrimary),
       _ when inQueue => ('Paused', AppColors.warningContainer, AppColors.warningText),
-      _ => ('Booked', AppColors.cream, AppColors.textSecondary),
+      _ => ('Booked', AppColors.raised, AppColors.textSecondary),
     };
   }
 
@@ -130,10 +130,10 @@ class QueueRingCard extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: AppColors.border),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment(-0.4, -1),
               end: Alignment(0.4, 1),
-              colors: [AppColors.surface, AppColors.cream],
+              colors: [AppColors.surface, AppColors.raised],
             ),
             boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.10), blurRadius: 30, offset: const Offset(0, 14))],
           ),
@@ -348,7 +348,7 @@ class _Bubbles extends StatelessWidget {
             Container(width: 10, height: 2, margin: const EdgeInsets.symmetric(horizontal: 6), color: AppColors.borderStrong),
           ],
           bubble('You',
-              bg: AppColors.cream, fg: AppColors.primary, size: 42, border: Border.all(color: AppColors.primary, width: 2.5)),
+              bg: AppColors.raised, fg: AppColors.primary, size: 42, border: Border.all(color: AppColors.primary, width: 2.5)),
         ]),
       ),
     );
@@ -379,7 +379,7 @@ class _MiniTokenRow extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: Gap.md),
         child: Material(
           color: AppColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.border)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => context.push('/token/${token.id}'),
@@ -395,7 +395,7 @@ class _MiniTokenRow extends ConsumerWidget {
                         padding: const EdgeInsets.all(7),
                         child: FittedBox(
                           child: Text(token.label,
-                              style: AppText.labelSmall.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                              style: AppText.labelSmall.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
                         ),
                       ),
                     ),

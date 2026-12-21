@@ -156,7 +156,7 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28)),
                     onPressed: last ? (_busy ? null : _create) : (_checkingEmail ? null : _next),
                     child: last
-                        ? BusyLabel(busy: _busy, busyText: 'Sending…', color: AppColors.textSecondary, child: const Text('Send invite link'))
+                        ? BusyLabel(busy: _busy, busyText: 'Sending…', color: LightColors.textSecondary, child: const Text('Send invite link'))
                         : Text('Next: ${_titles[_step + 1]} ›'),
                   ),
                 ]),
@@ -184,12 +184,12 @@ class _NewClinicScreenState extends ConsumerState<NewClinicScreen> {
                   decoration: BoxDecoration(color: i <= _step ? AppColors.primary : ClinicColors.creamDeep, shape: BoxShape.circle),
                   child: i < _step
                       ? const Icon(Icons.check_rounded, size: 18, color: AppColors.onPrimary)
-                      : Text('${i + 1}', style: AppText.labelMedium.copyWith(fontSize: 13, color: i == _step ? AppColors.onPrimary : AppColors.textSecondary)),
+                      : Text('${i + 1}', style: AppText.labelMedium.copyWith(fontSize: 13, color: i == _step ? AppColors.onPrimary : LightColors.textSecondary)),
                 ),
                 const SizedBox(width: 10),
-                Text(_titles[i], style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700, color: i <= _step ? AppColors.textPrimary : AppColors.textSecondary)),
+                Text(_titles[i], style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700, color: i <= _step ? LightColors.textPrimary : LightColors.textSecondary)),
                 if (i < _titles.length - 1)
-                  const Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: SizedBox(height: 2, child: ColoredBox(color: AppColors.border)))),
+                  const Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: SizedBox(height: 2, child: ColoredBox(color: LightColors.border)))),
               ]),
             ),
         ]),

@@ -96,13 +96,13 @@ class BillingScreen extends ConsumerWidget {
       };
 
   Widget _card(String label, String value, String? hint, {bool dark = false, bool danger = false, Widget? chip}) {
-    final fg = dark ? AppColors.onPrimary : (danger ? AppColors.dangerText : AppColors.textPrimary);
-    final soft = dark ? AppColors.onPrimaryMuted : (danger ? AppColors.dangerText : AppColors.textSecondary);
+    final fg = dark ? AppColors.onPrimary : (danger ? LightColors.dangerText : LightColors.textPrimary);
+    final soft = dark ? AppColors.onPrimaryMuted : (danger ? LightColors.dangerText : LightColors.textSecondary);
     return Expanded(
       child: Panel(
         radius: 16,
-        color: dark ? AppColors.primary : (danger ? AppColors.dangerContainer : AppColors.surface),
-        borderColor: dark ? AppColors.primary : (danger ? AppColors.dangerContainer : AppColors.border),
+        color: dark ? AppColors.primary : (danger ? LightColors.dangerContainer : LightColors.surface),
+        borderColor: dark ? AppColors.primary : (danger ? LightColors.dangerContainer : LightColors.border),
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: AppText.bodyMedium.copyWith(fontSize: 13, color: soft)),

@@ -228,7 +228,7 @@ class _SpecialityTile extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 4))],
                 ),
-                child: Center(child: SpecialityIcon(sp, color: AppColors.primary)),
+                child: Center(child: SpecialityIcon(sp, color: AppColors.accent)),
               ),
               const SizedBox(height: Gap.sm),
               Text(title,
@@ -282,9 +282,9 @@ class _Results extends ConsumerWidget {
               if (location == null) ...[
                 Container(
                   padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                  decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),
                   child: Row(children: [
-                    const Icon(Icons.location_on_outlined, size: 18, color: AppColors.primary),
+                    Icon(Icons.location_on_outlined, size: 18, color: AppColors.accent),
                     const SizedBox(width: Gap.sm),
                     Expanded(child: Text('Turn on location to see the nearest first.', style: AppText.labelSmall)),
                     TextButton(onPressed: () => askForLocation(ref), child: const Text('Turn on')),
@@ -334,9 +334,9 @@ class _DoctorCardView extends ConsumerWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: canBook ? AppColors.primaryContainer : AppColors.cream, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: canBook ? AppColors.primaryContainer : AppColors.raised, shape: BoxShape.circle),
             child: Text(Fmt.initials(d.name),
-                style: AppText.labelLarge.copyWith(color: canBook ? AppColors.primary : AppColors.textSecondary, fontWeight: FontWeight.w700)),
+                style: AppText.labelLarge.copyWith(color: canBook ? AppColors.accent : AppColors.textSecondary, fontWeight: FontWeight.w700)),
           ),
           Positioned(
             right: 0,
@@ -372,7 +372,7 @@ class _DoctorCardView extends ConsumerWidget {
       if (km != null)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-          decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(Radii.pill)),
+          decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
           child: Text(km, style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w600)),
         ),
     ]);
@@ -392,7 +392,7 @@ class _DoctorCardView extends ConsumerWidget {
             const SizedBox(height: Gap.md),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(14)),
               child: IntrinsicHeight(
                 child: Row(children: [
                   Expanded(
@@ -403,7 +403,7 @@ class _DoctorCardView extends ConsumerWidget {
                           style: AppText.labelSmall.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ]),
                   ),
-                  const VerticalDivider(width: 24, color: AppColors.border),
+                  VerticalDivider(width: 24, color: AppColors.border),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
@@ -431,7 +431,7 @@ class _DoctorCardView extends ConsumerWidget {
                     child: Text.rich(
                       TextSpan(children: [
                         const TextSpan(text: 'Also sits at '),
-                        TextSpan(text: o.clinic.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                        TextSpan(text: o.clinic.name, style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
                         TextSpan(text: ' · ${weeklyTimings(o.doctor)}'),
                       ]),
                       style: AppText.labelSmall,
@@ -439,7 +439,7 @@ class _DoctorCardView extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.primary),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.accent),
                 ]),
               ),
             ),
@@ -499,7 +499,7 @@ Future<void> showLocationPrimer(BuildContext context, WidgetRef ref) async {
             child: Container(
               width: 96,
               height: 96,
-              decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
               child: Center(
                 child: Container(
                   width: 62,

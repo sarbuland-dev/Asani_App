@@ -56,12 +56,12 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         CardRow(gap: 14, children: [
           _total('Collected · $monthName', WebFmt.money(collected), AppColors.primary,
               foot: SplitBar([(collected, AppColors.primary), (pendingSum, AppColors.cream)])),
-          _total('Pending · $monthName', WebFmt.money(pendingSum), AppColors.warningText,
+          _total('Pending · $monthName', WebFmt.money(pendingSum), LightColors.warningText,
               foot: Text('${pending.length} invoice${pending.length == 1 ? '' : 's'}', style: ClinicText.small)),
-          _total('Overdue', WebFmt.money(overdue.fold(0, (a, i) => a + i.amount)), AppColors.dangerText,
+          _total('Overdue', WebFmt.money(overdue.fold(0, (a, i) => a + i.amount)), LightColors.dangerText,
               danger: true,
               onTap: () => context.go('/admin/defaulters'),
-              foot: Text('$overdueClinics clinic${overdueClinics == 1 ? '' : 's'} · see Defaulters ›', style: ClinicText.small.copyWith(color: AppColors.dangerText))),
+              foot: Text('$overdueClinics clinic${overdueClinics == 1 ? '' : 's'} · see Defaulters ›', style: ClinicText.small.copyWith(color: LightColors.dangerText))),
         ]),
         const SizedBox(height: 16),
         LayoutBuilder(builder: (context, box) {
@@ -164,12 +164,12 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   }
 
   Widget _total(String label, String value, Color color, {required Widget foot, bool danger = false, VoidCallback? onTap}) => Panel(
-        color: danger ? AppColors.dangerContainer : AppColors.surface,
-        borderColor: danger ? AppColors.dangerContainer : AppColors.border,
+        color: danger ? LightColors.dangerContainer : LightColors.surface,
+        borderColor: danger ? LightColors.dangerContainer : LightColors.border,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         onTap: onTap,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(label, style: ClinicText.small.copyWith(fontWeight: FontWeight.w700, color: danger ? AppColors.dangerText : AppColors.textSecondary)),
+          Text(label, style: ClinicText.small.copyWith(fontWeight: FontWeight.w700, color: danger ? LightColors.dangerText : LightColors.textSecondary)),
           const SizedBox(height: 4),
           Text(value, style: ClinicText.big(30, color: color)),
           const SizedBox(height: 8),

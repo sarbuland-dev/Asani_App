@@ -134,7 +134,7 @@ class _DayTileState extends State<_DayTile> {
     final tip = s == null
         ? '$name · ${widget.forClinic ? 'closed' : 'off'}\nClick to ${widget.forClinic ? 'open' : 'set'} this day'
         : '$name\n${Fmt.timeRange(s)} · ${_hoursLong(minutes)}${s.breaks.isEmpty ? '' : '\n${[for (final b in s.breaks) '${b.kind.label} ${Fmt.time(b.start)}–${Fmt.time(b.end)}'].join('\n')}'}\nClick to change';
-    final border = widget.today ? AppColors.primary : AppColors.border;
+    final border = widget.today ? AppColors.primary : LightColors.border;
     return Tooltip(
       message: tip,
       waitDuration: const Duration(milliseconds: 250),
@@ -150,7 +150,7 @@ class _DayTileState extends State<_DayTile> {
             curve: Curves.easeOut,
             transform: Matrix4.translationValues(0, _hover ? -2 : 0, 0),
             decoration: BoxDecoration(
-              color: widget.today ? const Color(0xFFF6FAF8) : AppColors.surface,
+              color: widget.today ? const Color(0xFFF6FAF8) : LightColors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border, width: widget.today ? 2 : 1),
               boxShadow: _hover ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 8))] : const [],
@@ -166,7 +166,7 @@ class _DayTileState extends State<_DayTile> {
                     padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
                     child: Column(mainAxisAlignment: MainAxisAlignment.start, children: [
                       Text(name.substring(0, 3).toUpperCase(),
-                          style: ClinicText.small.copyWith(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: widget.today ? AppColors.primary : AppColors.textSecondary)),
+                          style: ClinicText.small.copyWith(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: widget.today ? AppColors.primary : LightColors.textSecondary)),
                       const SizedBox(height: 6),
                       if (s == null) ...[
                         _OffCircle(),
@@ -188,8 +188,8 @@ class _DayTileState extends State<_DayTile> {
                           const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(999)),
-                            child: Text(_breakChip(s), style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.warningText)),
+                            decoration: BoxDecoration(color: LightColors.warningContainer, borderRadius: BorderRadius.circular(999)),
+                            child: Text(_breakChip(s), style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: LightColors.warningText)),
                           ),
                         ],
                       ],
@@ -197,8 +197,8 @@ class _DayTileState extends State<_DayTile> {
                         const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(999)),
-                          child: Text('Changed', style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.warningText)),
+                          decoration: BoxDecoration(color: LightColors.warningContainer, borderRadius: BorderRadius.circular(999)),
+                          child: Text('Changed', style: ClinicText.small.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: LightColors.warningText)),
                         ),
                       ],
                     ]),
@@ -218,7 +218,7 @@ class _OffCircle extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
         size: const Size(64, 64),
         painter: _DashedCirclePainter(),
-        child: const SizedBox(width: 64, height: 64, child: Icon(Icons.add_rounded, size: 24, color: AppColors.textSecondary)),
+        child: const SizedBox(width: 64, height: 64, child: Icon(Icons.add_rounded, size: 24, color: LightColors.textSecondary)),
       );
 }
 
@@ -226,7 +226,7 @@ class _DashedCirclePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = AppColors.borderStrong
+      ..color = LightColors.borderStrong
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final r = size.width / 2 - 1;
@@ -263,7 +263,7 @@ class _OffDayDialog extends StatelessWidget {
       width: 400,
       actions: [CancelButton(onPressed: () => Navigator.pop(context))],
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(forClinic ? 'The clinic is closed on $name.' : 'Off on $name. Patients can\'t book this day.', style: AppText.bodyMedium.copyWith(color: AppColors.textPrimary)),
+        Text(forClinic ? 'The clinic is closed on $name.' : 'Off on $name. Patients can\'t book this day.', style: AppText.bodyMedium.copyWith(color: LightColors.textPrimary)),
         const SizedBox(height: 14),
         Text('${forClinic ? 'Open' : 'Work on'} $name with', style: ClinicText.small.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
@@ -507,7 +507,7 @@ class _ClockDialogState extends State<_ClockDialog> {
                 child: Stack(alignment: Alignment.center, children: [
                   CustomPaint(size: const Size(_size, _size), painter: _BigClockPainter(_start, _end, _hoursValid, [for (final e in _breaks.entries) e.value])),
                   Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(_valid ? _hoursLong(minutes) : '—', style: AppText.titleLarge.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: _valid ? AppColors.primary : AppColors.danger)),
+                    Text(_valid ? _hoursLong(minutes) : '—', style: AppText.titleLarge.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: _valid ? AppColors.primary : LightColors.danger)),
                     if (changed) Text('was ${_hoursLong(_wasMinutes)}', style: ClinicText.small),
                   ]),
                 ]),
@@ -596,12 +596,12 @@ class _AmPm extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: on ? AppColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(8)),
-            child: Text(t, style: ClinicText.small.copyWith(fontSize: 12, fontWeight: FontWeight.w800, color: on ? AppColors.onPrimary : AppColors.textSecondary)),
+            child: Text(t, style: ClinicText.small.copyWith(fontSize: 12, fontWeight: FontWeight.w800, color: on ? AppColors.onPrimary : LightColors.textSecondary)),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.border)),
+      decoration: BoxDecoration(color: LightColors.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: LightColors.border)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [seg('AM', !pm, false), seg('PM', pm, true)]),
     );
   }
@@ -628,9 +628,9 @@ class _DayDot extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: selected ? AppColors.primary : ClinicColors.quiet,
-              border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: 1.5),
+              border: Border.all(color: selected ? AppColors.primary : LightColors.border, width: 1.5),
             ),
-            child: Text(letter, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w800, color: selected ? AppColors.onPrimary : AppColors.textPrimary)),
+            child: Text(letter, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w800, color: selected ? AppColors.onPrimary : LightColors.textPrimary)),
           ),
         ),
       );
@@ -650,11 +650,11 @@ class _BigClockPainter extends CustomPainter {
     final r = size.width / 2 - 26;
     for (var i = 0; i < 12; i++) {
       final a = i * math.pi / 6;
-      canvas.drawLine(c + Offset(math.cos(a), math.sin(a)) * (r + 20), c + Offset(math.cos(a), math.sin(a)) * (r + 24), Paint()..color = AppColors.borderStrong..strokeWidth = 2..strokeCap = StrokeCap.round);
+      canvas.drawLine(c + Offset(math.cos(a), math.sin(a)) * (r + 20), c + Offset(math.cos(a), math.sin(a)) * (r + 24), Paint()..color = LightColors.borderStrong..strokeWidth = 2..strokeCap = StrokeCap.round);
     }
     // Face numbers 12, 3, 6, 9.
     for (final (n, ang) in [(12, -math.pi / 2), (3, 0.0), (6, math.pi / 2), (9, math.pi)]) {
-      final tp = TextPainter(text: TextSpan(text: '$n', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMuted)), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(text: TextSpan(text: '$n', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: LightColors.textMuted)), textDirection: TextDirection.ltr)..layout();
       final o = c + Offset(math.cos(ang), math.sin(ang)) * (r - 26);
       tp.paint(canvas, o - Offset(tp.width / 2, tp.height / 2));
     }
@@ -666,7 +666,7 @@ class _BigClockPainter extends CustomPainter {
       sweep,
       false,
       Paint()
-        ..color = valid ? AppColors.primary : AppColors.danger
+        ..color = valid ? AppColors.primary : LightColors.danger
         ..style = PaintingStyle.stroke
         ..strokeWidth = 16
         ..strokeCap = StrokeCap.round,
@@ -679,7 +679,7 @@ class _BigClockPainter extends CustomPainter {
         (be - bs).clamp(0, 720) / 720 * 2 * math.pi,
         false,
         Paint()
-          ..color = AppColors.warning
+          ..color = LightColors.warning
           ..style = PaintingStyle.stroke
           ..strokeWidth = 16,
       );
@@ -694,7 +694,7 @@ class _BigClockPainter extends CustomPainter {
     }
 
     handle(start, 'S', AppColors.primary);
-    handle(end, 'E', valid ? AppColors.primary : AppColors.danger);
+    handle(end, 'E', valid ? AppColors.primary : LightColors.danger);
   }
 
   @override

@@ -100,7 +100,7 @@ class _AgePickerState extends State<AgePicker> {
           width: 74,
           height: 56,
           child: DecoratedBox(
-            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),
             // The box is already large print, so it does not grow with the text size.
             child: MediaQuery.withNoTextScaling(
               // The field fills the box, so the whole box is its 56 dp tap target.
@@ -117,7 +117,7 @@ class _AgePickerState extends State<AgePicker> {
                     textAlignVertical: TextAlignVertical.center,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                    style: AppText.titleLarge.copyWith(fontSize: 26, height: 1.1, fontWeight: FontWeight.w800, color: AppColors.primary),
+                    style: AppText.titleLarge.copyWith(fontSize: 26, height: 1.1, fontWeight: FontWeight.w800, color: AppColors.accent),
                     decoration: const InputDecoration(
                       hintText: '–',
                       filled: false,
@@ -212,7 +212,7 @@ class _RulerPainter extends CustomPainter {
       Offset(middle, 3),
       Offset(middle, 33),
       Paint()
-        ..color = AppColors.primary
+        ..color = AppColors.accent
         ..strokeWidth = 4
         ..strokeCap = StrokeCap.round,
     );

@@ -8,10 +8,10 @@ abstract final class AppText {
   /// Tests turn this off so no fonts are downloaded.
   static bool useGoogleFonts = true;
 
-  static TextStyle _inter(double size, FontWeight weight, {Color color = AppColors.textPrimary, double? height}) =>
+  static TextStyle _inter(double size, FontWeight weight, {Color? color, double? height}) =>
       useGoogleFonts
-          ? GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color, height: height)
-          : TextStyle(fontFamily: 'Inter', fontSize: size, fontWeight: weight, color: color, height: height);
+          ? GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color ?? AppColors.textPrimary, height: height)
+          : TextStyle(fontFamily: 'Inter', fontSize: size, fontWeight: weight, color: color ?? AppColors.textPrimary, height: height);
 
   static TextStyle get tokenDisplay => _inter(72, FontWeight.w800, color: AppColors.primary, height: 1.0);
   /// Token number on the full slip / compact slip.

@@ -53,7 +53,7 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
             const SizedBox(width: 12),
             _kpi('Upcoming 7 days', week),
             const SizedBox(width: 12),
-            _kpi('Missed', count(_Tab.missed), bg: AppColors.dangerContainer, line: AppColors.dangerContainer, fg: AppColors.dangerText),
+            _kpi('Missed', count(_Tab.missed), bg: LightColors.dangerContainer, line: LightColors.dangerContainer, fg: LightColors.dangerText),
           ]),
         ),
         const SizedBox(height: 18),
@@ -106,10 +106,10 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
   List<Widget> _row(FollowUp f, Patient? p, String? doctorName, String today) {
     final status = effectiveFollowUpStatus(f, today);
     final (fg, bg) = switch (status) {
-      FollowUpStatus.pending => (AppColors.warningText, AppColors.warningContainer),
+      FollowUpStatus.pending => (LightColors.warningText, LightColors.warningContainer),
       FollowUpStatus.booked => (ClinicColors.limeText, ClinicColors.limeTint),
-      FollowUpStatus.done => (AppColors.textSecondary, AppColors.cream),
-      FollowUpStatus.missed => (AppColors.dangerText, AppColors.dangerContainer),
+      FollowUpStatus.done => (LightColors.textSecondary, AppColors.cream),
+      FollowUpStatus.missed => (LightColors.dangerText, LightColors.dangerContainer),
     };
     return [
       TwoLine(p?.name ?? '—', p == null ? null : '${p.relation.label} · ${p.age(pktNow()) ?? '—'} ${p.gender.short}'),
@@ -131,14 +131,14 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
     ];
   }
 
-  Widget _kpi(String label, int value, {Color bg = AppColors.surface, Color line = AppColors.border, Color fg = AppColors.textPrimary}) => Expanded(
+  Widget _kpi(String label, int value, {Color bg = LightColors.surface, Color line = LightColors.border, Color fg = LightColors.textPrimary}) => Expanded(
         child: Panel(
           radius: 16,
           color: bg,
           borderColor: line,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: AppText.bodyMedium.copyWith(fontSize: 13, color: fg == AppColors.textPrimary ? AppColors.textSecondary : fg)),
+            Text(label, style: AppText.bodyMedium.copyWith(fontSize: 13, color: fg == LightColors.textPrimary ? LightColors.textSecondary : fg)),
             Text('$value', style: ClinicText.big(28, color: fg)),
           ]),
         ),

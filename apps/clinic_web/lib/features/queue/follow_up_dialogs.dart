@@ -171,7 +171,7 @@ Future<bool> showFollowUpDialog(BuildContext context, WidgetRef ref, QueueToken 
                 const SizedBox(height: 14),
                 Text.rich(TextSpan(style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700), children: [
                   const TextSpan(text: 'Note '),
-                  TextSpan(text: '(optional)', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+                  TextSpan(text: '(optional)', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w500, color: LightColors.textSecondary)),
                 ])),
                 const SizedBox(height: 8),
                 TextField(
@@ -307,7 +307,7 @@ class _ReturnDatePickerState extends State<_ReturnDatePicker> {
         builder: (context, due, _) => ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: DecoratedBox(
-            decoration: BoxDecoration(color: _white, border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: _white, border: Border.all(color: LightColors.border), borderRadius: BorderRadius.circular(20)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _header(),
               Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 4), child: _presetRow(due)),
@@ -378,7 +378,7 @@ class _ReturnDatePickerState extends State<_ReturnDatePicker> {
           decoration: BoxDecoration(
             color: on ? ClinicColors.lime : _white,
             borderRadius: BorderRadius.circular(12),
-            border: on ? null : Border.all(color: AppColors.border, width: 1.5),
+            border: on ? null : Border.all(color: LightColors.border, width: 1.5),
             boxShadow: on ? const [BoxShadow(color: ClinicColors.limeTint, spreadRadius: 3)] : null,
           ),
           child: Column(children: [
@@ -388,10 +388,10 @@ class _ReturnDatePickerState extends State<_ReturnDatePicker> {
                 child: Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: on ? FontWeight.w800 : FontWeight.w700, color: on ? ClinicColors.limeInk : AppColors.textPrimary)),
+                    style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: on ? FontWeight.w800 : FontWeight.w700, color: on ? ClinicColors.limeInk : LightColors.textPrimary)),
               ),
             ]),
-            Text(text, maxLines: 1, style: AppText.labelSmall.copyWith(fontSize: 10.5, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? ClinicColors.limeInk : AppColors.textSecondary)),
+            Text(text, maxLines: 1, style: AppText.labelSmall.copyWith(fontSize: 10.5, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? ClinicColors.limeInk : LightColors.textSecondary)),
           ]),
         ),
       ),
@@ -422,7 +422,7 @@ class _ReturnDatePickerState extends State<_ReturnDatePicker> {
       final tag = selected ? _presetLabel(d)?.toUpperCase() : null;
 
       BoxDecoration? deco;
-      var color = AppColors.textPrimary;
+      var color = LightColors.textPrimary;
       var weight = FontWeight.w600;
       var size = 14.0;
       if (selected) {

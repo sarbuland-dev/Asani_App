@@ -58,7 +58,7 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.cream.withValues(alpha: 0.12)))),
           child: Row(children: [
-            Container(width: 36, height: 36, decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: AppColors.primary, size: 20)),
+            Container(width: 36, height: 36, decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: AppColors.accent, size: 20)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -155,7 +155,7 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
                                           child: const Icon(Icons.photo_camera_outlined, color: AppColors.onPrimary, size: 30),
                                         ),
                                         const SizedBox(height: 8),
-                                        Text('Tap to add', style: AppText.labelMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                                        Text('Tap to add', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700, fontSize: 13)),
                                       ]),
                                     ),
                                     Positioned(

@@ -110,8 +110,8 @@ class _RecordPaymentFormState extends ConsumerState<RecordPaymentForm> {
       const SizedBox(height: 14),
       const NoteBox(
         'Saves the invoice as Paid, moves "paid until" one month on and makes the clinic Active.',
-        fg: AppColors.successText,
-        bg: AppColors.successContainer,
+        fg: LightColors.successText,
+        bg: LightColors.successContainer,
         icon: Icons.check_rounded,
       ),
       const SizedBox(height: 14),
@@ -119,12 +119,12 @@ class _RecordPaymentFormState extends ConsumerState<RecordPaymentForm> {
         height: 46,
         child: FilledButton(
           onPressed: amount <= 0 || _busy ? null : () => _record(amount),
-          child: BusyLabel(busy: _busy, busyText: 'Recording…', color: AppColors.textSecondary, child: const Text('Record payment')),
+          child: BusyLabel(busy: _busy, busyText: 'Recording…', color: LightColors.textSecondary, child: const Text('Record payment')),
         ),
       ),
       if (widget.onWaive != null)
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          style: TextButton.styleFrom(foregroundColor: LightColors.textSecondary),
           onPressed: widget.onWaive,
           child: const Text('Waive this invoice…'),
         ),

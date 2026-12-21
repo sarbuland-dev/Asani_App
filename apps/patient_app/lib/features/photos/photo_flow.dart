@@ -108,7 +108,7 @@ class _ChangePhotoSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final first = name.trim().split(RegExp(r'\s+')).first;
-    Widget action(IconData icon, String label, _Choice choice, {Color bg = AppColors.cream, Color fg = AppColors.primary}) => Expanded(
+    Widget action(IconData icon, String label, _Choice choice, {Color? bg, Color? fg}) => Expanded(
           child: Semantics(
             button: true,
             label: label,
@@ -120,7 +120,7 @@ class _ChangePhotoSheet extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 96),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 62, height: 62, decoration: BoxDecoration(color: bg, shape: BoxShape.circle), child: Icon(icon, color: fg, size: 26)),
+                  Container(width: 62, height: 62, decoration: BoxDecoration(color: bg ?? AppColors.raised, shape: BoxShape.circle), child: Icon(icon, color: fg ?? AppColors.primary, size: 26)),
                   const SizedBox(height: 8),
                   Text(label, style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ]),

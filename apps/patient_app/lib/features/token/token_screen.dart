@@ -98,14 +98,14 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
         : onHold
             ? ('On hold', AppColors.warningContainer, AppColors.warningText)
             : !isToday
-                ? (Fmt.shortDay(token.date), AppColors.cream, AppColors.primary)
+                ? (Fmt.shortDay(token.date), AppColors.raised, AppColors.primary)
                 : switch (session) {
                     SessionStatus.running => breakNow == null
-                        ? ('● Live', AppColors.cream, AppColors.primary)
+                        ? ('● Live', AppColors.raised, AppColors.primary)
                         : ('Back at ${Fmt.time(breakNow.end)}', AppColors.warningContainer, AppColors.warningText),
                     SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
-                    SessionStatus.ended => ('Ended', AppColors.cream, AppColors.textSecondary),
-                    _ => ('Today', AppColors.cream, AppColors.primary),
+                    SessionStatus.ended => ('Ended', AppColors.raised, AppColors.textSecondary),
+                    _ => ('Today', AppColors.raised, AppColors.primary),
                   };
 
     final serving = pos == null || pos.day.currentToken == 0 ? '—' : '${token.tokenPrefix}-${pos.day.currentToken}';
@@ -198,7 +198,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                           child: Container(
                             height: 6,
                             decoration: BoxDecoration(
-                              color: i < sent ? AppColors.cream : AppColors.primaryLight,
+                              color: i < sent ? AppColors.raised : AppColors.primaryLight,
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -264,7 +264,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                   ]),
           ),
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
             child: SafeArea(
               top: false,
               child: Padding(
@@ -341,9 +341,9 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
         padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(14)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 18, color: AppColors.primary),
+            Icon(icon, size: 18, color: AppColors.accent),
             const SizedBox(width: Gap.sm),
             Expanded(child: Text(text, style: AppText.labelSmall.copyWith(color: AppColors.textPrimary, fontSize: 13, height: 1.45))),
           ]),
@@ -391,8 +391,8 @@ class _ClinicRow extends ConsumerWidget {
           width: 46,
           height: 46,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
-          child: Text(clinicInitials(clinic.name), style: AppText.labelMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+          decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),
+          child: Text(clinicInitials(clinic.name), style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: Gap.md),
         Expanded(
@@ -451,7 +451,7 @@ class _ReceptionCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(
@@ -468,7 +468,7 @@ class _ReceptionCard extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: Gap.sm),
-            Text(token.label, style: AppText.titleLarge.copyWith(fontSize: 28, color: AppColors.primary, fontWeight: FontWeight.w800)),
+            Text(token.label, style: AppText.titleLarge.copyWith(fontSize: 28, color: AppColors.accent, fontWeight: FontWeight.w800)),
           ]),
           if (!nextUp) ...[
             const SizedBox(height: 14),
@@ -513,7 +513,7 @@ Widget _amber(IconData icon, String title, String text) => Padding(
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [AppColors.warningContainer, Color(0xFFFDE6C4)]),
+          gradient: LinearGradient(colors: [AppColors.warningContainer, Color(0xFFFDE6C4)]),
           border: Border.all(color: const Color(0xFFF5C98A)),
           borderRadius: BorderRadius.circular(20),
         ),
@@ -558,11 +558,11 @@ class _NextUpCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: AppColors.cream,
+                color: AppColors.raised,
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: AppColors.cream.withValues(alpha: 0.16), spreadRadius: 6)],
               ),
-              child: const Icon(Icons.campaign_outlined, color: AppColors.primary),
+              child: Icon(Icons.campaign_outlined, color: AppColors.accent),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -596,13 +596,13 @@ class _DetailsTab extends StatelessWidget {
     final schedule = doctor.scheduleOn(parseDayKey(token.date));
     Widget row(IconData icon, String label, String value, {Widget? trailing, bool last = false}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.cream))),
+          decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.raised))),
           child: Row(children: [
             Container(
               width: 32,
               height: 32,
-              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 16, color: AppColors.primary),
+              decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, size: 16, color: AppColors.accent),
             ),
             const SizedBox(width: Gap.md),
             Expanded(
@@ -685,7 +685,7 @@ class _TimelineRow extends StatelessWidget {
         ? (AppColors.primary, AppColors.onPrimary)
         : next
             ? (AppColors.primaryContainer, AppColors.primary)
-            : (AppColors.cream, AppColors.textMuted);
+            : (AppColors.raised, AppColors.textMuted);
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(
@@ -809,7 +809,7 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
                             child: Container(
                               width: 190,
                               height: 190,
-                              decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                 Text('TOKEN', style: AppText.overline.copyWith(color: AppColors.info)),
                                 FittedBox(
@@ -881,10 +881,10 @@ class _FinishedView extends ConsumerWidget {
     final s = token.patientSnapshot;
     final completed = status == TokenStatus.completed;
     final (chipText, chipBg, chipFg) = switch (status) {
-      TokenStatus.completed => ('COMPLETED', AppColors.cream, AppColors.textSecondary),
+      TokenStatus.completed => ('COMPLETED', AppColors.raised, AppColors.textSecondary),
       TokenStatus.cancelled => ('CANCELLED', AppColors.dangerContainer, AppColors.dangerText),
       TokenStatus.noShow => ('NO-SHOW', AppColors.dangerContainer, AppColors.dangerText),
-      _ => (status.label.toUpperCase(), AppColors.cream, AppColors.textSecondary),
+      _ => (status.label.toUpperCase(), AppColors.raised, AppColors.textSecondary),
     };
     final followUp = (ref.watch(myFollowUpsProvider).value ?? const <FollowUp>[])
         .where((f) => f.patientId == token.patientId && f.doctorId == token.doctorId && f.dueDate.compareTo(token.date) > 0)
@@ -892,7 +892,7 @@ class _FinishedView extends ConsumerWidget {
     Widget row(String label, String value, {Color? color, bool top = false}) => Container(
           padding: EdgeInsets.only(top: top ? 12 : 7, bottom: 7),
           margin: EdgeInsets.only(top: top ? 4 : 0),
-          decoration: BoxDecoration(border: top ? const Border(top: BorderSide(color: AppColors.border)) : null),
+          decoration: BoxDecoration(border: top ? Border(top: BorderSide(color: AppColors.border)) : null),
           child: Row(children: [
             Expanded(child: Text(label, style: AppText.labelSmall.copyWith(fontSize: 14))),
             Flexible(
@@ -904,7 +904,7 @@ class _FinishedView extends ConsumerWidget {
         );
     Widget section(String title, List<Widget> children, {bool border = true}) => Container(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          decoration: BoxDecoration(border: border ? const Border(bottom: BorderSide(color: AppColors.border)) : null),
+          decoration: BoxDecoration(border: border ? Border(bottom: BorderSide(color: AppColors.border)) : null),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(title, style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
             const SizedBox(height: 10),
@@ -920,7 +920,7 @@ class _FinishedView extends ConsumerWidget {
           Expanded(
             child: ListView(padding: EdgeInsets.zero, children: [
               Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.textSecondary,
                   borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
                 ),
@@ -960,7 +960,7 @@ class _FinishedView extends ConsumerWidget {
               ),
               section('Visit', [
                 Row(children: [
-                  PersonPhoto(patientId: token.patientId, name: s.name, size: 46, background: AppColors.cream, foreground: AppColors.textSecondary),
+                  PersonPhoto(patientId: token.patientId, name: s.name, size: 46, background: AppColors.raised, foreground: AppColors.textSecondary),
                   const SizedBox(width: Gap.md),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -988,7 +988,7 @@ class _FinishedView extends ConsumerWidget {
             ]),
           ),
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
             child: SafeArea(
               top: false,
               child: Padding(

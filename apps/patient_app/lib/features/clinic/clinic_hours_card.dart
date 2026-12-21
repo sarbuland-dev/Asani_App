@@ -81,7 +81,7 @@ class _ClinicHoursCardState extends State<ClinicHoursCard> {
         ? (AppColors.successContainer, AppColors.successText)
         : mode == RingMode.onBreak
             ? (AppColors.warningContainer, AppColors.warningText)
-            : (AppColors.cream, AppColors.textSecondary);
+            : (AppColors.raised, AppColors.textSecondary);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -129,7 +129,7 @@ class _ClinicHoursCardState extends State<ClinicHoursCard> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              Text(_week ? 'Hide days ˄' : 'All days ›', style: AppText.labelMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              Text(_week ? 'Hide days ˄' : 'All days ›', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
@@ -138,7 +138,7 @@ class _ClinicHoursCardState extends State<ClinicHoursCard> {
           alignment: Alignment.topCenter,
           child: _week
               ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Divider(height: 1, color: AppColors.border),
+                  Divider(height: 1, color: AppColors.border),
                   const SizedBox(height: 6),
                   for (final line in clinic.hoursLines) _DayLine(line: line, today: _isToday(line, now)),
                 ])

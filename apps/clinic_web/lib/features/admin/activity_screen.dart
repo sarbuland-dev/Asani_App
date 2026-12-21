@@ -49,7 +49,7 @@ class ActivityFeed extends ConsumerWidget {
                     TextSpan(text: a.actorName, style: const TextStyle(fontWeight: FontWeight.w700)),
                     TextSpan(text: ' ${a.action} ${a.target}'),
                   ]),
-                  style: AppText.bodyMedium.copyWith(fontSize: 13, color: AppColors.textPrimary),
+                  style: AppText.bodyMedium.copyWith(fontSize: 13, color: LightColors.textPrimary),
                 ),
                 Text(
                   [WebFmt.ago(a.at, now: pktNow()), if (clinicId == null && a.clinicId != null) clinics[a.clinicId] ?? ''].where((x) => x.isNotEmpty).join(' · '),

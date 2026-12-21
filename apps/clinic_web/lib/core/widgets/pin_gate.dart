@@ -102,13 +102,13 @@ class _PinBoxesState extends State<PinBoxes> {
     Widget box(int i) {
       final filled = i < length;
       final cursor = _focus.hasFocus && i == length;
-      final line = widget.error ? AppColors.danger : (filled || cursor ? AppColors.primary : AppColors.border);
+      final line = widget.error ? LightColors.danger : (filled || cursor ? AppColors.primary : LightColors.border);
       return Container(
         width: 50,
         height: 58,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: widget.error ? AppColors.dangerContainer : (filled || cursor ? AppColors.surface : AppColors.background),
+          color: widget.error ? LightColors.dangerContainer : (filled || cursor ? LightColors.surface : LightColors.background),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: line, width: cursor ? 2 : 1.5),
           boxShadow: cursor ? const [BoxShadow(color: ClinicColors.tint, spreadRadius: 4)] : null,
@@ -122,7 +122,7 @@ class _PinBoxesState extends State<PinBoxes> {
                     key: const ValueKey('pin-dot'),
                     width: 14,
                     height: 14,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: widget.error ? AppColors.danger : AppColors.primary),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: widget.error ? LightColors.danger : AppColors.primary),
                   )
                 : null,
       );
@@ -169,7 +169,7 @@ class PinRevealButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton.icon(
-        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary, minimumSize: const Size(48, 48)),
+        style: TextButton.styleFrom(foregroundColor: LightColors.textSecondary, minimumSize: const Size(48, 48)),
         onPressed: () => onChanged(!shown),
         icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
         label: Text(shown ? 'Hide PIN' : 'Show PIN'),
@@ -290,7 +290,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
               child: _locked
                   ? _LockCountdown(left: _lockLeft(widget.clinicId))
                   : IconTile(Icons.lock_outline_rounded,
-                      size: 52, bg: bad ? AppColors.dangerContainer : ClinicColors.tint, fg: bad ? AppColors.danger : AppColors.primary),
+                      size: 52, bg: bad ? LightColors.dangerContainer : ClinicColors.tint, fg: bad ? LightColors.danger : AppColors.primary),
             ),
             const SizedBox(height: 12),
             Text(_locked ? 'PIN locked' : 'Manager PIN', textAlign: TextAlign.center, style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w700)),
@@ -358,13 +358,13 @@ class _LockCountdown extends StatelessWidget {
                 value: (seconds / _lockTime.inSeconds).clamp(0.0, 1.0),
                 strokeWidth: 8,
                 strokeCap: StrokeCap.round,
-                color: AppColors.danger,
-                backgroundColor: AppColors.dangerContainer,
+                color: LightColors.danger,
+                backgroundColor: LightColors.dangerContainer,
               ),
             ),
             Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(text, style: ClinicText.big(20, color: AppColors.danger)),
-              Text('min left', style: ClinicText.small.copyWith(fontSize: 10, color: AppColors.dangerText)),
+              Text(text, style: ClinicText.big(20, color: LightColors.danger)),
+              Text('min left', style: ClinicText.small.copyWith(fontSize: 10, color: LightColors.dangerText)),
             ]),
           ]),
         ),
@@ -464,7 +464,7 @@ class _PinGuardState extends ConsumerState<PinGuard> {
             const SizedBox(height: 14),
             FilledButton(
               onPressed: _creating ? null : _create,
-              child: BusyLabel(busy: _creating, busyText: 'Saving…', color: AppColors.textSecondary, child: const Text('Create PIN and open')),
+              child: BusyLabel(busy: _creating, busyText: 'Saving…', color: LightColors.textSecondary, child: const Text('Create PIN and open')),
             ),
             const SizedBox(height: 10),
             Text(
@@ -567,7 +567,7 @@ class _ManagerPinCardState extends ConsumerState<ManagerPinCard> {
     return Align(
       alignment: Alignment.centerLeft,
       child: TextButton(
-        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary, minimumSize: const Size(48, 48)),
+        style: TextButton.styleFrom(foregroundColor: LightColors.textSecondary, minimumSize: const Size(48, 48)),
         onPressed: () async {
           final ok = await confirmDialog(
             context,

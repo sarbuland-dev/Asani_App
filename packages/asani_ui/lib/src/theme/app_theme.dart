@@ -10,11 +10,16 @@ export 'page_transition.dart';
 export 'spacing.dart';
 export 'typography.dart';
 
+/// The app theme. Set [AppColors.dark] first: the colours are read when this runs (D-103).
 ThemeData buildAppTheme() {
+  final dark = AppColors.dark;
+  final buttonFill = dark ? const Color(0xFF6BD1B5) : AppColors.primary;
+  final onButton = dark ? const Color(0xFF02211C) : AppColors.onPrimary;
   final scheme = ColorScheme.fromSeed(
+    brightness: dark ? Brightness.dark : Brightness.light,
     seedColor: AppColors.primary,
-    primary: AppColors.primary,
-    onPrimary: AppColors.onPrimary,
+    primary: buttonFill,
+    onPrimary: onButton,
     primaryContainer: AppColors.primaryContainer,
     secondary: AppColors.secondary,
     surface: AppColors.surface,
@@ -37,8 +42,8 @@ ThemeData buildAppTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
+        backgroundColor: buttonFill,
+        foregroundColor: onButton,
         disabledBackgroundColor: AppColors.border,
         // Readable on the grey disabled fill; also colours ButtonSpinner.
         disabledForegroundColor: AppColors.textSecondary,
@@ -50,16 +55,16 @@ ThemeData buildAppTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppColors.accent,
         minimumSize: const Size(kMinTap, kMinTap),
-        side: const BorderSide(color: AppColors.border, width: 1.5),
+        side: BorderSide(color: AppColors.border, width: 1.5),
         shape: buttonShape,
         textStyle: AppText.labelMedium,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppColors.accent,
         minimumSize: const Size(kMinTap, kMinTap),
         shape: buttonShape,
         textStyle: AppText.labelMedium,
@@ -72,15 +77,15 @@ ThemeData buildAppTheme() {
       hintStyle: AppText.bodyLarge.copyWith(color: AppColors.textSecondary),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.button),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.button),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.button),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+        borderSide: BorderSide(color: AppColors.accent, width: 1.6),
       ),
     ),
     checkboxTheme: CheckboxThemeData(
@@ -88,15 +93,15 @@ ThemeData buildAppTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.textPrimary,
-      contentTextStyle: AppText.bodyMedium.copyWith(color: AppColors.onPrimary),
+      backgroundColor: dark ? AppColors.raised : AppColors.textPrimary,
+      contentTextStyle: AppText.bodyMedium.copyWith(color: dark ? AppColors.textPrimary : AppColors.onPrimary),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.button)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: AppColors.surface,
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+    dividerTheme: DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
   );
 }

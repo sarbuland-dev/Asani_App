@@ -25,7 +25,7 @@ class LinkProblemScreen extends ConsumerWidget {
                 radius: ClinicRadii.dialog,
                 padding: const EdgeInsets.all(Gap.xl),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                  const Center(child: Icon(Icons.link_off_rounded, size: 48, color: AppColors.danger)),
+                  const Center(child: Icon(Icons.link_off_rounded, size: 48, color: LightColors.danger)),
                   const SizedBox(height: Gap.lg),
                   Text("This email link didn't work", textAlign: TextAlign.center, style: AppText.titleLarge),
                   const SizedBox(height: Gap.sm),

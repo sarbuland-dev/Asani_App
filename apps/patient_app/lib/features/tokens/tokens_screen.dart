@@ -126,12 +126,12 @@ class _Segmented extends StatelessWidget {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? AppColors.cream : Colors.transparent,
+                color: selected ? AppColors.raised : Colors.transparent,
                 borderRadius: BorderRadius.circular(Radii.pill),
               ),
               child: Text(label,
                   style: AppText.labelMedium.copyWith(
-                      color: selected ? AppColors.primary : AppColors.onPrimaryMuted,
+                      color: selected ? AppColors.accent : AppColors.onPrimaryMuted,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
             ),
           ),

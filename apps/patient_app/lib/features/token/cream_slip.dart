@@ -14,7 +14,7 @@ class CreamSlip extends StatelessWidget {
     required this.clinic,
     required this.doctor,
     required this.chip,
-    this.notchColor = AppColors.surface,
+    this.notchColor,
   });
   final Token token;
   final Clinic clinic;
@@ -24,7 +24,7 @@ class CreamSlip extends StatelessWidget {
   final (String, Color, Color) chip;
 
   /// Colour behind the slip, so the notches look cut out.
-  final Color notchColor;
+  final Color? notchColor;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +53,7 @@ class CreamSlip extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.cream,
+            color: AppColors.raised,
             borderRadius: BorderRadius.circular(22),
             boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.16), blurRadius: 26, offset: const Offset(0, 12))],
           ),
@@ -99,14 +99,14 @@ class CreamSlip extends StatelessWidget {
                 Positioned(
                   left: -11,
                   top: 0,
-                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor, shape: BoxShape.circle)),
+                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor ?? AppColors.surface, shape: BoxShape.circle)),
                 ),
                 Positioned(
                   right: -11,
                   top: 0,
-                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor, shape: BoxShape.circle)),
+                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor ?? AppColors.surface, shape: BoxShape.circle)),
                 ),
-                const Positioned(left: 14, right: 14, top: 10, child: DashedLine(color: AppColors.borderStrong)),
+                Positioned(left: 14, right: 14, top: 10, child: DashedLine(color: AppColors.borderStrong)),
               ]),
             ),
             Padding(

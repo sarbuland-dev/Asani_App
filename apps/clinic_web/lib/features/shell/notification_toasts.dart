@@ -183,7 +183,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       onEnter: (_) => _c.stop(),
       onExit: (_) => _c.forward(),
       child: Material(
-        color: AppColors.surface,
+        color: LightColors.surface,
         elevation: 8,
         shadowColor: AppColors.primary.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(16),
@@ -207,7 +207,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                           TextSpan(text: n.clinicName, style: const TextStyle(fontWeight: FontWeight.w800)),
                           TextSpan(text: ' ${n.body}'),
                         ]),
-                        style: AppText.bodyMedium.copyWith(fontSize: 13.5, height: 1.35, color: AppColors.textPrimary),
+                        style: AppText.bodyMedium.copyWith(fontSize: 13.5, height: 1.35, color: LightColors.textPrimary),
                       ),
                       TextButton(
                         onPressed: widget.onOpen,

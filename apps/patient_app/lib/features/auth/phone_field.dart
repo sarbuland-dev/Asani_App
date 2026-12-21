@@ -14,9 +14,9 @@ class PkPhoneField extends StatelessWidget {
     this.onSubmitted,
     this.autofocus = false,
     this.error = false,
-    this.fill = AppColors.background,
+    this.fill,
   });
-  final Color fill;
+  final Color? fill;
   final TextEditingController controller;
   final bool enabled;
   final VoidCallback onChanged;
@@ -31,7 +31,7 @@ class PkPhoneField extends StatelessWidget {
       height: 58,
       padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
       decoration: BoxDecoration(
-        color: fill,
+        color: fill ?? AppColors.background,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: error ? AppColors.danger : AppColors.primary, width: 1.5),
       ),
@@ -88,7 +88,7 @@ class PhoneNote extends StatelessWidget {
         padding: const EdgeInsets.all(Gap.md),
         decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(Radii.button)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warningText),
+          Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warningText),
           const SizedBox(width: Gap.sm),
           Expanded(
             child: Text(

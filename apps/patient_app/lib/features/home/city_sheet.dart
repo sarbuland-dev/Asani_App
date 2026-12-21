@@ -143,7 +143,7 @@ class _LiveChipState extends State<_LiveChip> with SingleTickerProviderStateMixi
           ),
         ),
         const SizedBox(width: 6),
-        Text('Live now', style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+        Text('Live now', style: AppText.labelMedium.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.accent)),
       ]),
     );
   }
@@ -177,8 +177,8 @@ class _CityCard extends StatelessWidget {
             Container(
               width: 26,
               height: 26,
-              decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-              child: const Icon(Icons.check_rounded, size: 16, color: AppColors.primary),
+              decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
+              child: Icon(Icons.check_rounded, size: 16, color: AppColors.accent),
             ),
           ]),
         ),

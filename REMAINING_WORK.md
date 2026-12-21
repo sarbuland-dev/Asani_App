@@ -178,3 +178,5 @@ When Sarbuland asks "what is left" or "is it ready", read this list out. It is n
 - `journey.js` has one outdated check (clinic cancel, D-68); the app is right, the test is old.
 - Sites: clinic `asani-clinic-web.vercel.app`, Super Admin `asani-admin-web.vercel.app`; domain, store release, payments
   and production Supabase are postponed.
+
+- [ ] Dark theme (D-103, board P18): lamp switch, palette and Appearance row are built. Still to check screen by screen against the dark board (P1-P17b): hard-coded colours in some cards, tickets and illustrations, and a real-phone check.

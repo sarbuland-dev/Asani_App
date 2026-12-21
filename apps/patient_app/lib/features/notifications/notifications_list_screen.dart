@@ -100,7 +100,7 @@ class _NotificationsListScreenState extends ConsumerState<NotificationsListScree
       button: true,
       selected: on,
       child: Material(
-        color: on ? AppColors.cream : AppColors.primaryMid,
+        color: on ? AppColors.raised : AppColors.primaryMid,
         shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
@@ -108,7 +108,7 @@ class _NotificationsListScreenState extends ConsumerState<NotificationsListScree
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Text(label,
-                style: AppText.labelMedium.copyWith(fontSize: 13, color: on ? AppColors.primary : AppColors.onPrimaryMuted)),
+                style: AppText.labelMedium.copyWith(fontSize: 13, color: on ? AppColors.accent : AppColors.onPrimaryMuted)),
           ),
         ),
       ),
@@ -220,7 +220,7 @@ class _TurnCard extends StatelessWidget {
                     child: Text.rich(
                       TextSpan(children: [
                         const TextSpan(text: 'Token '),
-                        TextSpan(text: _label(n), style: const TextStyle(color: AppColors.surface, fontSize: 16, fontWeight: FontWeight.w800)),
+                        TextSpan(text: _label(n), style: TextStyle(color: AppColors.surface, fontSize: 16, fontWeight: FontWeight.w800)),
                       ]),
                       style: AppText.labelSmall.copyWith(color: AppColors.infoContainer),
                     ),
@@ -253,7 +253,7 @@ class _StepsCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push(alerts.first.route),
@@ -296,7 +296,7 @@ class _StepsCard extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: at.containsKey(i) ? (i == 4 ? AppColors.info : AppColors.primary) : AppColors.cream,
+                            color: at.containsKey(i) ? (i == 4 ? AppColors.info : AppColors.primary) : AppColors.raised,
                             border: Border.all(color: AppColors.surface, width: 3),
                           ),
                           child: i == 4
@@ -385,7 +385,7 @@ class _NoticeCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: unread ? AppColors.surface : AppColors.surface.withValues(alpha: 0.7),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AppColors.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push(n.route),
@@ -483,7 +483,7 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
 
     Widget row(String n, Color bg, Color fg, String title, String hint, {bool blue = false, bool last = false}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: AppColors.cream))),
+          decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: AppColors.raised))),
           child: Row(children: [
             Container(
               width: 30,
@@ -519,7 +519,7 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
                   Container(
                     width: 160,
                     height: 160,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(colors: [AppColors.primaryContainer, Color(0xFFEEF3EF), Color(0x00EEF3EF)], stops: [0, 0.6, 0.72]),
                     ),
@@ -543,10 +543,10 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
                       child: const Icon(Icons.notifications_none_rounded, size: 38, color: AppColors.onPrimary),
                     ),
                   ),
-                  Positioned(left: 40, top: 10, child: bubble(Text('3', style: AppText.labelMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)), AppColors.surface, 0, border: true)),
-                  Positioned(right: 44, top: 2, child: bubble(Text('2', style: AppText.labelMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)), AppColors.surface, 0.17, border: true)),
-                  Positioned(left: 54, bottom: 12, child: bubble(Text('1', style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w800)), AppColors.primary, 0.33)),
-                  Positioned(right: 50, bottom: 18, child: bubble(const Icon(Icons.check_rounded, size: 15, color: AppColors.surface), AppColors.info, 0.5)),
+                  Positioned(left: 40, top: 10, child: bubble(Text('3', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)), AppColors.surface, 0, border: true)),
+                  Positioned(right: 44, top: 2, child: bubble(Text('2', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)), AppColors.surface, 0.17, border: true)),
+                  Positioned(left: 54, bottom: 12, child: bubble(Text('1', style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w800)), AppColors.accent, 0.33)),
+                  Positioned(right: 50, bottom: 18, child: bubble(Icon(Icons.check_rounded, size: 15, color: AppColors.surface), AppColors.info, 0.5)),
                 ]);
               },
             ),
@@ -577,7 +577,7 @@ class _EmptyState extends ConsumerState<_Empty> with SingleTickerProviderStateMi
           padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
           decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            const Icon(Icons.notifications_off_outlined, size: 18, color: AppColors.warningText),
+            Icon(Icons.notifications_off_outlined, size: 18, color: AppColors.warningText),
             const SizedBox(width: Gap.sm),
             Expanded(child: Text('Notifications are off on this phone.', style: AppText.labelSmall.copyWith(color: AppColors.warningText, fontSize: 13))),
             TextButton(
@@ -605,7 +605,7 @@ class NotificationsBell extends ConsumerWidget {
       onPressed: () => context.push('/inbox'),
       icon: Badge(
         isLabelVisible: unread > 0,
-        backgroundColor: AppColors.cream,
+        backgroundColor: AppColors.raised,
         textColor: AppColors.primary,
         label: Text(unread > 99 ? '99+' : '$unread'),
         child: Icon(Icons.notifications_outlined, color: color),

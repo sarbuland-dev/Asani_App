@@ -150,7 +150,7 @@ class _RangeDialogState extends State<_RangeDialog> {
         backgroundColor: AppColors.cream,
         side: BorderSide.none,
         shape: const StadiumBorder(),
-        labelStyle: AppText.labelMedium.copyWith(fontWeight: FontWeight.w600, color: selected ? AppColors.onPrimary : AppColors.textPrimary),
+        labelStyle: AppText.labelMedium.copyWith(fontWeight: FontWeight.w600, color: selected ? AppColors.onPrimary : LightColors.textPrimary),
       );
 
   Widget _monthBar() {
@@ -229,7 +229,7 @@ class _RangeDialogState extends State<_RangeDialog> {
                   style: AppText.labelMedium.copyWith(
                     fontSize: 14,
                     fontWeight: edge || isToday ? FontWeight.w800 : FontWeight.w500,
-                    color: edge ? AppColors.onPrimary : (enabled ? AppColors.textPrimary : const Color(0xFFC9C2B0)),
+                    color: edge ? AppColors.onPrimary : (enabled ? LightColors.textPrimary : const Color(0xFFC9C2B0)),
                   )),
             ),
           ]),

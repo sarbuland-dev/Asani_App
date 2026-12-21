@@ -112,11 +112,11 @@ class _LinkAccountDialogState extends ConsumerState<_LinkAccountDialog> {
           ]),
         ),
         if (lookup != null && lookup.loading) Text('Checking the Asani app for this number…', style: AppText.labelSmall),
-        if (lookup?.error != null) Text(lookup!.error!, style: AppText.bodyMedium.copyWith(color: AppColors.danger)),
+        if (lookup?.error != null) Text(lookup!.error!, style: AppText.bodyMedium.copyWith(color: LightColors.danger)),
         if (lookup != null && !lookup.loading && lookup.error == null && family.isEmpty)
           Text('No Asani app account uses this number.', style: AppText.bodyMedium),
         if (family.isNotEmpty) ...[
-          Text('App account (number not verified) · who is this patient?', style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
+          Text('App account (number not verified) · who is this patient?', style: AppText.labelMedium.copyWith(color: LightColors.textSecondary)),
           const SizedBox(height: Gap.xs),
           RadioGroup<String>(
             groupValue: _choice,
@@ -144,7 +144,7 @@ class _LinkAccountDialogState extends ConsumerState<_LinkAccountDialog> {
         ],
         if (_error != null) ...[
           const SizedBox(height: Gap.sm),
-          Text(_error!, style: AppText.bodyMedium.copyWith(color: AppColors.danger)),
+          Text(_error!, style: AppText.bodyMedium.copyWith(color: LightColors.danger)),
         ],
       ]),
     );

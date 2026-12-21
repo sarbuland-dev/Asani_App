@@ -78,7 +78,7 @@ class _ConfirmLinkScreenState extends ConsumerState<ConfirmLinkScreen> {
                   const SizedBox(height: Gap.xl),
                   FilledButton(
                     onPressed: _opening ? null : () => _continue(link),
-                    child: BusyLabel(busy: _opening, busyText: 'Opening…', color: AppColors.textSecondary, child: const Text('Continue')),
+                    child: BusyLabel(busy: _opening, busyText: 'Opening…', color: LightColors.textSecondary, child: const Text('Continue')),
                   ),
                   signedIn == null
                       ? TextButton(onPressed: _opening ? null : () => ref.read(pendingEmailLinkProvider.notifier).done(), child: const Text('Go to log in'))

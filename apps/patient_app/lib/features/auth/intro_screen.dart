@@ -279,7 +279,7 @@ class _PageState extends ConsumerState<_Page> with SingleTickerProviderStateMixi
                     Text.rich(
                       TextSpan(children: [
                         TextSpan(text: '${words.take(words.length - 1).join(' ')} '),
-                        TextSpan(text: words.last, style: const TextStyle(color: AppColors.primary)),
+                        TextSpan(text: words.last, style: TextStyle(color: AppColors.accent)),
                       ]),
                       style: AppText.headline.copyWith(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.6),
                     ),
@@ -353,11 +353,11 @@ Widget _doctorRow() => Row(children: [
       ]),
     ]);
 
-Widget _stat(String label, String value, {Color color = AppColors.textPrimary, bool end = false}) => Column(
+Widget _stat(String label, String value, {Color? color, bool end = false}) => Column(
       crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
         Text(label, style: AppText.labelSmall.copyWith(fontSize: 11)),
-        Text(value, style: AppText.titleLarge.copyWith(fontSize: 26, fontWeight: FontWeight.w800, color: color)),
+        Text(value, style: AppText.titleLarge.copyWith(fontSize: 26, fontWeight: FontWeight.w800, color: color ?? AppColors.textPrimary)),
       ],
     );
 
@@ -394,12 +394,12 @@ class _QueueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Text('LIVE QUEUE', style: AppText.overline.copyWith(color: AppColors.primary, fontSize: 11)),
+          Text('LIVE QUEUE', style: AppText.overline.copyWith(color: AppColors.accent, fontSize: 11)),
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(Radii.pill)),
-            child: Text('● Live', style: AppText.labelSmall.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+            child: Text('● Live', style: AppText.labelSmall.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
           ),
         ]),
         const SizedBox(height: Gap.md),
@@ -448,7 +448,7 @@ class _TurnCard extends StatelessWidget {
             height: 30,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: AppColors.info, shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 18, color: AppColors.surface),
+            child: Icon(Icons.check_rounded, size: 18, color: AppColors.surface),
           ),
           const Spacer(),
           Flexible(child: Text('4 alerts', style: AppText.labelSmall, overflow: TextOverflow.ellipsis)),
@@ -461,7 +461,7 @@ class _TurnCard extends StatelessWidget {
             Container(
               width: 42,
               height: 42,
-              decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
               child: const Icon(Icons.notifications_active_outlined, color: AppColors.info),
             ),
             const SizedBox(width: Gap.md),

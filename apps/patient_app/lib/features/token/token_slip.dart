@@ -100,7 +100,7 @@ class TokenSlip extends StatelessWidget {
               color: AppColors.muted,
               padding: const EdgeInsets.symmetric(vertical: Gap.md),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.call_outlined, size: 16, color: AppColors.textSecondary),
+                Icon(Icons.call_outlined, size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 6),
                 Text('Clinic: ${clinic.phone}', style: AppText.labelSmall.copyWith(fontWeight: FontWeight.w600)),
               ]),

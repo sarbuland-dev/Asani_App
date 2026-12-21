@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/net/connectivity.dart';
 import 'core/router/app_router.dart';
+import 'core/theme/appearance.dart';
 import 'core/widgets/keyboard_dismisser.dart';
 import 'package:asani_ui/asani_ui.dart';
 import 'data/offline_saver.dart';
@@ -31,6 +32,8 @@ class AsaniApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // D-103: the colours read this flag when each widget builds, so it is set before anything below builds.
+    AppColors.dark = resolveDark(ref.watch(appearanceProvider), ref.watch(platformBrightnessProvider));
     ref.watch(offlineSaverProvider); // keeps the copy for opening without internet (D-74)
 
     // Tapping a notification opens the token (PRD N-6) or a pre-filled booking (F-09).
@@ -71,6 +74,7 @@ class AsaniApp extends ConsumerWidget {
       title: 'Asani',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      themeMode: ThemeMode.light, // the one theme above already follows AppColors.dark
       scaffoldMessengerKey: scaffoldMessengerKey,
       routerConfig: router,
       builder: (context, child) {
@@ -80,11 +84,13 @@ class AsaniApp extends ConsumerWidget {
         // header). White screens override with kStatusBarDark.
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: kStatusBarLight,
-          child: MediaQuery(
+          child: AppearanceHost(
+            key: appearanceHostKey,
+            child: MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
             // Tapping anywhere outside a text field closes the keyboard, on every screen.
             child: KeyboardDismisser(child: OfflineBanner(child: child!)),
-          ),
+          )),
         );
       },
     );
