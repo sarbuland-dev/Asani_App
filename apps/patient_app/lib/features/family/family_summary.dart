@@ -34,25 +34,29 @@ class FamilySummaryCard extends StatefulWidget {
   State<FamilySummaryCard> createState() => _FamilySummaryCardState();
 }
 
-class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTickerProviderStateMixin {
-  /// The line draws in only the first time the card shows after the app starts.
-  static bool _played = false;
-
+class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTickerProviderStateMixin, ReplayOnShow {
   /// A time well past every draw-in and pop-up.
   static const _settled = 100.0;
 
   /// Seconds since the card appeared; everything that moves is read from it.
   final _time = ValueNotifier<double>(_settled);
   late final Ticker _ticker;
-  double _from = 0;
+  final double _from = 0;
   bool _still = false;
 
   @override
   void initState() {
     super.initState();
-    _from = _played ? _settled : 0;
-    _played = true;
     _ticker = createTicker((elapsed) => _time.value = _from + elapsed.inMicroseconds / 1e6);
+  }
+
+  /// D-102: the line draws in again every time the tab is shown.
+  @override
+  void onShown() {
+    if (_still) return;
+    _ticker.stop();
+    _time.value = 0;
+    _ticker.start();
   }
 
   @override
