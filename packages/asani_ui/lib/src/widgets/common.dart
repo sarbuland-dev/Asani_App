@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import 'loader.dart';
+import 'motion.dart';
 
 /// The "a" mark of the 2026-11-17 logo: an open bowl, a stem and a tail
 /// that swings up to the right. One colour.
@@ -16,9 +17,37 @@ class AsaniMark extends StatelessWidget {
   /// Kept so existing callers keep compiling.
   final Color plusColor;
 
+  /// Draws the mark on [canvas] in a [size] × [size] box at the origin (for painters, e.g. the logo slider).
+  static void paintOn(Canvas canvas, double size, Color color) => _paintMark(canvas, size, color);
+
   @override
   Widget build(BuildContext context) =>
       CustomPaint(size: Size.square(size), painter: _MarkPainter(color));
+}
+
+void _paintMark(Canvas canvas, double size, Color color) {
+  // Drawn in the 100x100 box used by the SVG logo.
+  canvas.save();
+  canvas.scale(size / 100);
+  canvas.translate(2, -4);
+  final stroke = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 13
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  // Bowl: open at the top right, from just right of 12 o'clock round the
+  // left and bottom to where it meets the stem.
+  const deg = 3.14159265 / 180;
+  canvas.drawArc(Rect.fromCircle(center: const Offset(40, 56), radius: 22), -80 * deg, -262 * deg, false, stroke);
+  // Stem, then the tail swinging up to the right.
+  final tail = Path()
+    ..moveTo(62, 34)
+    ..lineTo(62, 64)
+    ..quadraticBezierTo(62, 80, 75, 74)
+    ..lineTo(86, 62);
+  canvas.drawPath(tail, stroke);
+  canvas.restore();
 }
 
 class _MarkPainter extends CustomPainter {
@@ -26,31 +55,7 @@ class _MarkPainter extends CustomPainter {
   final Color color;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    // Drawn in the 100x100 box used by the SVG logo.
-    final s = size.width / 100;
-    canvas.save();
-    canvas.scale(s);
-    canvas.translate(2, -4);
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 13
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    // Bowl: open at the top right, from just right of 12 o'clock round the
-    // left and bottom to where it meets the stem.
-    const deg = 3.14159265 / 180;
-    canvas.drawArc(Rect.fromCircle(center: const Offset(40, 56), radius: 22), -80 * deg, -262 * deg, false, stroke);
-    // Stem, then the tail swinging up to the right.
-    final tail = Path()
-      ..moveTo(62, 34)
-      ..lineTo(62, 64)
-      ..quadraticBezierTo(62, 80, 75, 74)
-      ..lineTo(86, 62);
-    canvas.drawPath(tail, stroke);
-    canvas.restore();
-  }
+  void paint(Canvas canvas, Size size) => _paintMark(canvas, size.width, color);
 
   @override
   bool shouldRepaint(_MarkPainter old) => old.color != color;
@@ -126,22 +131,58 @@ const kStatusBarDark = SystemUiOverlayStyle(
   systemStatusBarContrastEnforced: false,
 );
 
-/// For screens whose coloured header scrolls away: light status bar icons
-/// and a solid strip behind the status bar, so scrolled content never runs
-/// under the clock.
-class StatusBarScrim extends StatelessWidget {
+/// For screens whose coloured header scrolls away: light status bar icons and a strip behind the status bar, so
+/// scrolled content never runs under the clock. The strip is clear at the top of the page (the header shows through
+/// with no seam) and fades in as the page scrolls.
+class StatusBarScrim extends StatefulWidget {
   const StatusBarScrim({super.key, required this.child, this.color});
   final Widget child;
   final Color? color;
 
   @override
+  State<StatusBarScrim> createState() => _StatusBarScrimState();
+}
+
+class _StatusBarScrimState extends State<StatusBarScrim> {
+  final _shade = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _shade.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollMetrics m) {
+    if (m.axis == Axis.vertical) _shade.value = ((m.pixels - m.minScrollExtent) / 24).clamp(0.0, 1.0);
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final color = widget.color ?? (AppColors.dark ? const Color(0xFF235347) : AppColors.primary);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kStatusBarLight,
       child: Stack(children: [
-        child,
-        Positioned(top: 0, left: 0, right: 0, height: top, child: ColoredBox(color: color ?? (AppColors.dark ? const Color(0xFF235347) : AppColors.primary))),
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => n.depth == 0 && _onScroll(n.metrics),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) => n.depth == 0 && _onScroll(n.metrics),
+            child: widget.child,
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top,
+          child: IgnorePointer(
+            child: ValueListenableBuilder(
+              valueListenable: _shade,
+              builder: (_, t, _) => ColoredBox(color: color.withValues(alpha: t)),
+            ),
+          ),
+        ),
       ]),
     );
   }
@@ -247,7 +288,7 @@ class HeaderBackButton extends StatelessWidget {
       button: true,
       label: 'Back',
       child: Material(
-        color: color ?? (dark ? AppColors.muted : AppColors.primaryMid),
+        color: color ?? (dark ? AppColors.muted : AppColors.headerChip),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -260,6 +301,29 @@ class HeaderBackButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lifts a card off the page: the soft shadow of the board, and a small press movement when it can be tapped (D-104).
+class CardDepth extends StatelessWidget {
+  const CardDepth({super.key, required this.child, this.radius = Radii.card, this.press = true, this.lift = false});
+  final Widget child;
+  final double radius;
+  final bool press;
+
+  /// The deeper shadow, for the main card of a screen.
+  final bool lift;
+
+  @override
+  Widget build(BuildContext context) => PressScale(
+        enabled: press,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: lift ? AppColors.liftShadow : AppColors.cardShadow,
+          ),
+          child: child,
+        ),
+      );
 }
 
 class AppCard extends StatelessWidget {
@@ -286,12 +350,13 @@ class AppCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       side: BorderSide(color: borderColor ?? AppColors.border),
     );
-    return Material(
+    final card = Material(
       color: color ?? AppColors.surface,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
     );
+    return AppDepth.of(context) ? CardDepth(radius: radius, press: onTap != null, child: card) : card;
   }
 }
 
@@ -337,7 +402,7 @@ class StatusChip extends StatelessWidget {
     final (fg, bg) = switch (status) {
       TokenStatus.booked => (AppColors.warning, AppColors.warningContainer),
       TokenStatus.arrived => (AppColors.success, AppColors.successContainer),
-      TokenStatus.called => (AppColors.info, AppColors.infoContainer),
+      TokenStatus.called => (AppColors.infoInk, AppColors.infoContainer),
       TokenStatus.completed => (AppColors.success, AppColors.successContainer),
       TokenStatus.onHold => (AppColors.warning, AppColors.warningContainer),
       TokenStatus.cancelled || TokenStatus.noShow || TokenStatus.skipped => (AppColors.danger, AppColors.dangerContainer),
@@ -377,17 +442,17 @@ class AvailabilityPill extends StatelessWidget {
 }
 
 class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, required this.name, this.size = 48, this.bg = AppColors.primary, this.fg = AppColors.onPrimary});
+  const InitialsAvatar({super.key, required this.name, this.size = 48, this.bg, this.fg});
   final String name;
   final double size;
-  final Color bg;
-  final Color fg;
+  final Color? bg;
+  final Color? fg;
 
   /// Colour pair for a family member, based on relation.
   static (Color, Color) colorsFor(Relation r) => switch (r) {
-        Relation.self => (AppColors.primary, AppColors.onPrimary),
+        Relation.self => (AppColors.avatar, AppColors.onAvatar),
         Relation.mother || Relation.father || Relation.spouse => (AppColors.avatarWarm, AppColors.warning),
-        _ => (AppColors.avatarCool, AppColors.secondary),
+        _ => (AppColors.avatarCool, AppColors.dark ? AppColors.accent : AppColors.secondary),
       };
 
   @override
@@ -395,9 +460,9 @@ class InitialsAvatar extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: bg ?? AppColors.avatar, shape: BoxShape.circle),
         child: Text(Fmt.initials(name),
-            style: AppText.labelLarge.copyWith(color: fg, fontSize: size * 0.34, fontWeight: FontWeight.w700)),
+            style: AppText.labelLarge.copyWith(color: fg ?? AppColors.onAvatar, fontSize: size * 0.34, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -482,7 +547,7 @@ class EmptyState extends StatelessWidget {
             width: 96,
             height: 96,
             decoration: BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
-            child: Icon(icon, size: 44, color: AppColors.primary),
+            child: Icon(icon, size: 44, color: AppColors.accent),
           ),
           const SizedBox(height: Gap.xl),
           Text(title, style: AppText.titleLarge, textAlign: TextAlign.center),
@@ -613,7 +678,7 @@ Future<bool> confirmDialog(
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          style: TextButton.styleFrom(foregroundColor: danger ? AppColors.danger : AppColors.primary),
+          style: TextButton.styleFrom(foregroundColor: danger ? AppColors.danger : AppColors.accent),
           child: Text(confirmLabel),
         ),
       ],

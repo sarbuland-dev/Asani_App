@@ -55,7 +55,7 @@ class _SavedTokensScreenState extends ConsumerState<SavedTokensScreen> {
                 ? const Center(child: AsaniLoader())
                 : slips.isEmpty
                     ? const _Empty()
-                    : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.md), children: [
+                    : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.md), children: Entrance.list([
                         const SizedBox(height: Gap.lg),
                         Row(children: [
                           Icon(Icons.schedule_rounded, size: 16, color: AppColors.textSecondary),
@@ -79,7 +79,7 @@ class _SavedTokensScreenState extends ConsumerState<SavedTokensScreen> {
                           ]),
                         ),
                         for (final slip in slips) _SavedCard(slip: slip, today: today),
-                      ]),
+                      ])),
           ),
           SafeArea(
             top: false,
@@ -120,7 +120,7 @@ class _Header extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: AppColors.primaryMid, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: AppColors.headerChip, borderRadius: BorderRadius.circular(16)),
                 child: const Icon(offlineIcon, color: AppColors.onPrimary),
               ),
               const SizedBox(width: 14),
@@ -211,10 +211,10 @@ class _SavedCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
-                        color: isToday ? AppColors.primary : AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
+                        color: isToday ? AppColors.fill : AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
                     child: Text(day,
                         style: AppText.labelSmall
-                            .copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? AppColors.onPrimary : AppColors.accent)),
+                            .copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? AppColors.onFill : AppColors.accent)),
                   ),
                   const SizedBox(height: 6),
                   Text.rich(
@@ -261,10 +261,10 @@ class _SavedCard extends StatelessWidget {
                       child: Ink(
                         height: 40,
                         padding: const EdgeInsets.only(left: 12, right: 6),
-                        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(12)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('Show slip', style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.onPrimary),
+                          Text('Show slip', style: AppText.labelMedium.copyWith(color: AppColors.onFill, fontWeight: FontWeight.w700)),
+                          Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.onFill),
                         ]),
                       ),
                     ),

@@ -70,13 +70,13 @@ class DoctorProfileScreen extends ConsumerWidget {
               SliverPadding(
                 // With the booking bar below, the bar clears the phone's buttons.
                 padding: EdgeInsets.fromLTRB(18, 14, 18, canBookClinic ? Gap.xl : bottomClearance(context)),
-                sliver: SliverList.list(children: [
+                sliver: SliverList.list(children: Entrance.list([
                   _DoctorToday(doctor: doctor, day: day, availability: availability, next: next),
                   const SizedBox(height: Gap.md),
                   Text('Timings at ${clinic.name}', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
                   const SizedBox(height: Gap.sm),
                   _Timings(doctor: doctor, now: now, availability: availability, next: next),
-                ]),
+                ])),
               ),
             ]),
           ),
@@ -103,7 +103,7 @@ class DoctorProfileScreen extends ConsumerWidget {
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(50),
-                          side: const BorderSide(color: AppColors.primary, width: 1.5),
+                          side: BorderSide(color: AppColors.accent, width: 1.5),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () => context.push(bookPath),
@@ -212,14 +212,14 @@ class _TodayRow extends StatelessWidget {
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(color: const Color(0xFFFFF8EA), border: Border.all(color: const Color(0xFFE7D7B5)), borderRadius: BorderRadius.circular(Radii.pill)),
+                decoration: BoxDecoration(color: AppColors.breakChip.$1, border: Border.all(color: AppColors.breakChip.$2), borderRadius: BorderRadius.circular(Radii.pill)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(s.breaks.any((b) => b.kind == BreakKind.jumma) ? Icons.dark_mode_rounded : Icons.coffee_rounded, size: 12, color: const Color(0xFF7A5A22)),
+                  Icon(s.breaks.any((b) => b.kind == BreakKind.jumma) ? Icons.dark_mode_rounded : Icons.coffee_rounded, size: 12, color: AppColors.breakChip.$3),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       inBreak != null ? 'On break now' : 'Break ${Fmt.time(first.start)} – ${Fmt.time(last.end)}',
-                      style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF7A5A22)),
+                      style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.breakChip.$3),
                     ),
                   ),
                 ]),
@@ -273,9 +273,9 @@ class _DoctorToday extends StatelessWidget {
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(Radii.pill)),
+              decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(Radii.pill)),
               child: Text(doctor.tokenPrefix,
-                  style: AppText.labelSmall.copyWith(color: AppColors.onPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
+                  style: AppText.labelSmall.copyWith(color: AppColors.onFill, fontSize: 11, fontWeight: FontWeight.w700)),
             ),
           ]),
           Text(doctor.specialityEnum.display, style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -345,13 +345,13 @@ class _DoctorToday extends StatelessWidget {
               Container(
                 width: 34,
                 height: 34,
-                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.onPrimary),
+                decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.onFill),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Next available', style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.primaryLight)),
+                  Text('Next available', style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.textSecondary)),
                   Text('${Fmt.shortDay(dayKey(next!))}${nextSched == null ? '' : ' · ${Fmt.timeRange(nextSched)}'}',
                       style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.accent, fontWeight: FontWeight.w700)),
                 ]),
@@ -368,6 +368,7 @@ class _DoctorToday extends StatelessWidget {
         color: ok ? AppColors.surface : AppColors.background,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
+        boxShadow: ok ? AppColors.cardShadow : null,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );

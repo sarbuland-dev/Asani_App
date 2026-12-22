@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:asani_ui/asani_ui.dart';
 import 'package:flutter/material.dart';
@@ -34,15 +33,12 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
     if (jpeg != null) widget.onChosen(jpeg);
   }
 
-  Widget _glass({required Widget child, double radius = 16}) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            decoration: BoxDecoration(color: AppColors.cream.withValues(alpha: 0.14), border: Border.all(color: AppColors.cream.withValues(alpha: 0.22)), borderRadius: BorderRadius.circular(radius)),
-            child: child,
-          ),
-        ),
+  Widget _glass({required Widget child, double radius = 16}) => Container(
+        decoration: BoxDecoration(
+            color: AppColors.cream.withValues(alpha: 0.14),
+            border: Border.all(color: AppColors.cream.withValues(alpha: 0.22)),
+            borderRadius: BorderRadius.circular(radius)),
+        child: child,
       );
 
   @override
@@ -58,7 +54,7 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: AppColors.cream.withValues(alpha: 0.12)))),
           child: Row(children: [
-            Container(width: 36, height: 36, decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: AppColors.accent, size: 20)),
+            Container(width: 36, height: 36, decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: AppColors.primary, size: 20)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -72,8 +68,8 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
     return Scaffold(
       backgroundColor: AppColors.navy,
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment(-0.2, -1), end: Alignment(0.2, 1), colors: [Color(0xFF00221F), AppColors.navy, AppColors.primaryMid], stops: [0, 0.55, 1]),
+        decoration: BoxDecoration(
+          gradient: AppColors.albumGradient,
         ),
         child: SafeArea(
           child: LayoutBuilder(
@@ -116,7 +112,7 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
                         Positioned(
                           left: (c.maxWidth - 220) / 2,
                           top: 20,
-                          child: AnimatedBuilder(
+                          child: RepaintBoundary(child: AnimatedBuilder(
                             animation: _sway,
                             builder: (_, child) => Transform.rotate(angle: (-3 + 1.5 * _sway.value) * math.pi / 180, alignment: Alignment.topCenter, child: child),
                             child: Semantics(
@@ -129,7 +125,7 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
                                 child: Container(
                                   padding: const EdgeInsets.fromLTRB(10, 10, 10, 40),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppColors.polaroid,
                                     borderRadius: BorderRadius.circular(6),
                                     boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 36, offset: Offset(0, 18))],
                                   ),
@@ -139,19 +135,19 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
                                       height: 200,
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(3),
-                                        gradient: const LinearGradient(
+                                        gradient: LinearGradient(
                                           begin: Alignment.topLeft,
                                           end: Alignment(-0.9, -0.9),
                                           tileMode: TileMode.repeated,
-                                          colors: [AppColors.cream, AppColors.cream, Color(0xFFE9E4D7), Color(0xFFE9E4D7)],
-                                          stops: [0, 0.5, 0.5, 1],
+                                          colors: [AppColors.polaroidStripes.$1, AppColors.polaroidStripes.$1, AppColors.polaroidStripes.$2, AppColors.polaroidStripes.$2],
+                                          stops: const [0, 0.5, 0.5, 1],
                                         ),
                                       ),
                                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                         Container(
                                           width: 70,
                                           height: 70,
-                                          decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                                          decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
                                           child: const Icon(Icons.photo_camera_outlined, color: AppColors.onPrimary, size: 30),
                                         ),
                                         const SizedBox(height: 8),
@@ -168,7 +164,7 @@ class _PhotoStepState extends State<PhotoStep> with SingleTickerProviderStateMix
                                 ),
                               ),
                             ),
-                          ),
+                          )),
                         ),
                       ]);
                     }),
@@ -254,7 +250,7 @@ class _SidePolaroid extends StatelessWidget {
             angle: angle * math.pi / 180,
             child: Container(
               padding: const EdgeInsets.fromLTRB(9, 9, 9, 34),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 36, offset: Offset(0, 18))]),
+              decoration: BoxDecoration(color: AppColors.polaroid, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 36, offset: Offset(0, 18))]),
               child: Container(
                 width: 84,
                 height: 84,

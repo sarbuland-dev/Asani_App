@@ -112,11 +112,14 @@ class _DoctorRingState extends State<DoctorRing> with TickerProviderStateMixin, 
         width: widget.size,
         height: widget.size,
         child: Stack(clipBehavior: Clip.none, children: [
-          AnimatedBuilder(
-            animation: Listenable.merge([_in, _halo]),
-            builder: (_, _) => CustomPaint(
-              size: Size.square(widget.size),
-              painter: _RingPainter(widget, _in.value, _halo.value),
+          // On its own layer: the halo repaints without repainting the card round it.
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_in, _halo]),
+              builder: (_, _) => CustomPaint(
+                size: Size.square(widget.size),
+                painter: _RingPainter(widget, _in.value, _halo.value),
+              ),
             ),
           ),
           if (widget.mode != RingMode.leave)

@@ -52,7 +52,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
 
     return StatusBarScrim(
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.scaffold,
         body: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: _AlbumHeader(people: list, count: count, front: front, onFront: (i) => setState(() => _front = i))),
@@ -60,13 +60,13 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: FamilySummaryCard(
+                  child: Entrance(child: FamilySummaryCard(
                     members: [for (final p in list) (name: p.name, visits: visits[p.id] ?? 0)],
                     liveTokens: liveTokens,
                     followUps: due.length,
                     onLiveTokens: () => context.go('/tokens'),
                     onFollowUps: due.isEmpty ? null : () => context.push('/family/${due.first.patientId}'),
-                  ),
+                  )),
                 ),
               ),
             ...patients.when(
@@ -85,7 +85,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final p = list[i];
-                      return _MemberRow(patient: p, visits: visits[p.id] ?? 0, followUpDue: followUps.any((f) => f.patientId == p.id), highlight: list.length > 1 && i == front);
+                      return Entrance(index: 2 + i, child: _MemberRow(patient: p, visits: visits[p.id] ?? 0, followUpDue: followUps.any((f) => f.patientId == p.id), highlight: list.length > 1 && i == front));
                     },
                   ),
                 ),
@@ -109,8 +109,8 @@ class _AlbumHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF00221F), AppColors.navy, AppColors.primaryMid], stops: [0, 0.55, 1]),
+      decoration: BoxDecoration(
+        gradient: AppColors.albumGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       ),
       child: SafeArea(
@@ -289,7 +289,7 @@ class _Polaroid extends ConsumerWidget {
           child: Container(
             padding: EdgeInsets.fromLTRB(pad, pad, pad, big ? 38 : 34),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.polaroid,
               borderRadius: BorderRadius.circular(6),
               boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 36, offset: Offset(0, 18))],
             ),
@@ -329,7 +329,7 @@ class _Empty extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment(-0.8, -0.8),
             tileMode: TileMode.repeated,
-            colors: [AppColors.raised, AppColors.raised, Color(0xFFE9E4D7), Color(0xFFE9E4D7)],
+            colors: [AppColors.polaroidStripes.$1, AppColors.polaroidStripes.$1, AppColors.polaroidStripes.$2, AppColors.polaroidStripes.$2],
             stops: [0, 0.5, 0.5, 1],
           ),
         ),
@@ -338,8 +338,8 @@ class _Empty extends StatelessWidget {
           width: size * 0.4,
           height: size * 0.4,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-          child: Text(Fmt.initials(name), style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700, fontSize: size * 0.13)),
+          decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
+          child: Text(Fmt.initials(name), style: AppText.labelMedium.copyWith(color: AppColors.onAvatar, fontWeight: FontWeight.w700, fontSize: size * 0.13)),
         ),
       );
 }
@@ -359,9 +359,9 @@ class _MemberRow extends StatelessWidget {
       label: '${patient.name}, ${patientSubtitle(patient)}. ${followUpDue ? 'Follow-up due' : '$visits visits'}',
       excludeSemantics: true,
       onTap: () => context.push('/family/${patient.id}'),
-      child: Material(
+      child: CardDepth(radius: 18, child: Material(
         color: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: highlight ? AppColors.accent : const Color(0xFFEDE8DC), width: highlight ? 1.5 : 1)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: highlight ? AppColors.accent : AppColors.border, width: highlight ? 1.5 : 1)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.push('/family/${patient.id}'),
@@ -381,19 +381,19 @@ class _MemberRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: followUpDue ? AppColors.primary : AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
+                  decoration: BoxDecoration(color: followUpDue ? AppColors.fill : AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill)),
                   child: Text(
                     followUpDue ? 'Follow-up' : (visits == 0 ? 'No visits yet' : '$visits ${visits == 1 ? 'visit' : 'visits'}'),
-                    style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: followUpDue ? AppColors.onPrimary : AppColors.textSecondary),
+                    style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: followUpDue ? AppColors.onFill : AppColors.textSecondary),
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.chevron_right_rounded, color: Color(0xFFC9C2B0)),
+                Icon(Icons.chevron_right_rounded, color: AppColors.borderStrong),
               ]),
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

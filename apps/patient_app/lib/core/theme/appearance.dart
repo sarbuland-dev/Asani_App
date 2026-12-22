@@ -1,19 +1,20 @@
 import 'dart:ui' as ui;
 
-import 'package:asani_ui/asani_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Light, dark, or follow the phone (D-103, board P18). Until the user pulls the lamp cord for the first time the app
-/// follows the phone and the Account row says "System".
+import 'token_tear.dart';
+
+/// Light or dark (D-103, D-106, D-107). The app is light until the user drags the logo slider in Account (board P18); it
+/// does not follow the phone's own setting.
 enum Appearance {
-  system,
   light,
   dark;
 
-  String get label => switch (this) { system => 'System', light => 'Light', dark => 'Dark' };
+  String get label => switch (this) { light => 'Light', dark => 'Dark' };
 }
 
 const _prefsKey = 'appearance';
@@ -22,7 +23,7 @@ class AppearanceNotifier extends Notifier<Appearance> {
   @override
   Appearance build() {
     _load();
-    return Appearance.system;
+    return Appearance.light;
   }
 
   Future<void> _load() async {
@@ -39,27 +40,18 @@ class AppearanceNotifier extends Notifier<Appearance> {
 
 final appearanceProvider = NotifierProvider<AppearanceNotifier, Appearance>(AppearanceNotifier.new);
 
-/// The phone's own light / dark setting, kept up to date.
-class _PlatformBrightness extends Notifier<Brightness> with WidgetsBindingObserver {
+/// The theme shown for a moment while the user drags the logo slider, before it is chosen. Null the rest of the time.
+class _PreviewDark extends Notifier<bool?> {
   @override
-  Brightness build() {
-    WidgetsBinding.instance.addObserver(this);
-    ref.onDispose(() => WidgetsBinding.instance.removeObserver(this));
-    return WidgetsBinding.instance.platformDispatcher.platformBrightness;
-  }
-
-  @override
-  void didChangePlatformBrightness() => state = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+  bool? build() => null;
+  void show(bool? dark) => state = dark;
 }
 
-final platformBrightnessProvider = NotifierProvider<_PlatformBrightness, Brightness>(_PlatformBrightness.new);
+final _previewDarkProvider = NotifierProvider<_PreviewDark, bool?>(_PreviewDark.new);
 
-/// Is the app dark right now?
-bool resolveDark(Appearance a, Brightness platform) => switch (a) {
-      Appearance.dark => true,
-      Appearance.light => false,
-      Appearance.system => platform == Brightness.dark,
-    };
+/// Is the app drawn dark right now (the choice, or the preview while dragging)?
+final appDarkProvider =
+    Provider<bool>((ref) => ref.watch(_previewDarkProvider) ?? ref.watch(appearanceProvider) == Appearance.dark);
 
 /// Marks every widget dirty so the colours (read when each widget builds) are read again.
 void rebuildEverything() {
@@ -71,125 +63,134 @@ void rebuildEverything() {
   WidgetsBinding.instance.rootElement?.visitChildren(visit);
 }
 
+/// Switches the whole app at once, with no movement.
+void changeAppearance(WidgetRef ref, Appearance target) => ref.read(appearanceProvider.notifier).set(target);
+
 final appearanceHostKey = GlobalKey<AppearanceHostState>();
 
-/// Wraps the app. [switchTheme] takes a picture of the screen, changes the theme under it and lets the new theme
-/// spread out from a point with a soft edge, like the light of the lamp (board P18).
-class AppearanceHost extends StatefulWidget {
+/// Wraps the app and plays the token tear (board P18, D-106). When the user takes hold of the logo slider the screen
+/// becomes a paper token: a picture of the old theme lies on top and the real app, already in the new theme, is
+/// underneath. The tear follows the finger. Let go early and it closes; let go past halfway and it rips, the halves
+/// fly off and the new theme comes forward.
+class AppearanceHost extends ConsumerStatefulWidget {
   const AppearanceHost({super.key, required this.child});
   final Widget child;
 
   @override
-  State<AppearanceHost> createState() => AppearanceHostState();
+  ConsumerState<AppearanceHost> createState() => AppearanceHostState();
 }
 
-class AppearanceHostState extends State<AppearanceHost> with SingleTickerProviderStateMixin {
+class AppearanceHostState extends ConsumerState<AppearanceHost> with SingleTickerProviderStateMixin {
   final _boundary = GlobalKey();
-  late final AnimationController _c;
-  ui.Image? _old;
+  late final Ticker _ticker;
+  Duration _last = Duration.zero;
+  TokenTear? _tear;
+
+  /// The paper is still on the screen (the stars at the end don't count: the app is free again).
+  bool get tearing => _tear != null && !_tear!.paperGone;
 
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+    _ticker = createTicker(_tick);
   }
-  Offset _origin = Offset.zero;
 
   @override
   void dispose() {
-    _c.dispose();
-    _old?.dispose();
+    _ticker.dispose();
+    _tear?.dispose();
     super.dispose();
   }
 
-  /// Runs [apply] (which must flip the theme) and reveals the result from [origin] (global position).
-  Future<void> switchTheme(Offset origin, VoidCallback apply) async {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      apply();
-      return;
+  /// Takes hold of the token. [slider] is the slider's place on the screen. False when it can't (no picture, or a tear
+  /// is still running): the caller then switches without the movement.
+  bool begin(Rect slider) {
+    if (tearing) return false;
+    final last = _tear;
+    if (last != null) {
+      // Only the stars of the tear before are left: end them.
+      _ticker.stop();
+      ref.read(_previewDarkProvider.notifier).show(null);
+      WidgetsBinding.instance.addPostFrameCallback((_) => last.dispose());
     }
     ui.Image? shot;
+    final Size size;
     try {
-      final boundary = _boundary.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      shot = await boundary?.toImage(pixelRatio: MediaQuery.devicePixelRatioOf(context));
+      final box = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      size = box.size;
+      // Twice the size is sharp enough for the second it is on screen, and light on small phones.
+      shot = box.toImageSync(pixelRatio: MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0));
     } catch (_) {
-      shot = null;
+      return false;
     }
-    if (!mounted) return;
-    if (shot == null) {
-      apply();
-      return;
+    final fromDark = ref.read(appDarkProvider);
+    final tear = TokenTear(image: shot, size: size, slider: slider, fromDark: fromDark);
+    setState(() => _tear = tear);
+    ref.read(_previewDarkProvider.notifier).show(!fromDark);
+    _last = Duration.zero;
+    _ticker.start();
+    return true;
+  }
+
+  /// How far the knob has been dragged to the other side, 0–1.
+  void drag(double progress) => _tear?.drag(progress);
+
+  /// The finger is up. True when the theme changes.
+  bool release() {
+    final tear = _tear;
+    if (tear == null || !tear.release()) return false;
+    ref.read(appearanceProvider.notifier).set(tear.fromDark ? Appearance.light : Appearance.dark);
+    return true;
+  }
+
+  void _tick(Duration now) {
+    final tear = _tear;
+    if (tear == null) return;
+    final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.04);
+    _last = now;
+    tear.step(dt);
+    if (!tear.done) return;
+    _ticker.stop();
+    // Ripped: the choice is saved, the preview is no longer needed. Closed: this puts the old theme back.
+    ref.read(_previewDarkProvider.notifier).show(null);
+    void clear() {
+      if (!mounted) return;
+      setState(() => _tear = null);
+      // The picture may still be on the layer being replaced.
+      WidgetsBinding.instance.addPostFrameCallback((_) => tear.dispose());
     }
-    setState(() {
-      _old?.dispose();
-      _old = shot;
-      _origin = origin;
-    });
-    apply();
-    await _c.forward(from: 0);
-    if (!mounted) return;
-    setState(() {
-      _old?.dispose();
-      _old = null;
-    });
+
+    if (tear.ripped) {
+      clear();
+    } else {
+      // The picture stays until the old theme is drawn again under it: the flag, then every widget.
+      WidgetsBinding.instance.addPostFrameCallback((_) => WidgetsBinding.instance.addPostFrameCallback((_) => clear()));
+      WidgetsBinding.instance.scheduleFrame();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final old = _old;
-    return Stack(textDirection: TextDirection.ltr, children: [
-      Positioned.fill(child: RepaintBoundary(key: _boundary, child: widget.child)),
-      if (old != null)
-        Positioned.fill(
-          child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (_, _) => CustomPaint(painter: _RevealPainter(old, _origin, Curves.easeInOut.transform(_c.value) * 900)),
+    final tear = _tear;
+    final app = RepaintBoundary(key: _boundary, child: widget.child);
+    return Stack(textDirection: TextDirection.ltr, fit: StackFit.expand, children: [
+      // Always the same widgets, so the app under it keeps its state.
+      ColoredBox(
+        color: tear == null ? const Color(0x00000000) : const Color(0xFF00110F),
+        child: AnimatedBuilder(
+          animation: tear ?? kAlwaysDismissedAnimation,
+          child: app,
+          builder: (_, child) => Transform.scale(
+            scale: tear?.newScale ?? 1,
+            child: ClipRRect(
+              clipBehavior: tear == null ? Clip.none : Clip.antiAlias,
+              borderRadius: BorderRadius.circular(tear?.newCorner ?? 0),
+              child: child,
             ),
           ),
         ),
+      ),
+      if (tear != null) IgnorePointer(child: CustomPaint(painter: TokenTearPainter(tear))),
     ]);
-  }
-}
-
-class _RevealPainter extends CustomPainter {
-  _RevealPainter(this.image, this.origin, this.radius);
-  final ui.Image image;
-  final Offset origin;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.saveLayer(rect, Paint());
-    canvas.drawImageRect(image, Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()), rect, Paint());
-    if (radius > 0) {
-      final soft = (radius - 110).clamp(0.0, radius) / radius;
-      canvas.drawCircle(
-        origin,
-        radius,
-        Paint()
-          ..blendMode = BlendMode.dstOut
-          ..shader = ui.Gradient.radial(origin, radius, const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], [0, soft, 1]),
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _RevealPainter old) => old.radius != radius || old.image != image;
-}
-
-/// Switches the whole app to [target] with the reveal from [origin].
-Future<void> changeAppearance(WidgetRef ref, Appearance target, Offset origin) async {
-  final platform = ref.read(platformBrightnessProvider);
-  await appearanceHostKey.currentState?.switchTheme(origin, () {
-    AppColors.dark = resolveDark(target, platform);
-    ref.read(appearanceProvider.notifier).set(target);
-    WidgetsBinding.instance.addPostFrameCallback((_) => rebuildEverything());
-  });
-  if (appearanceHostKey.currentState == null) {
-    AppColors.dark = resolveDark(target, platform);
-    await ref.read(appearanceProvider.notifier).set(target);
   }
 }

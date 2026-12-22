@@ -127,7 +127,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           excludeSemantics: true,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: AppColors.primaryMid, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: AppColors.headerChip, borderRadius: BorderRadius.circular(20)),
             child: Row(children: [
               Container(
                 width: 58,
@@ -235,19 +235,16 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: _relation == r ? null : Border.all(color: AppColors.dark ? const Color(0xFF235347) : const Color(0xFFB9D3CA)),
+                        border: _relation == r ? null : Border.all(color: AppColors.tileEdge),
                         gradient: _relation == r
-                            ? const LinearGradient(colors: [AppColors.primaryMid, AppColors.primary])
-                            : LinearGradient(
-                                begin: const Alignment(-0.3, -1),
-                                end: const Alignment(0.3, 1),
-                                colors: AppColors.dark ? const [Color(0xFF163832), Color(0xFF163832)] : const [Color(0xFFE8F1EE), Color(0xFFCDE2DA)]),
+                            ? LinearGradient(colors: AppColors.dark ? [AppColors.fill, AppColors.fill] : const [AppColors.primaryMid, AppColors.primary])
+                            : AppColors.tileGradient,
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(_relation == r ? '✓ ${r.label}' : r.label,
                             style: AppText.labelSmall.copyWith(
-                                fontWeight: FontWeight.w700, color: _relation == r ? AppColors.onPrimary : AppColors.accent)),
+                                fontWeight: FontWeight.w700, color: _relation == r ? AppColors.onFill : AppColors.accent)),
                       ),
                     ),
                   ),
@@ -281,7 +278,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: _gender == g ? AppColors.primary : Colors.transparent,
+                        color: _gender == g ? AppColors.fill : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: FittedBox(
@@ -289,7 +286,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                         child: Text(g.label,
                             style: AppText.labelMedium.copyWith(
                                 fontSize: 13,
-                                color: _gender == g ? AppColors.onPrimary : AppColors.textSecondary,
+                                color: _gender == g ? AppColors.onFill : AppColors.textSecondary,
                                 fontWeight: _gender == g ? FontWeight.w700 : FontWeight.w600)),
                       ),
                     ),

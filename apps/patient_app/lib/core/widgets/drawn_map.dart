@@ -40,19 +40,24 @@ class _DrawnMapState extends State<DrawnMap> with SingleTickerProviderStateMixin
           child: SizedBox(
             height: widget.height,
             width: double.infinity,
-            child: AnimatedBuilder(
-              animation: _pulse,
-              builder: (_, _) => CustomPaint(painter: _MapPainter(widget.label, _pulse.value)),
-            ),
+            // Only the small pulse is drawn on every frame; the map and the pin are drawn once.
+            child: Stack(fit: StackFit.expand, children: [
+              RepaintBoundary(child: CustomPaint(painter: _MapPainter(_MapPart.ground, widget.label))),
+              RepaintBoundary(child: CustomPaint(painter: _MapPainter(_MapPart.pulse, widget.label, _pulse))),
+              RepaintBoundary(child: CustomPaint(painter: _MapPainter(_MapPart.pin, widget.label))),
+            ]),
           ),
         ),
       );
 }
 
+enum _MapPart { ground, pulse, pin }
+
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.label, this.t);
+  _MapPainter(this.part, this.label, [this.pulse]) : super(repaint: pulse);
+  final _MapPart part;
   final String label;
-  final double t;
+  final Animation<double>? pulse;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -62,8 +67,21 @@ class _MapPainter extends CustomPainter {
     canvas.save();
     canvas.translate((size.width - w * s) / 2, (size.height - h * s) / 2);
     canvas.scale(s);
+    switch (part) {
+      case _MapPart.ground:
+        _ground(canvas, w, h);
+      case _MapPart.pulse:
+        final t = pulse!.value;
+        canvas.drawCircle(const Offset(210, 32), 6 + 10 * (t < 0.5 ? t * 2 : (1 - t) * 2),
+            Paint()..color = AppColors.primary.withValues(alpha: 0.35 * (1 - t)));
+      case _MapPart.pin:
+        _pin(canvas);
+    }
+    canvas.restore();
+  }
 
-    canvas.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFECE8DD));
+  void _ground(Canvas canvas, double w, double h) {
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFECE8DD));
     final block = Paint()..color = const Color(0xFFE1DBCC);
     for (final r in const [
       Rect.fromLTWH(8, 6, 56, 30),
@@ -111,7 +129,7 @@ class _MapPainter extends CustomPainter {
       ..cubicTo(125, 62, 165, 54, 190, 48)
       ..cubicTo(200, 45, 207, 40, 210, 32);
     final dash = Paint()
-      ..color = AppColors.accent
+      ..color = AppColors.primary
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -121,14 +139,14 @@ class _MapPainter extends CustomPainter {
       }
     }
     // You.
-    canvas.drawCircle(const Offset(95, 72), 6.5, Paint()..color = AppColors.surface);
+    canvas.drawCircle(const Offset(95, 72), 6.5, Paint()..color = LightColors.surface);
     canvas.drawCircle(const Offset(95, 72), 4, Paint()..color = AppColors.info);
-    _text(canvas, 'You', const Offset(95, 60), 8, AppColors.textPrimary);
+    _text(canvas, 'You', const Offset(95, 60), 8, LightColors.textPrimary);
 
-    // Pulse under the pin.
-    canvas.drawCircle(const Offset(210, 32), 6 + 10 * (t < 0.5 ? t * 2 : (1 - t) * 2),
-        Paint()..color = AppColors.accent.withValues(alpha: 0.35 * (1 - t)));
-    // Pin.
+  }
+
+  /// The clinic's pin and name tag.
+  void _pin(Canvas canvas) {
     canvas.drawPath(
         Path()
           ..moveTo(210, 32)
@@ -136,15 +154,14 @@ class _MapPainter extends CustomPainter {
           ..arcToPoint(const Offset(219, 17), radius: const Radius.circular(9))
           ..cubicTo(219, 21, 216, 25, 210, 32)
           ..close(),
-        Paint()..color = AppColors.accent);
+        Paint()..color = AppColors.primary);
     canvas.drawCircle(const Offset(210, 17), 3.5, Paint()..color = AppColors.cream);
     // Name tag.
     final tag = _layout(label, 9, AppColors.cream);
     final tw = tag.width + 16;
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(222, 8, tw, 18), const Radius.circular(9)),
-        Paint()..color = AppColors.accent);
+        Paint()..color = AppColors.primary);
     tag.paint(canvas, Offset(222 + 8, 17 - tag.height / 2));
-    canvas.restore();
   }
 
   TextPainter _layout(String text, double size, Color color) => TextPainter(
@@ -160,5 +177,5 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.t != t || old.label != label;
+  bool shouldRepaint(_MapPainter old) => old.pulse != pulse || old.label != label;
 }

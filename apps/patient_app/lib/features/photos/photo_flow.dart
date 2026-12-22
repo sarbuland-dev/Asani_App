@@ -120,7 +120,7 @@ class _ChangePhotoSheet extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 96),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 62, height: 62, decoration: BoxDecoration(color: bg ?? AppColors.raised, shape: BoxShape.circle), child: Icon(icon, color: fg ?? AppColors.primary, size: 26)),
+                  Container(width: 62, height: 62, decoration: BoxDecoration(color: bg ?? AppColors.cream, shape: BoxShape.circle), child: Icon(icon, color: fg ?? AppColors.primary, size: 26)),
                   const SizedBox(height: 8),
                   Text(label, style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ]),

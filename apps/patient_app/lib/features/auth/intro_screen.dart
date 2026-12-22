@@ -66,7 +66,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kStatusBarLight,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.page,
         body: Column(
           children: [
             Expanded(
@@ -131,7 +131,7 @@ class _NextButton extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: AppColors.primary,
+        color: AppColors.fill,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -145,10 +145,10 @@ class _NextButton extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: last ? Gap.xl : 20),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (last) ...[
-                    Text('Get started', style: AppText.labelLarge.copyWith(color: AppColors.onPrimary)),
+                    Text('Get started', style: AppText.labelLarge.copyWith(color: AppColors.onFill)),
                     const SizedBox(width: Gap.sm),
                   ],
-                  const Icon(Icons.arrow_forward_rounded, color: AppColors.onPrimary, size: 26),
+                  Icon(Icons.arrow_forward_rounded, color: AppColors.onFill, size: 26),
                 ]),
               ),
             ),
@@ -314,8 +314,8 @@ class _Picture extends StatelessWidget {
     return SizedBox(
       width: _w + 28,
       child: Stack(children: [
-        layer(30, 0, 40, AppColors.primaryMid),
-        layer(16, 20, 20, AppColors.primaryLight),
+        layer(30, 0, 40, AppColors.dark ? const Color(0xFF2C6153) : AppColors.primaryMid),
+        layer(16, 20, 20, AppColors.dark ? const Color(0xFF3B7A68) : AppColors.primaryLight),
         Padding(padding: const EdgeInsets.only(top: 44), child: _card()),
       ]),
     );
@@ -329,7 +329,7 @@ class _Picture extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(24), boxShadow: AppColors.liftShadow),
       child: body,
     );
   }
@@ -340,8 +340,8 @@ Widget _doctorRow() => Row(children: [
         width: 46,
         height: 46,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-        child: Text('AM', style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
+        decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
+        child: Text('AM', style: AppText.labelMedium.copyWith(color: AppColors.onAvatar, fontWeight: FontWeight.w700)),
       ),
       const SizedBox(width: Gap.md),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -379,8 +379,8 @@ class _BookCard extends StatelessWidget {
         Container(
           height: 46,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(14)),
-          child: Text('Book token ›', style: AppText.labelMedium.copyWith(color: AppColors.onPrimary)),
+          decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(14)),
+          child: Text('Book token ›', style: AppText.labelMedium.copyWith(color: AppColors.onFill)),
         ),
       ]);
 }
@@ -437,15 +437,15 @@ class _TurnCard extends StatelessWidget {
               height: 30,
               margin: const EdgeInsets.only(right: 6),
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-              child: Text(s, style: AppText.labelMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w800)),
+              decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
+              child: Text(s, style: AppText.labelMedium.copyWith(color: AppColors.onAvatar, fontWeight: FontWeight.w800)),
             ),
           Container(
             width: 30,
             height: 30,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.info, shape: BoxShape.circle),
-            child: Icon(Icons.check_rounded, size: 18, color: AppColors.surface),
+            decoration: BoxDecoration(color: AppColors.turn, shape: BoxShape.circle),
+            child: Icon(Icons.check_rounded, size: 18, color: AppColors.onTurn),
           ),
           const Spacer(),
           Flexible(child: Text('4 alerts', style: AppText.labelSmall, overflow: TextOverflow.ellipsis)),
@@ -464,7 +464,7 @@ class _TurnCard extends StatelessWidget {
             const SizedBox(width: Gap.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Your turn now', style: AppText.labelLarge.copyWith(color: AppColors.surface, fontWeight: FontWeight.w800)),
+                Text('Your turn now', style: AppText.labelLarge.copyWith(color: AppColors.onTurn, fontWeight: FontWeight.w800)),
                 Text('Token A-11 · go to Dr. Ayesha', style: AppText.labelSmall.copyWith(color: AppColors.infoContainer)),
               ]),
             ),

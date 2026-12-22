@@ -179,4 +179,4 @@ When Sarbuland asks "what is left" or "is it ready", read this list out. It is n
 - Sites: clinic `asani-clinic-web.vercel.app`, Super Admin `asani-admin-web.vercel.app`; domain, store release, payments
   and production Supabase are postponed.
 
-- [ ] Dark theme (D-103, board P18): lamp switch, palette and Appearance row are built. Still to check screen by screen against the dark board (P1-P17b): hard-coded colours in some cards, tickets and illustrations, and a real-phone check.
+- [ ] Dark theme, depth and motion (D-104 to D-106) are built and compared with the board in pictures. Still to do on the real phone: look at both themes and check smoothness in profile or release mode (debug mode is always slow).

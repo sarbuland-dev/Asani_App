@@ -76,11 +76,11 @@ class _RingFacts {
 
   /// The chip at the top left of the big card and on a slim row.
   (String, Color, Color) get chip {
-    if (called) return ('Your turn', AppColors.info, AppColors.surface);
+    if (called) return ('Your turn', AppColors.turn, AppColors.onTurn);
     return switch (token.status) {
       TokenStatus.skipped => ('Turn passed', AppColors.warningContainer, AppColors.warningText),
       TokenStatus.onHold => ('On hold', AppColors.warningContainer, AppColors.warningText),
-      _ when inQueue && session == SessionStatus.running => ('Live now', AppColors.primary, AppColors.onPrimary),
+      _ when inQueue && session == SessionStatus.running => ('Live now', AppColors.fill, AppColors.onFill),
       _ when inQueue => ('Paused', AppColors.warningContainer, AppColors.warningText),
       _ => ('Booked', AppColors.raised, AppColors.textSecondary),
     };
@@ -135,7 +135,7 @@ class QueueRingCard extends ConsumerWidget {
               end: Alignment(0.4, 1),
               colors: [AppColors.surface, AppColors.dark ? AppColors.background : AppColors.raised],
             ),
-            boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.10), blurRadius: 30, offset: const Offset(0, 14))],
+            boxShadow: AppColors.liftShadow,
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -223,7 +223,7 @@ class _LiveChipState extends State<_LiveChip> with SingleTickerProviderStateMixi
           if (widget.pulsing) ...[
             SizedBox.square(
               dimension: 8,
-              child: AnimatedBuilder(
+              child: RepaintBoundary(child: AnimatedBuilder(
                 animation: _c,
                 builder: (_, _) => Stack(clipBehavior: Clip.none, children: [
                   const DecoratedBox(
@@ -239,7 +239,7 @@ class _LiveChipState extends State<_LiveChip> with SingleTickerProviderStateMixi
                       ),
                     ),
                 ]),
-              ),
+              )),
             ),
             const SizedBox(width: 7),
           ],
@@ -346,7 +346,7 @@ class _Bubbles extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < shown.length; i++) ...[
             i == 0 && serving != null
-                ? bubble(shown[i], bg: AppColors.primary, fg: AppColors.onPrimary)
+                ? bubble(shown[i], bg: AppColors.fill, fg: AppColors.onFill)
                 : (AppColors.dark
                     ? bubble(shown[i], bg: const Color(0xFF235347), fg: const Color(0xFFDAF1DE))
                     : bubble(shown[i], bg: AppColors.primaryContainer, fg: AppColors.primary)),
@@ -385,7 +385,7 @@ class _MiniTokenRow extends ConsumerWidget {
       onTap: () => context.push('/token/${token.id}'),
       child: Padding(
         padding: const EdgeInsets.only(bottom: Gap.md),
-        child: Material(
+        child: CardDepth(radius: 20, child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.border)),
           clipBehavior: Clip.antiAlias,
@@ -397,7 +397,7 @@ class _MiniTokenRow extends ConsumerWidget {
                 SizedBox.square(
                   dimension: 46,
                   child: CustomPaint(
-                    painter: _SmallRingPainter(value: f.fill, color: f.called ? AppColors.info : AppColors.accent),
+                    painter: _SmallRingPainter(value: f.fill, color: f.called ? AppColors.infoInk : AppColors.accent),
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(7),
@@ -428,7 +428,7 @@ class _MiniTokenRow extends ConsumerWidget {
               ]),
             ),
           ),
-        ),
+        )),
       ),
     );
   }

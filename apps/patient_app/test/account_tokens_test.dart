@@ -208,4 +208,14 @@ void main() {
     expect(find.text('Mobile number updated.'), findsOneWidget);
     expect(find.text('+92 300 7654321'), findsOneWidget);
   });
+
+  testWidgets('D-107 a first open is light even on a dark phone, with no System option', (t) async {
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    await start(t);
+    await go(t, '/account');
+    expect(AppColors.dark, isFalse);
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('System'), findsNothing);
+  });
 }

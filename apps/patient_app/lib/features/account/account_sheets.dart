@@ -113,7 +113,7 @@ Widget _quietButton(String label, VoidCallback? onPressed) => TextButton(
     );
 
 Future<void> showPrivacyPanel(BuildContext context) => _showPanel<void>(context, (ctx) {
-      final tile = AppColors.primaryContainer, ink = AppColors.primary;
+      final tile = AppColors.primaryContainer, ink = AppColors.accent;
       return _Panel(
         icon: Icons.shield_outlined,
         tile: tile,
@@ -198,8 +198,8 @@ Future<bool> showLogOutPanel(BuildContext context, {required String name, requir
         context,
         (ctx) => _Panel(
               icon: Icons.logout_rounded,
-              tile: AppColors.primary,
-              ink: AppColors.onPrimary,
+              tile: AppColors.fill,
+              ink: AppColors.onFill,
               title: 'Log out?',
               lead: 'You can sign in again any time with your email. Your tokens and family stay safe.',
               children: [
@@ -211,9 +211,9 @@ Future<bool> showLogOutPanel(BuildContext context, {required String name, requir
                   child: Row(children: [
                     CircleAvatar(
                       radius: 20,
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.avatar,
                       child: Text(Fmt.initials(name),
-                          style: AppText.labelSmall.copyWith(color: AppColors.onPrimary, fontSize: 13, fontWeight: FontWeight.w800)),
+                          style: AppText.labelSmall.copyWith(color: AppColors.onAvatar, fontSize: 13, fontWeight: FontWeight.w800)),
                     ),
                     const SizedBox(width: Gap.md),
                     Expanded(
@@ -309,7 +309,7 @@ class _DeletePanelState extends State<_DeletePanel> {
         ),
         const SizedBox(height: 14),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: AppColors.surface),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: LightColors.surface),
           onPressed: _ready ? () => Navigator.pop(context, true) : null,
           icon: const Icon(Icons.delete_outline_rounded, size: 20),
           label: const Text('Delete my account'),

@@ -219,11 +219,11 @@ class ClinicCard extends ConsumerWidget {
             '${f.distance == null ? '' : ', ${f.distance} away'}',
         excludeSemantics: true,
         onTap: () => context.push('/clinic/${clinic.id}'),
-        child: Material(
+        child: CardDepth(radius: 20, child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.primaryLight, width: 1.5),
+            side: BorderSide(color: AppColors.cardEdge, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
           elevation: 0,
@@ -247,9 +247,9 @@ class ClinicCard extends ConsumerWidget {
                       const SizedBox(width: Gap.sm),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
                         child: Text('View ›',
-                            style: AppText.labelSmall.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
+                            style: AppText.labelSmall.copyWith(color: AppColors.onFill, fontWeight: FontWeight.w700)),
                       ),
                     ]),
                     if (f.doctors.isNotEmpty) ...[
@@ -273,7 +273,7 @@ class ClinicCard extends ConsumerWidget {
               ]),
             ]),
           ),
-        ),
+        )),
       ),
     );
   }
@@ -330,11 +330,11 @@ class ClinicMiniCard extends ConsumerWidget {
       onTap: () => context.push('/clinic/${clinic.id}'),
       child: SizedBox(
         width: 220,
-        child: Material(
+        child: CardDepth(radius: 18, child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: AppColors.primaryLight, width: 1.5),
+            side: BorderSide(color: AppColors.cardEdge, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -354,7 +354,7 @@ class ClinicMiniCard extends ConsumerWidget {
               ]),
             ]),
           ),
-        ),
+        )),
       ),
     );
   }

@@ -313,7 +313,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                         width: 44,
                         height: 44,
                         clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(color: AppColors.primaryMid, shape: BoxShape.circle, border: Border.all(color: AppColors.onPrimary.withValues(alpha: 0.3))),
+                        decoration: BoxDecoration(color: AppColors.headerChip, shape: BoxShape.circle, border: Border.all(color: AppColors.onPrimary.withValues(alpha: 0.3))),
                         child: _photo == null
                             ? const Icon(Icons.photo_camera_outlined, color: AppColors.onPrimary, size: 22)
                             : Image.memory(_photo!, fit: BoxFit.cover, gaplessPlayback: true),
@@ -364,11 +364,11 @@ class _SlipPreview extends StatelessWidget {
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: name.isEmpty ? AppColors.border : AppColors.primary, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: name.isEmpty ? AppColors.border : AppColors.avatar, shape: BoxShape.circle),
               child: name.isEmpty
                   ? Icon(Icons.person_outline_rounded, color: AppColors.textSecondary)
                   : Text(Fmt.initials(name),
-                      style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontSize: 19, fontWeight: FontWeight.w700)),
+                      style: AppText.titleMedium.copyWith(color: AppColors.onAvatar, fontSize: 19, fontWeight: FontWeight.w700)),
             ),
           ),
           const SizedBox(width: 14),
@@ -406,7 +406,7 @@ class _GenderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Board P2 S-04: selected = solid green with cream text; others cream.
-    final fg = selected ? AppColors.onPrimary : AppColors.textPrimary;
+    final fg = selected ? AppColors.onFill : AppColors.textPrimary;
     return Semantics(
       button: true,
       selected: selected,
@@ -414,7 +414,7 @@ class _GenderTile extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: selected ? AppColors.primary : AppColors.raised,
+        color: selected ? AppColors.fill : AppColors.raised,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,

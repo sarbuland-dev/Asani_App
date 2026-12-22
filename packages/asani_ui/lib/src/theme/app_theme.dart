@@ -10,11 +10,25 @@ export 'page_transition.dart';
 export 'spacing.dart';
 export 'typography.dart';
 
+/// Marks a theme whose cards have depth: [AppCard] then draws its shadow and a small press movement. Only the patient
+/// app's theme has it; the clinic web keeps its flat cards (D-104).
+class AppDepth extends ThemeExtension<AppDepth> {
+  const AppDepth();
+
+  static bool of(BuildContext context) => Theme.of(context).extension<AppDepth>() != null;
+
+  @override
+  AppDepth copyWith() => this;
+
+  @override
+  AppDepth lerp(ThemeExtension<AppDepth>? other, double t) => this;
+}
+
 /// The app theme. Set [AppColors.dark] first: the colours are read when this runs (D-103).
 ThemeData buildAppTheme() {
   final dark = AppColors.dark;
-  final buttonFill = dark ? const Color(0xFFDAF1DE) : AppColors.primary;
-  final onButton = dark ? const Color(0xFF051F20) : AppColors.onPrimary;
+  final buttonFill = AppColors.fill;
+  final onButton = AppColors.onFill;
   final scheme = ColorScheme.fromSeed(
     brightness: dark ? Brightness.dark : Brightness.light,
     seedColor: AppColors.primary,
@@ -25,16 +39,17 @@ ThemeData buildAppTheme() {
     surface: AppColors.surface,
     error: AppColors.danger,
   );
-  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.button));
+  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(dark ? Radii.pill : Radii.button));
 
   return ThemeData(
     useMaterial3: true,
     pageTransitionsTheme: asaniPageTransitions,
+    extensions: const [AppDepth()],
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
+    scaffoldBackgroundColor: AppColors.scaffold,
     textTheme: AppText.textTheme(),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.scaffold,
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,

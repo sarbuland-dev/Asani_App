@@ -188,8 +188,8 @@ class _MemberHero extends ConsumerWidget {
           ExcludeSemantics(child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true))
         else
           DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF00221F), AppColors.navy, AppColors.primaryMid], stops: [0, 0.55, 1]),
+            decoration: BoxDecoration(
+              gradient: AppColors.albumGradient,
             ),
             child: Align(
               alignment: const Alignment(0, -0.35),
@@ -231,7 +231,7 @@ class _MemberHero extends ConsumerWidget {
               const SizedBox(height: 14),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.raised, foregroundColor: AppColors.primary, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.raised, foregroundColor: AppColors.accent, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
                   onPressed: () => changePhoto(context, ref, patient),
                   icon: const Icon(Icons.photo_camera_outlined, size: 20),
                   label: Text(bytes == null ? 'Add photo' : 'Change photo'),
@@ -394,7 +394,7 @@ class _VisitCard extends ConsumerWidget {
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
+      child: CardDepth(radius: 18, child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
@@ -434,7 +434,7 @@ class _VisitCard extends ConsumerWidget {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 }

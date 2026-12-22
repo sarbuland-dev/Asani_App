@@ -14,7 +14,7 @@ import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
 import '../../core/theme/appearance.dart';
 import 'account_sheets.dart';
-import 'appearance_sheet.dart';
+import 'logo_slider.dart';
 import 'phone_sheet.dart';
 import '../../data/repositories/repositories.dart';
 import '../home/home_screen.dart' show showCityPicker;
@@ -98,7 +98,7 @@ class AccountScreen extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: Entrance.list([
               card([
                 _Tile(
                   icon: Icons.notifications_none_rounded,
@@ -111,7 +111,13 @@ class AccountScreen extends ConsumerWidget {
                       : _toggleNotifications(context, ref, on),
                 ),
                 _Tile(icon: Icons.location_on_outlined, label: 'City', value: city, onTap: () => showCityPicker(context, ref)),
-                _Tile(icon: Icons.lightbulb_outline_rounded, label: 'Appearance', value: ref.watch(appearanceProvider).label, onTap: () => showAppearanceSheet(context)),
+                // Board P18: no sheet; the logo slider sits in the row (D-106).
+                _Tile(
+                  icon: Icons.contrast_rounded,
+                  label: 'Appearance',
+                  value: ref.watch(appearanceProvider).label,
+                  trailing: const LogoSlider(),
+                ),
                 // D-52: the login email can't be changed here.
                 _Tile(icon: Icons.mail_outline_rounded, label: 'Email', value: user.email),
                 // D-52 (S-4): the number is not verified; one number per Asani account.
@@ -225,7 +231,7 @@ class AccountScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: AppText.labelSmall,
               ),
-            ]),
+            ])),
           ),
         ],
       ),
@@ -320,10 +326,10 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = danger ? AppColors.dangerText : AppColors.onPrimary;
-    final soft = danger ? AppColors.dangerText : AppColors.onPrimaryMuted;
-    return Material(
-      color: danger ? AppColors.dangerContainer.withValues(alpha: 0.5) : AppColors.primary,
+    final ink = danger ? AppColors.dangerText : AppColors.onFill;
+    final soft = danger ? AppColors.dangerText : AppColors.onFillMuted;
+    return CardDepth(radius: 20, child: Material(
+      color: danger ? AppColors.dangerContainer.withValues(alpha: 0.5) : AppColors.fill,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: danger ? BorderSide(color: AppColors.danger.withValues(alpha: 0.25)) : BorderSide.none,
@@ -338,8 +344,8 @@ class _ActionCard extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                  color: danger ? AppColors.dangerContainer : AppColors.primaryMid, borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, size: 20, color: danger ? AppColors.dangerText : AppColors.primarySoft),
+                  color: danger ? AppColors.dangerContainer : AppColors.headerChip, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, size: 20, color: danger ? AppColors.dangerText : AppColors.onPrimary),
             ),
             const SizedBox(width: Gap.md),
             Expanded(
@@ -348,23 +354,25 @@ class _ActionCard extends StatelessWidget {
                 Text(subtitle, style: AppText.labelSmall.copyWith(color: soft)),
               ]),
             ),
-            Icon(Icons.chevron_right_rounded, color: danger ? AppColors.dangerText : AppColors.primarySoft),
+            Icon(Icons.chevron_right_rounded, color: danger ? AppColors.dangerText : AppColors.onFillMuted),
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
 class _Tile extends StatelessWidget {
   const _Tile(
-      {required this.icon, required this.label, this.value, this.chip, this.chipOn = false, this.action, this.onTap, this.last = false});
+      {required this.icon, required this.label, this.value, this.chip, this.chipOn = false, this.action, this.trailing, this.onTap, this.last = false});
   final IconData icon;
   final String label;
   final String? value;
 
   /// Green text button at the end (e.g. "Edit") instead of the chevron.
   final String? action;
+  /// A control at the end; the value then goes under the label.
+  final Widget? trailing;
   final String? chip;
   final bool chipOn;
   final VoidCallback? onTap;
@@ -387,11 +395,15 @@ class _Tile extends StatelessWidget {
             const SizedBox(width: Gap.md),
             // A row with a button (Mobile number) puts its value under the label, so
             // it is never cut; other values sit at the right edge.
-            if (action != null)
+            if (action != null || trailing != null)
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(label, style: AppText.bodyLarge.copyWith(fontSize: 15)),
-                  if (value != null) Text(value!, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
+                  if (value != null)
+                    Text(value!,
+                        style: trailing != null
+                            ? AppText.labelSmall.copyWith(fontSize: 12)
+                            : AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
                 ]),
               )
             else if (value != null) ...[
@@ -410,7 +422,7 @@ class _Tile extends StatelessWidget {
                     style: AppText.labelSmall.copyWith(
                         fontSize: 11, fontWeight: FontWeight.w600, color: chipOn ? AppColors.successText : AppColors.dangerText)),
               ),
-            if (value != null && action == null)
+            if (value != null && action == null && trailing == null)
               Expanded(
                 child: Text(value!,
                     maxLines: 1,
@@ -418,6 +430,7 @@ class _Tile extends StatelessWidget {
                     textAlign: TextAlign.end,
                     style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
               ),
+            ?trailing,
             if (action != null) ...[
               const SizedBox(width: Gap.sm),
               Container(
