@@ -61,10 +61,11 @@ Source of truth: `packages/asani_ui/lib/src/theme/colors.dart`; screens: the Art
 
 Shapes: buttons are rounded rectangles (16, height 54), cards 18, green headers have a 30 bottom radius.
 
-Dark mode (D-103, built; board P18): page `#051F20`, card `#0B2B26`, raised / chips `#163832`, line `#163832` (strong `#235347`), text `#DAF1DE`,
-muted text `#8EB69B`, header stays `#004741`, nav `#00332E`, accent (text and icons on the page) and buttons mint `#6BD1B5` with `#02211C` text.
-In code: `AppColors.dark` flips the neutral and status tokens; `AppColors.accent` is the green for text and icons (forest on light, mint on dark);
-`AppColors.raised` is the cream chip fill. The clinic web uses `LightColors` (the same tokens as constants) and has no dark mode.
+Dark mode (D-103, D-104; board, dark screens): page `#051F20`, card `#0B2B26`, raised / chips / line `#163832` (strong line `#235347`), text
+`#DAF1DE`, muted text `#8EB69B`; headers are a green gradient, main buttons are mint `#DAF1DE` pills with `#051F20` text.
+In code: `AppColors.dark` flips the tokens. Use `accent` for green text and icons on the page, `fill` / `onFill` / `onFillMuted` for main buttons
+and filled cards, `raised` for chips, `turn` / `onTurn` for "Your turn". `onPrimary` is only for forest areas (headers): it is unreadable on `fill` in dark.
+The clinic web uses `LightColors` and has no dark mode.
 
 All text/background pairs must meet **WCAG AA** (4.5:1 for body text). Placeholders use `textSecondary`.
 
@@ -99,7 +100,8 @@ here instead. Nothing smaller than `labelSmall` (12).
 
 - Spacing scale: `4, 8, 12, 16, 24, 32, 48`. Screen padding: `16`.
 - Radius: cards `16`, buttons `12`, chips `999` (pill), bottom sheets `24` top corners.
-- Elevation: cards use a 1px `border` + no shadow; only bottom sheets and the active token banner use soft shadow.
+- Elevation (patient app, D-104): cards `AppColors.cardShadow`, lifted cards and tickets `liftShadow`, tiles `tileShadow`. `AppCard` has it built in;
+  wrap any other card in `CardDepth`. The clinic web stays flat: 1px `border`, no shadow.
 - Minimum tap target: **48 × 48 dp**.
 
 ### 3.4 Icons
@@ -511,10 +513,13 @@ Android notification channels: `queue_alerts` (high importance, sound + vibratio
 
 ## 9. Motion
 
-- Page transitions (board P11, D-63), patient app, both platforms: a page that opens on top (clinic, doctor, booking,
-  token, notifications…) slides in from the right with a soft shadow; the old page moves a third to the left and dims.
-  About 300 ms. Back or a swipe from the left edge reverses it. Bottom tabs switch instantly. With "Remove animations"
-  on, the page just appears.
+- Page transitions (D-105, `AsaniPageTransitionsBuilder`): a page that opens on top slides in as a rounded card with a shadow; the old page
+  moves back, shrinks and dims. 380 ms, back 320 ms; a swipe from the left edge reverses it. *Token booked* rises from below; intro and login settle in.
+- Tabs (`TabStage`): the new tab slides in a little from its side, 320 ms. Steps and inner tabs use `SlideSwitcher`.
+- Cards of a page come in one after another (`Entrance`), only the first time. Cards sink a little when pressed (`PressScale`).
+- Theme change (D-106): the logo slider in Account tears the old screen away like a paper token. The app starts in Light and does not follow the phone (D-107).
+- Anything that loops forever sits in its own `RepaintBoundary`. No `BackdropFilter` over something that moves.
+- With "Remove animations" on, pages just appear and nothing moves (`Motion.reduced`).
 - Queue number changes: count-up/down animation 300 ms.
 - "Your turn" pulse: 1.2 s loop, disabled when the OS "reduce motion" setting is on.
 

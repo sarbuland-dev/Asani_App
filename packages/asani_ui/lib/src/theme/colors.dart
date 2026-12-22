@@ -35,6 +35,26 @@ abstract final class AppColors {
   static const onPrimaryMuted = Color(0xFFC6D8D2);
   static const secondary = Color(0xFF0B5A52);
 
+  // ---- strong fills (board -Dark pages): forest with cream on light, mint with near-black text on dark (D-104)
+  /// Buttons, selected chips and days, "Live" pills, icon boxes.
+  static Color get fill => dark ? const Color(0xFFDAF1DE) : primary;
+  static Color get onFill => dark ? const Color(0xFF051F20) : onPrimary;
+  static Color get onFillMuted => dark ? const Color(0xFF235347) : onPrimaryMuted;
+
+  /// Round initials and quieter solid fills: forest on light, the header green on dark. Text on it is [onAvatar].
+  static Color get avatar => dark ? const Color(0xFF235347) : primary;
+  static Color get onAvatar => dark ? const Color(0xFFDAF1DE) : onPrimary;
+
+  /// Background of the white pages (booking, token, login). White on light; clear on
+  /// dark, like [scaffold].
+  static Color get page => dark ? const Color(0x00000000) : surface;
+
+  /// Background of every other page. Clear on dark, where [pageGlow] behind the page is the background.
+  static Color get scaffold => dark ? const Color(0x00000000) : background;
+
+  /// The half circles punched out of tickets on a white page: the colour of the page behind them.
+  static Color get notch => dark ? background : surface;
+
   /// Darkest green: the floating nav and clinic card covers.
   static const navy = Color(0xFF00332E);
   static const primaryDeep = Color(0xFF00221F);
@@ -76,6 +96,54 @@ abstract final class AppColors {
 
   static Color get infoContainer => dark ? const Color(0xFF0C2E44) : const Color(0xFFE0F2FE);
 
+  /// Solid blue behind "Your turn" content. White-ish text on it is [onTurn].
+  static Color get turn => dark ? const Color(0xFF1E4C6E) : info;
+  static const onTurn = Color(0xFFFFFFFF);
+
+  /// Round buttons on the "Your turn" screen.
+  static Color get turnChip => dark ? const Color(0xFF163A56) : infoDark;
+
+  /// The queue alert that drops in from the bottom. Cream text on it in both modes.
+  static Color get toast => dark ? const Color(0xFF235347) : const Color(0xFF1A2A27);
+
+  /// Edge of the clinic and doctor result cards.
+  static Color get cardEdge => dark ? const Color(0xFF5E9478) : primaryLight;
+
+  /// The two green cards on Home: the ends of their gradient.
+  static (Color, Color) get actionCard =>
+      dark ? const (Color(0xFF163832), Color(0xFF2A6153)) : const (primary, primaryLight);
+
+  /// "Jumma break" chips: fill, edge, text.
+  static (Color, Color, Color) get breakChip => dark
+      ? const (Color(0xFF2A2416), Color(0xFF4A3D1F), Color(0xFFF3C98B))
+      : const (Color(0xFFFFF8EA), Color(0xFFE7D7B5), Color(0xFF7A5A22));
+
+  /// Speciality and relation tiles: soft green on light, raised dark green on dark; [tileEdge] is the border.
+  static LinearGradient get tileGradient => LinearGradient(
+      begin: const Alignment(-0.3, -1),
+      end: const Alignment(0.3, 1),
+      colors: dark ? const [Color(0xFF1B4038), Color(0xFF163832)] : const [Color(0xFFE8F1EE), Color(0xFFCDE2DA)]);
+  static Color get tileEdge => dark ? const Color(0xFF235347) : const Color(0xFFB9D3CA);
+
+  /// Photo cards of the family album: the card, the striped empty photo and its caption.
+  static Color get polaroid => dark ? const Color(0xFF0B2B26) : const Color(0xFFFFFFFF);
+  static (Color, Color) get polaroidStripes =>
+      dark ? const (Color(0xFF163832), Color(0xFF123029)) : const (Color(0xFFF0EDE4), Color(0xFFE9E4D7));
+
+  /// The full green pages (family album, add-a-photo, profile).
+  static LinearGradient get albumGradient => LinearGradient(
+      begin: const Alignment(-0.3, -1),
+      end: const Alignment(0.3, 1),
+      colors: dark
+          ? const [Color(0xFF00221F), Color(0xFF0B2B26), Color(0xFF235347)]
+          : const [Color(0xFF00221F), navy, primaryMid],
+      stops: const [0, 0.55, 1]);
+
+  /// One colour per person in the family charts (rings, tracks, avatars).
+  static List<Color> get people => dark
+      ? const [Color(0xFFDAF1DE), Color(0xFFF3C98B), Color(0xFF7CCDB5), Color(0xFF8EC5F0)]
+      : const [primary, lime, primaryLight, primarySoft];
+
   // ---- follow-ups (approved exception: lime 400)
   static const lime = Color(0xFF8DAE3A);
   static const limeLight = Color(0xFF9DBB4C);
@@ -83,38 +151,62 @@ abstract final class AppColors {
   static const onLimeMuted = Color(0xFF2E4A0A);
 
   /// Fill for chips and switches with cream text on the green header.
-  static Color get headerChip => dark ? const Color(0xFF235347) : const Color(0xFF0B5A52);
+  static Color get headerChip => dark ? const Color(0xFF2C6153) : const Color(0xFF0B5A52);
 
   /// Back button / chips on the grey header of a finished token (board P5 S-11 Completed).
-  static const headerChipGrey = Color(0xFF717E79);
+  static Color get headerChipGrey => dark ? const Color(0xFF2F6455) : const Color(0xFF717E79);
   static Color get avatarWarm => dark ? const Color(0xFF2A2416) : const Color(0xFFFEF3E2);
   static Color get avatarCool => dark ? const Color(0xFF123C36) : const Color(0xFFDCE9E5);
 
-  /// Header gradient used across screens: almost flat forest on light, a soft green-to-deep gradient on dark.
+  /// Header gradient used across screens: flat forest with a soft light at the top on light, a soft green-to-deep
+  /// gradient on dark. Nearly vertical, so nothing shows a seam at the top edge.
   static LinearGradient get headerGradient => dark
-      ? const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF235347), Color(0xFF163832)])
-      : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [primaryMid, primary]);
+      ? const LinearGradient(begin: Alignment(-0.25, -1), end: Alignment(0.25, 1), colors: [Color(0xFF235347), Color(0xFF163832)])
+      : const LinearGradient(begin: Alignment(0.5, -1), end: Alignment(-0.3, 1), colors: [Color(0xFF07524B), primary], stops: [0, 0.75]);
 
-  /// The coloured page header (board stacked-pills palette): flat forest on light; on dark a gradient with a
-  /// soft shadow under it so it floats above the page.
+  /// The coloured page header: it floats above the page with a soft shadow (board, D-104).
   static BoxDecoration headerBox([double radius = 30]) => BoxDecoration(
-        color: dark ? null : primary,
-        gradient: dark ? headerGradient : null,
+        gradient: headerGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-        boxShadow: dark ? const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))] : null,
+        boxShadow: dark
+            ? const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))]
+            : const [BoxShadow(color: Color(0x2E00332E), blurRadius: 22, offset: Offset(0, 8))],
       );
 
-  /// Depth under cards. Dark only: on light the borders carry it.
-  static List<BoxShadow> get cardShadow =>
-      dark ? const [BoxShadow(color: Color(0x61000000), blurRadius: 16, offset: Offset(0, 6))] : const [];
+  /// Depth under cards (board: 0 6 16 forest 8% on light, black 38% on dark).
+  static List<BoxShadow> get cardShadow => dark
+      ? const [BoxShadow(color: Color(0x61000000), blurRadius: 16, offset: Offset(0, 6))]
+      : const [BoxShadow(color: Color(0x1400332E), blurRadius: 16, offset: Offset(0, 6))];
+
+  /// Deeper shadow for the one card that matters most on a screen (live token, booking summary, slip).
+  static List<BoxShadow> get liftShadow => dark
+      ? const [BoxShadow(color: Color(0x80000000), blurRadius: 28, offset: Offset(0, 14))]
+      : const [
+          BoxShadow(color: Color(0x1F00332E), blurRadius: 30, offset: Offset(0, 14)),
+          BoxShadow(color: Color(0x0D00332E), blurRadius: 6, offset: Offset(0, 2)),
+        ];
+
+  /// Small shadow under solid icon tiles and buttons on cards.
+  static List<BoxShadow> get tileShadow => dark
+      ? const [BoxShadow(color: Color(0x4D000000), blurRadius: 10, offset: Offset(0, 4))]
+      : const [BoxShadow(color: Color(0x2600332E), blurRadius: 10, offset: Offset(0, 4))];
+
+  /// The dark page: near-black green with a soft light from the top left corner. Null on light (flat page colour).
+  static BoxDecoration? get pageGlow => dark
+      ? const BoxDecoration(
+          color: Color(0xFF051F20),
+          gradient: RadialGradient(
+              center: Alignment.topLeft, radius: 1.3, colors: [Color(0xFF274534), Color(0xFF051F20)], stops: [0, 0.6]),
+        )
+      : null;
 
   /// Card covers (clinic cards) and dark tickets.
-  static const coverGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [primaryDeep, navy, primaryMid],
-    stops: [0, 0.65, 1],
-  );
+  static LinearGradient get coverGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark ? const [primaryDeep, Color(0xFF0B2B26), Color(0xFF235347)] : const [primaryDeep, navy, primaryMid],
+        stops: const [0, 0.65, 1],
+      );
 
   /// Clinic card covers (board P2, 2026-11-29): soft pastel tops, an approved
   /// exception to the forest + cream palette. Green, peach, lavender, blue.
@@ -148,16 +240,16 @@ abstract final class AppColors {
 
   /// Header of a finished (completed / cancelled) token.
   static LinearGradient get finishedGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [textSecondary, slate],
-  );
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark ? const [Color(0xFF235347), Color(0xFF163832)] : const [Color(0xFF5D6B66), slate],
+      );
 
-  static const calledGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [infoDark, info],
-  );
+  static LinearGradient get calledGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark ? const [Color(0xFF163A56), Color(0xFF1E4C6E)] : const [infoDark, info],
+      );
 }
 
 /// The same colours as [AppColors] in light mode, as constants. The clinic web has no dark mode and uses these, so

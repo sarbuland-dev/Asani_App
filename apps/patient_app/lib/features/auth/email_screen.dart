@@ -55,7 +55,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kStatusBarLight,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.page,
         body: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             child: ConstrainedBox(

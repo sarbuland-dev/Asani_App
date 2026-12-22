@@ -105,7 +105,7 @@ class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTicker
           icon: Icons.confirmation_number_outlined,
           label: '$live live ${live == 1 ? 'token' : 'tokens'}',
           color: AppColors.primaryContainer,
-          onColor: AppColors.primary,
+          onColor: AppColors.accent,
           onTap: widget.onLiveTokens,
         ),
       if (followUps > 0)
@@ -114,7 +114,7 @@ class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTicker
           label: '$followUps ${followUps == 1 ? 'follow-up' : 'follow-ups'}',
           // Lime marks follow-ups, as on Home.
           color: AppColors.lime.withValues(alpha: 0.18),
-          onColor: AppColors.onLimeMuted,
+          onColor: AppColors.dark ? AppColors.limeLight : AppColors.onLimeMuted,
           onTap: widget.onFollowUps,
         ),
     ];
@@ -125,7 +125,7 @@ class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTicker
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.border),
-        boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10))],
+        boxShadow: AppColors.liftShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -152,7 +152,7 @@ class _FamilySummaryCardState extends State<FamilySummaryCard> with SingleTicker
 
 /// The colour of the member at [index] (most visits first).
 Color memberColor(int index) =>
-    const [AppColors.primary, AppColors.lime, AppColors.primaryLight, AppColors.primarySoft][index % 4];
+    AppColors.people[index % 4];
 
 /// A small round avatar with the member's initials.
 class MemberDot extends StatelessWidget {

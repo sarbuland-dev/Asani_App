@@ -54,9 +54,9 @@ class PersonPhoto extends ConsumerWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(shape: shape, borderRadius: radius, color: background ?? (dark ? AppColors.primary : AppColors.primaryContainer)),
+        decoration: BoxDecoration(shape: shape, borderRadius: radius, color: background ?? (dark ? AppColors.avatar : AppColors.primaryContainer)),
         child: Text(Fmt.initials(name),
-            style: AppText.labelMedium.copyWith(color: foreground ?? (dark ? AppColors.onPrimary : AppColors.accent), fontWeight: FontWeight.w700, fontSize: size * 0.3)),
+            style: AppText.labelMedium.copyWith(color: foreground ?? (dark ? AppColors.onAvatar : AppColors.accent), fontWeight: FontWeight.w700, fontSize: size * 0.3)),
       ),
     );
   }

@@ -108,8 +108,9 @@ class _DoctorsTabState extends ConsumerState<DoctorsTab> {
             mainAxisExtent: 84 + 36 * MediaQuery.textScalerOf(context).scale(14) / 14,
           ),
           children: [
-            for (final s in tiles) _SpecialityTile(s: s, onTap: () => setState(() => _picked = s)),
-            if (!_more) _SpecialityTile(s: null, onTap: () => setState(() => _more = true)),
+            for (final (i, s) in tiles.indexed)
+              Entrance(index: i ~/ 3 + i % 3, child: _SpecialityTile(s: s, onTap: () => setState(() => _picked = s))),
+            if (!_more) Entrance(index: 5, child: _SpecialityTile(s: null, onTap: () => setState(() => _more = true))),
           ],
         ),
       ],
@@ -200,7 +201,7 @@ class _SpecialityTile extends StatelessWidget {
       label: sp == null ? 'More specialities' : sp.display,
       excludeSemantics: true,
       onTap: onTap,
-      child: Material(
+      child: CardDepth(radius: 18, child: Material(
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -208,12 +209,8 @@ class _SpecialityTile extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFB9D3CA)),
-              gradient: const LinearGradient(
-                begin: Alignment(-0.3, -1),
-                end: Alignment(0.3, 1),
-                colors: [Color(0xFFE8F1EE), Color(0xFFCDE2DA)],
-              ),
+              border: Border.all(color: AppColors.tileEdge),
+              gradient: AppColors.tileGradient,
             ),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -237,11 +234,11 @@ class _SpecialityTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.labelSmall.copyWith(fontSize: 11, color: const Color(0xFF3D5D57))),
+                  style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.dark ? AppColors.textSecondary : const Color(0xFF3D5D57))),
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -382,6 +379,7 @@ class _DoctorCardView extends ConsumerWidget {
           color: canBook ? AppColors.surface : AppColors.background,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.border),
+          boxShadow: canBook ? AppColors.cardShadow : null,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           head,
@@ -452,7 +450,7 @@ class _DoctorCardView extends ConsumerWidget {
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
-                side: const BorderSide(color: AppColors.primary, width: 1.5),
+                side: BorderSide(color: AppColors.accent, width: 1.5),
                 backgroundColor: AppColors.surface,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -501,8 +499,8 @@ Future<void> showLocationPrimer(BuildContext context, WidgetRef ref) async {
                 child: Container(
                   width: 62,
                   height: 62,
-                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                  child: const Icon(Icons.location_on_outlined, size: 30, color: AppColors.onPrimary),
+                  decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+                  child: Icon(Icons.location_on_outlined, size: 30, color: AppColors.onFill),
                 ),
               ),
             ),

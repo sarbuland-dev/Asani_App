@@ -47,13 +47,13 @@ class TokenTicket extends ConsumerWidget {
     final running = isToday && session == SessionStatus.running;
 
     final (chip, chipFg, chipBg, dot) = called
-        ? ('Your turn', AppColors.info, AppColors.infoContainer, true)
+        ? ('Your turn', AppColors.infoInk, AppColors.infoContainer, true)
         : skipped
             ? ('Turn passed', AppColors.warning, AppColors.warningContainer, false)
             : !isToday
             ? (Fmt.shortDay(token.date), AppColors.textSecondary, AppColors.muted, false)
             : switch (session) {
-                SessionStatus.running => ('Live', AppColors.primary, AppColors.primaryContainer, true),
+                SessionStatus.running => ('Live', AppColors.accent, AppColors.primaryContainer, true),
                 SessionStatus.paused => ('Paused', AppColors.warning, AppColors.warningContainer, false),
                 SessionStatus.notStarted => ('Not started', AppColors.textSecondary, AppColors.muted, false),
                 _ => ('Today', AppColors.textSecondary, AppColors.muted, false),
@@ -81,7 +81,7 @@ class TokenTicket extends ConsumerWidget {
       small = '';
     }
 
-    final codeColor = called ? AppColors.info : AppColors.accent;
+    final codeColor = called ? AppColors.infoInk : AppColors.accent;
     return Semantics(
       button: true,
       label: 'Token ${token.label} for ${token.patientSnapshot.name} with ${doctor?.name ?? 'the doctor'} '
@@ -241,8 +241,8 @@ class ActiveTokenBanner extends ConsumerWidget {
                     Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                      child: const Icon(Icons.arrow_forward_rounded, color: AppColors.onPrimary),
+                      decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+                      child: Icon(Icons.arrow_forward_rounded, color: AppColors.onFill),
                     ),
                   ]),
                 ],
@@ -280,7 +280,7 @@ class TokenListCard extends ConsumerWidget {
     final (chipText, chipBg, chipFg) = sessionOver && !missed
         ? ('Session over', AppColors.raised, AppColors.textSecondary)
         : switch (status) {
-            TokenStatus.called => ('● Your turn', AppColors.infoContainer, AppColors.info),
+            TokenStatus.called => ('● Your turn', AppColors.infoContainer, AppColors.infoInk),
             TokenStatus.completed => ('✓ Completed', AppColors.successContainer, AppColors.successText),
             TokenStatus.cancelled => ('Cancelled', AppColors.dangerContainer, AppColors.dangerText),
             TokenStatus.noShow => ('Missed', AppColors.warningContainer, AppColors.warningText),
@@ -346,7 +346,7 @@ class TokenListCard extends ConsumerWidget {
       child: Semantics(
         button: true,
         label: 'Token ${token.label}, ${token.patientSnapshot.name}, $sub. ${chipText.replaceAll(RegExp(r'[●✓] '), '')}',
-        child: Material(
+        child: CardDepth(radius: 18, child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.border)),
           clipBehavior: Clip.antiAlias,
@@ -361,20 +361,20 @@ class TokenListCard extends ConsumerWidget {
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: tileDark ? (status == TokenStatus.called ? AppColors.info : AppColors.primary) : AppColors.raised,
+                        color: tileDark ? (status == TokenStatus.called ? AppColors.turn : AppColors.fill) : AppColors.raised,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text('TOKEN',
                             style: AppText.overline.copyWith(
-                                fontSize: 8, letterSpacing: 0.8, color: tileDark ? AppColors.onPrimaryMuted : AppColors.textSecondary)),
+                                fontSize: 8, letterSpacing: 0.8, color: tileDark ? AppColors.onFillMuted : AppColors.textSecondary)),
                         FittedBox(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Text(token.label,
                                 style: AppText.titleMedium.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: tileDark ? AppColors.onPrimary : (tileMuted ? AppColors.textMuted : AppColors.accent),
+                                  color: tileDark ? AppColors.onFill : (tileMuted ? AppColors.textMuted : AppColors.accent),
                                   decoration: cancelled ? TextDecoration.lineThrough : null,
                                   decorationColor: AppColors.textMuted,
                                 )),
@@ -409,7 +409,7 @@ class TokenListCard extends ConsumerWidget {
               ]),
             ),
           ),
-        ),
+        )),
       ),
     );
   }

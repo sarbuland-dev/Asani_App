@@ -52,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(20, Gap.lg, 20, bottomClearance(context)),
                 sliver: SliverList.list(
-                  children: [
+                  children: Entrance.list([
                     if (active.isNotEmpty)
                       _ActiveTokens(tokens: active)
                     else if (lastVisit != null)
@@ -98,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
                             : [for (final (i, c) in list.take(3).indexed) ClinicCard(clinic: c, position: i)],
                       ),
                     ],
-                  ],
+                  ]),
                 ),
               ),
             ],
@@ -162,7 +162,7 @@ class _Header extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: AppColors.raised,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.primaryLight, width: 2),
+                          border: Border.all(color: AppColors.cardEdge, width: 2),
                         ),
                         child: self == null
                             ? Text(Fmt.initials(name), style: AppText.titleMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800))
@@ -176,7 +176,7 @@ class _Header extends ConsumerWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(color: AppColors.primaryMid, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.headerChip, shape: BoxShape.circle),
                   child: const Center(child: NotificationsBell(color: AppColors.onPrimary)),
                 ),
               ]),
@@ -195,7 +195,7 @@ class _Header extends ConsumerWidget {
                 ),
                 const SizedBox(width: Gap.md),
                 Material(
-                  color: AppColors.primaryMid,
+                  color: AppColors.headerChip,
                   shape: const StadiumBorder(),
                   child: InkWell(
                     customBorder: const StadiumBorder(),
@@ -228,7 +228,7 @@ class _Cream extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20), boxShadow: AppColors.liftShadow),
         child: child,
       );
 }
@@ -240,14 +240,14 @@ Widget _chip(String text, Color bg, Color fg) => Container(
     );
 
 Widget _darkButton(String label, VoidCallback onTap) => Material(
-      color: AppColors.primary,
+      color: AppColors.fill,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: SizedBox(
           height: 44,
-          child: Center(child: Text(label, style: AppText.labelMedium.copyWith(color: AppColors.onPrimary))),
+          child: Center(child: Text(label, style: AppText.labelMedium.copyWith(color: AppColors.onFill))),
         ),
       ),
     );
@@ -285,6 +285,7 @@ class _ActiveTokensState extends State<_ActiveTokens> {
         ),
         Positioned.fill(
           child: PageView.builder(
+            clipBehavior: Clip.none, // the card's shadow is wider than the page
             itemCount: tokens.length,
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (_, i) => Padding(
@@ -333,11 +334,11 @@ class _ActiveTokenCard extends ConsumerWidget {
     final running = isToday && session == SessionStatus.running;
 
     final (chipText, chipBg, chipFg) = called
-        ? ('● Your turn', AppColors.info, AppColors.surface)
+        ? ('● Your turn', AppColors.turn, AppColors.onTurn)
         : skipped
             ? ('Turn passed', AppColors.warningContainer, AppColors.warningText)
             : running
-                ? ('● Live', AppColors.primary, AppColors.onPrimary)
+                ? ('● Live', AppColors.fill, AppColors.onFill)
                 : (isToday ? 'Today' : Fmt.shortDay(token.date), AppColors.surface, AppColors.accent);
 
     final serving = pos == null || pos.day.currentToken == 0 ? null : '${token.tokenPrefix}-${pos.day.currentToken}';
@@ -389,7 +390,7 @@ class _ActiveTokenCard extends ConsumerWidget {
                     style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text(token.label,
                     style: AppText.tokenDisplaySmall.copyWith(
-                        fontSize: 40, letterSpacing: -0.8, color: called ? AppColors.info : AppColors.accent)),
+                        fontSize: 40, letterSpacing: -0.8, color: called ? AppColors.infoInk : AppColors.accent)),
               ]),
             ),
             const SizedBox(width: Gap.sm),
@@ -448,9 +449,9 @@ class _BookAgainCard extends ConsumerWidget {
             width: 52,
             height: 52,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
             child: Text(Fmt.initials(doctor?.name ?? ''),
-                style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
+                style: AppText.labelLarge.copyWith(color: AppColors.onAvatar, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: Gap.md),
           Expanded(
@@ -518,8 +519,8 @@ class _SearchCards extends StatelessWidget {
             icon: Icons.local_hospital_outlined,
             title: 'Search by clinic',
             sub: 'Find a clinic by name or area',
-            begin: AppColors.primary,
-            end: AppColors.primaryLight,
+            begin: AppColors.actionCard.$1,
+            end: AppColors.actionCard.$2,
             onTap: () => context.push('/search'),
           ),
         ),
@@ -529,8 +530,8 @@ class _SearchCards extends StatelessWidget {
             icon: Icons.medical_services_outlined,
             title: 'Search by doctor',
             sub: 'Pick a speciality near you',
-            begin: AppColors.primaryLight,
-            end: AppColors.primary,
+            begin: AppColors.actionCard.$2,
+            end: AppColors.actionCard.$1,
             onTap: () => context.push('/search?tab=doctors'),
           ),
         ),
@@ -562,7 +563,7 @@ class _SearchCard extends StatelessWidget {
       label: '$title. $sub',
       excludeSemantics: true,
       onTap: onTap,
-      child: Material(
+      child: CardDepth(radius: 20, child: Material(
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -589,7 +590,7 @@ class _SearchCard extends StatelessWidget {
                 child: Container(
                   width: 28,
                   height: 28,
-                  decoration: const BoxDecoration(color: AppColors.primaryMid, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.headerChip, shape: BoxShape.circle),
                   child: const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.onPrimary),
                 ),
               ),
@@ -614,7 +615,7 @@ class _SearchCard extends StatelessWidget {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -678,7 +679,7 @@ class _HowItWorksState extends State<_HowItWorks> with TickerProviderStateMixin 
               ),
             ]),
             const SizedBox(height: Gap.md),
-            AnimatedBuilder(
+            RepaintBoundary(child: AnimatedBuilder(
               animation: Listenable.merge([_turn, _float]),
               builder: (context, _) {
                 final on = still ? -1 : (_turn.value * 3).floor().clamp(0, 2);
@@ -691,7 +692,9 @@ class _HowItWorksState extends State<_HowItWorks> with TickerProviderStateMixin 
                       gradient: RadialGradient(
                         center: Alignment.topCenter,
                         radius: 1.3,
-                        colors: [AppColors.surface, Color(0xFFF7F4EC), Color(0xFFECE7DA)],
+                        colors: AppColors.dark
+                    ? const [Color(0xFF1B4038), Color(0xFF123029), Color(0xFF0E2A24)]
+                    : const [Color(0xFFFFFFFF), Color(0xFFF7F4EC), Color(0xFFECE7DA)],
                         stops: [0, 0.6, 1],
                       ),
                     ),
@@ -717,7 +720,7 @@ class _HowItWorksState extends State<_HowItWorks> with TickerProviderStateMixin 
                         still ? 'Find · Book · Go when called' : _captions[on],
                         key: ValueKey(on),
                         style: AppText.labelMedium.copyWith(
-                            fontSize: 13, color: on == 2 ? AppColors.info : AppColors.accent),
+                            fontSize: 13, color: on == 2 ? AppColors.infoInk : AppColors.accent),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -725,7 +728,7 @@ class _HowItWorksState extends State<_HowItWorks> with TickerProviderStateMixin 
                   ),
                 ]);
               },
-            ),
+            )),
           ]),
         ),
       ),

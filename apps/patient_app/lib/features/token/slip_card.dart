@@ -142,9 +142,9 @@ class SlipCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: cancelled ? AppColors.raised : AppColors.primary, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: cancelled ? AppColors.raised : AppColors.fill, borderRadius: BorderRadius.circular(14)),
                 child: Text(clinicInitials(data.clinicName),
-                    style: AppText.labelLarge.copyWith(color: cancelled ? AppColors.textSecondary : AppColors.onPrimary, fontWeight: FontWeight.w800)),
+                    style: AppText.labelLarge.copyWith(color: cancelled ? AppColors.textSecondary : AppColors.onFill, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -201,7 +201,7 @@ class SlipCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
             child: Row(children: [
               Expanded(child: Text('Asani token slip', style: AppText.labelSmall.copyWith(fontSize: 12))),
-              const AsaniMark(size: 18),
+              AsaniMark(size: 18, color: AppColors.dark ? AppColors.cream : AppColors.primary),
               const SizedBox(width: 6),
               Text('asani',
                   style: AppText.labelLarge.copyWith(

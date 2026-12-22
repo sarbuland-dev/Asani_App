@@ -10,3 +10,4 @@ export 'src/widgets/loader.dart'; // AsaniLoader (D-36)
 export 'src/widgets/speciality_icon.dart';
 export 'src/widgets/time_ring.dart'; // DoctorRing: hour beads (D-101, board P3 / P3c)
 export 'src/widgets/replay_on_show.dart'; // ReplayOnShow (D-102)
+export 'src/widgets/motion.dart'; // PressScale, Entrance, SwitchFade (D-105)

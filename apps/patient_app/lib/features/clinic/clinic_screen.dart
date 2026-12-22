@@ -47,7 +47,7 @@ class ClinicScreen extends ConsumerWidget {
           SliverToBoxAdapter(child: ClinicHeader(clinic: clinic)),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(Gap.screen, 14, Gap.screen, bottomClearance(context)),
-            sliver: SliverList.list(children: [
+            sliver: SliverList.list(children: Entrance.list([
               if (!clinic.status.acceptsBookings)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Gap.lg),
@@ -79,7 +79,7 @@ class ClinicScreen extends ConsumerWidget {
                     ? [const EmptyState(icon: Icons.medical_services_outlined, title: 'No doctors listed', message: 'This clinic has not added doctors yet.')]
                     : [for (final d in list) _DoctorCard(clinic: clinic, doctor: d)],
               ),
-            ]),
+            ])),
           ),
         ],
       ),
@@ -142,7 +142,7 @@ class ClinicHeader extends ConsumerWidget {
                 excludeSemantics: true,
                 onTap: () => callNumber(context, clinic.phone),
                 child: Material(
-                  color: AppColors.primaryMid,
+                  color: AppColors.headerChip,
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -200,8 +200,8 @@ class ClinicHeader extends ConsumerWidget {
                               child: Ink(
                                 width: 40,
                                 height: 40,
-                                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
-                                child: const Icon(Icons.near_me_outlined, size: 17, color: AppColors.onPrimary),
+                                decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                                child: Icon(Icons.near_me_outlined, size: 17, color: AppColors.onFill),
                               ),
                             ),
                           ),
@@ -324,9 +324,9 @@ class _DoctorCard extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(Radii.pill)),
+                    decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(Radii.pill)),
                     child: Text(doctor.tokenPrefix,
-                        style: AppText.labelSmall.copyWith(color: AppColors.onPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
+                        style: AppText.labelSmall.copyWith(color: AppColors.onFill, fontSize: 11, fontWeight: FontWeight.w700)),
                   ),
                 ]),
                 Text(doctor.specialityEnum.display, style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -99,12 +99,12 @@ class CreamSlip extends StatelessWidget {
                 Positioned(
                   left: -11,
                   top: 0,
-                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor ?? AppColors.surface, shape: BoxShape.circle)),
+                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor ?? AppColors.notch, shape: BoxShape.circle)),
                 ),
                 Positioned(
                   right: -11,
                   top: 0,
-                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor ?? AppColors.surface, shape: BoxShape.circle)),
+                  child: Container(width: 22, height: 22, decoration: BoxDecoration(color: notchColor ?? AppColors.notch, shape: BoxShape.circle)),
                 ),
                 Positioned(left: 14, right: 14, top: 10, child: DashedLine(color: AppColors.borderStrong)),
               ]),

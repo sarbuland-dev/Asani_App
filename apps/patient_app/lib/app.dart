@@ -33,7 +33,11 @@ class AsaniApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     // D-103: the colours read this flag when each widget builds, so it is set before anything below builds.
-    AppColors.dark = resolveDark(ref.watch(appearanceProvider), ref.watch(platformBrightnessProvider));
+    AppColors.dark = ref.watch(appDarkProvider);
+    // Widgets that did not depend on the theme are built again too, so no old colour stays on screen.
+    ref.listen(appDarkProvider, (_, _) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => rebuildEverything());
+    });
     ref.watch(offlineSaverProvider); // keeps the copy for opening without internet (D-74)
 
     // Tapping a notification opens the token (PRD N-6) or a pre-filled booking (F-09).
@@ -52,7 +56,7 @@ class AsaniApp extends ConsumerWidget {
           duration: const Duration(seconds: 6),
           // With an action Flutter keeps a SnackBar for ever unless told otherwise.
           persist: false,
-          backgroundColor: alert.step.ahead == 0 ? AppColors.info : AppColors.textPrimary,
+          backgroundColor: alert.step.ahead == 0 ? AppColors.turn : AppColors.toast,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,7 +68,7 @@ class AsaniApp extends ConsumerWidget {
           ),
           action: SnackBarAction(
             label: 'View',
-            textColor: AppColors.primaryContainer,
+            textColor: AppColors.onTurn,
             onPressed: () => router.push('/token/${alert.tokenId}'),
           ),
         ));

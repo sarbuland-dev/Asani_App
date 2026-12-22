@@ -138,7 +138,7 @@ class _LiveChipState extends State<_LiveChip> with SingleTickerProviderStateMixi
                     ),
                   ),
                 ),
-              Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle)),
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
             ]),
           ),
         ),
@@ -159,12 +159,12 @@ class _CityCard extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(Radii.card)),
+          decoration: BoxDecoration(color: AppColors.avatar, borderRadius: BorderRadius.circular(Radii.card), boxShadow: AppColors.cardShadow),
           child: Row(children: [
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: AppColors.primaryMid, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: AppColors.headerChip, borderRadius: BorderRadius.circular(14)),
               child: const Icon(Icons.location_on_outlined, color: AppColors.primarySoft, size: 22),
             ),
             const SizedBox(width: Gap.md),

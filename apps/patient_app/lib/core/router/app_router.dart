@@ -25,6 +25,7 @@ import '../../features/notifications/primer_screen.dart';
 import '../../features/offline/saved_slip_screen.dart';
 import '../../features/offline/saved_tokens_screen.dart';
 import 'package:asani_core/asani_core.dart';
+import 'package:asani_ui/asani_ui.dart';
 
 import '../../features/search/search_tabs_screen.dart';
 import '../../features/shell/main_shell.dart';
@@ -72,6 +73,16 @@ class _AuthListenable extends ChangeNotifier {
 /// page with no transition at all (B12; the movement is DESIGN.md §9, D-63).
 Page<void> _page(GoRouterState s, Widget child) => MaterialPage<void>(key: s.pageKey, name: s.name ?? s.path, child: child);
 
+/// A page that does not slide in from the right (D-105): the booked token rises, Home and the login settle into place.
+Page<void> _special(GoRouterState s, PageEnter enter, Widget child) => CustomTransitionPage<void>(
+      key: s.pageKey,
+      name: s.name ?? s.path,
+      transitionDuration: AsaniPageTransitionsBuilder.duration,
+      reverseTransitionDuration: const Duration(milliseconds: 320),
+      transitionsBuilder: (context, a, b, child) => AsaniPageTransitionsBuilder.build(enter, context, a, b, child),
+      child: child,
+    );
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthListenable(ref);
   ref.onDispose(refresh.dispose);
@@ -110,14 +121,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         s, const NotFoundScreen(icon: Icons.link_off_rounded, title: 'Page not found', message: 'This link does not open anything.')),
     routes: [
       GoRoute(path: '/splash', pageBuilder: (_, s) => _page(s, const SplashScreen())),
-      GoRoute(path: '/intro', pageBuilder: (_, s) => _page(s, const IntroScreen())),
+      GoRoute(path: '/intro', pageBuilder: (_, s) => _special(s, PageEnter.settle, const IntroScreen())),
       GoRoute(path: '/offline', pageBuilder: (_, s) => _page(s, const SavedTokensScreen())),
       GoRoute(path: '/offline/slip/:tokenId', pageBuilder: (_, s) => _page(s, SavedSlipScreen(tokenId: s.pathParameters['tokenId']!))),
-      GoRoute(path: '/login/email', pageBuilder: (_, s) => _page(s, const EmailScreen())),
+      GoRoute(path: '/login/email', pageBuilder: (_, s) => _special(s, PageEnter.settle, const EmailScreen())),
       GoRoute(path: '/login/otp', pageBuilder: (_, s) => _page(s, const OtpScreen())),
       GoRoute(path: '/login/profile', pageBuilder: (_, s) => _page(s, const ProfileSetupScreen())),
-      StatefulShellRoute.indexedStack(
-        pageBuilder: (_, s, shell) => _page(s, MainShell(shell: shell)),
+      StatefulShellRoute(
+        pageBuilder: (_, s, shell) => _special(s, PageEnter.settle, MainShell(shell: shell)),
+        navigatorContainerBuilder: (_, shell, children) => TabStage(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/home', pageBuilder: (_, s) => _page(s, const HomeScreen()))]),
           StatefulShellBranch(routes: [GoRoute(path: '/tokens', pageBuilder: (_, s) => _page(s, const TokensScreen()))]),
@@ -151,7 +163,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialDate: s.uri.queryParameters['date'],
         )),
       ),
-      GoRoute(path: '/booked/:tokenId', pageBuilder: (_, s) => _page(s, BookingSuccessScreen(tokenId: s.pathParameters['tokenId']!))),
+      GoRoute(path: '/booked/:tokenId', pageBuilder: (_, s) => _special(s, PageEnter.rise, BookingSuccessScreen(tokenId: s.pathParameters['tokenId']!))),
       GoRoute(path: '/token/:tokenId', pageBuilder: (_, s) => _page(s, TokenScreen(tokenId: s.pathParameters['tokenId']!))),
       GoRoute(path: '/token/:tokenId/slip', pageBuilder: (_, s) => _page(s, TokenSlipScreen(tokenId: s.pathParameters['tokenId']!))),
       GoRoute(path: '/family/new', pageBuilder: (_, s) => _page(s, const ProfileFormScreen())),

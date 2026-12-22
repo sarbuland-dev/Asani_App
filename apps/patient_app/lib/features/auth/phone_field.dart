@@ -70,8 +70,8 @@ class PkPhoneField extends StatelessWidget {
             child: Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-              child: const Icon(Icons.check_rounded, size: 15, color: AppColors.onPrimary),
+              decoration: BoxDecoration(color: AppColors.fill, shape: BoxShape.circle),
+              child: Icon(Icons.check_rounded, size: 15, color: AppColors.onFill),
             ),
           ),
       ]),

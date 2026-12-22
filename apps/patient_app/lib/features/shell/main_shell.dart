@@ -36,7 +36,13 @@ class MainShell extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.navy,
                 borderRadius: BorderRadius.circular(Radii.pill),
-                boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))],
+                border: AppColors.dark ? Border.all(color: AppColors.primaryMid) : null,
+                boxShadow: [
+                  BoxShadow(
+                      color: AppColors.dark ? const Color(0xB3000000) : AppColors.navy.withValues(alpha: 0.28),
+                      blurRadius: 28,
+                      offset: const Offset(0, 12)),
+                ],
               ),
               padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 5),
               child: Row(
@@ -81,7 +87,17 @@ class NavItem extends StatelessWidget {
           child: SizedBox(
             width: 60,
             height: double.infinity,
-            child: Icon(selected ? activeIcon : icon, color: selected ? AppColors.onPrimary : AppColors.primarySoft, size: 24),
+            // The chosen icon fills in and gives a small hop.
+            child: AnimatedScale(
+              scale: selected ? 1.12 : 1,
+              duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 420),
+              curve: selected ? Curves.easeOutBack : Curves.easeOut,
+              child: AnimatedSwitcher(
+                duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 200),
+                child: Icon(selected ? activeIcon : icon,
+                    key: ValueKey(selected), color: selected ? AppColors.onPrimary : AppColors.primarySoft, size: 24),
+              ),
+            ),
           ),
         ),
       ),

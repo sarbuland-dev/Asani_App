@@ -126,8 +126,8 @@ class _TicketPainter extends CustomPainter {
       p.paint(canvas, Offset(112 - p.width / 2, y - p.height / 2));
     }
 
-    text('TOKEN', 80, 11, AppColors.primarySoft);
-    text('?', 98, 20, AppColors.onPrimary);
+    text('TOKEN', 80, 11, AppColors.onFillMuted);
+    text('?', 98, 20, AppColors.onFill);
     canvas.restore();
     for (final dot in const [(166.0, 40.0, 6.0), (30.0, 132.0, 5.0), (176.0, 128.0, 3.5)]) {
       final (x, y, r) = dot;
@@ -163,7 +163,7 @@ class _PastPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.onPrimary;
+      ..color = AppColors.onFill;
     canvas.drawCircle(clock, 16, hands);
     canvas.drawPath(Path()..moveTo(142, 111)..lineTo(142, 120)..lineTo(148, 124), hands);
   }

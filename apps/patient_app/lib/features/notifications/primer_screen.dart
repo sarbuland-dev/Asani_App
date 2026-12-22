@@ -20,7 +20,7 @@ class BottomSheetPage<T> extends Page<T> {
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: false, // the screen draws its own
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.notch,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
         builder: (_) => child,
       );
@@ -120,8 +120,8 @@ class _PrimerScreenState extends ConsumerState<PrimerScreen> {
           Container(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-            child: const Icon(Icons.notifications_none_rounded, size: 32, color: AppColors.onPrimary),
+            decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(20)),
+            child: Icon(Icons.notifications_none_rounded, size: 32, color: AppColors.onFill),
           ),
           const SizedBox(height: Gap.lg),
           Text('Get notified when your turn is near',
@@ -136,7 +136,7 @@ class _PrimerScreenState extends ConsumerState<PrimerScreen> {
             child: Column(children: [
               _step(const Text('3'), '3 patients ahead of you', AppColors.dark ? AppColors.raised : AppColors.surface, AppColors.accent),
               _step(const Text('2'), '2 patients ahead of you', AppColors.dark ? AppColors.raised : AppColors.surface, AppColors.accent),
-              _step(const Text('1'), "You're next", AppColors.primary, AppColors.onPrimary),
+              _step(const Text('1'), "You're next", AppColors.fill, AppColors.onFill),
               _step(Icon(Icons.check_rounded, size: 16, color: AppColors.surface), 'Your turn now', AppColors.infoInk,
                   AppColors.surface,
                   last: true),

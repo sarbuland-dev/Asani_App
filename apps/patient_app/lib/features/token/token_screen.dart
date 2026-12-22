@@ -154,7 +154,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
 
     return StatusBarScrim(
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.page,
         body: Column(children: [
           Container(
             decoration: AppColors.headerBox(Radii.header),
@@ -195,7 +195,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                           child: Container(
                             height: 6,
                             decoration: BoxDecoration(
-                              color: i < sent ? AppColors.raised : AppColors.primaryLight,
+                              color: i < sent ? AppColors.onPrimary : AppColors.headerChip,
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -213,9 +213,9 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
             ),
           ),
           Expanded(
-            child: _details
+            child: SlideSwitcher(index: _details ? 1 : 0, child: _details
                 ? _DetailsTab(token: token, doctor: doctor, clinic: clinic)
-                : ListView(padding: const EdgeInsets.only(bottom: Gap.lg), children: [
+                : ListView(padding: const EdgeInsets.only(bottom: Gap.lg), children: Entrance.list([
                     if (skipped && isToday) const _SkippedCard(),
                     if (onHold && isToday) const _OnHoldCard(),
                     if (token.isNextUp) _NextUpCard(checkedInAt: token.priorityAt),
@@ -258,8 +258,8 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                           ]),
                         ),
                       ),
-                  ]),
-          ),
+                  ])),
+          )),
           Container(
             decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
             child: SafeArea(
@@ -415,8 +415,8 @@ class _ClinicRow extends ConsumerWidget {
                   child: Ink(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.near_me_outlined, size: 18, color: AppColors.onPrimary),
+                    decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(Icons.near_me_outlined, size: 18, color: AppColors.onFill),
                   ),
                 ),
               ),
@@ -448,14 +448,14 @@ class _ReceptionCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20), boxShadow: AppColors.cardShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.confirmation_number_outlined, size: 26, color: AppColors.onPrimary),
+              decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(16)),
+              child: Icon(Icons.confirmation_number_outlined, size: 26, color: AppColors.onFill),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -510,8 +510,8 @@ Widget _amber(IconData icon, String title, String text) => Padding(
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [AppColors.warningContainer, Color(0xFFFDE6C4)]),
-          border: Border.all(color: const Color(0xFFF5C98A)),
+          gradient: LinearGradient(colors: [AppColors.warningContainer, AppColors.dark ? const Color(0xFF3A2F18) : const Color(0xFFFDE6C4)]),
+          border: Border.all(color: AppColors.dark ? const Color(0xFF6B5326) : const Color(0xFFF5C98A)),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -546,7 +546,7 @@ class _NextUpCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [AppColors.primaryMid, AppColors.primary]),
+            gradient: LinearGradient(colors: [AppColors.headerChip, AppColors.dark ? AppColors.raised : AppColors.primary]),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.22), blurRadius: 24, offset: const Offset(0, 12))],
           ),
@@ -679,7 +679,7 @@ class _TimelineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = done
-        ? (AppColors.primary, AppColors.onPrimary)
+        ? (AppColors.fill, AppColors.onFill)
         : next
             ? (AppColors.primaryContainer, AppColors.accent)
             : (AppColors.raised, AppColors.textMuted);
@@ -760,19 +760,19 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
     final s = t.patientSnapshot;
     final who = s.relation == Relation.self ? s.name : '${s.name} (${s.relation.label})';
     return StatusBarScrim(
-      color: AppColors.info,
+      color: AppColors.turn,
       child: Scaffold(
-        backgroundColor: AppColors.info,
+        backgroundColor: AppColors.turn,
         body: SafeArea(
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 0),
               child: Row(children: [
-                const HeaderBackButton(color: AppColors.infoDark),
+                HeaderBackButton(color: AppColors.turnChip),
                 Expanded(
                   child: Text('Your token',
                       textAlign: TextAlign.center,
-                      style: AppText.labelLarge.copyWith(color: AppColors.surface, fontWeight: FontWeight.w700)),
+                      style: AppText.labelLarge.copyWith(color: AppColors.onTurn, fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(width: 44),
               ]),
@@ -786,7 +786,7 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
                       Semantics(
                         label: 'Token ${t.label}. Your turn now. Please go to ${widget.doctor.name}.',
                         child: ExcludeSemantics(
-                          child: AnimatedBuilder(
+                          child: RepaintBoundary(child: AnimatedBuilder(
                             animation: _c,
                             builder: (_, child) {
                               final v = Curves.easeInOut.transform(_c.value);
@@ -797,8 +797,8 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFF1478B0),
-                                  boxShadow: [BoxShadow(color: AppColors.surface.withValues(alpha: 0.10 * v), spreadRadius: 14 * v)],
+                                  color: AppColors.dark ? AppColors.turnChip : const Color(0xFF1478B0),
+                                  boxShadow: [BoxShadow(color: AppColors.onTurn.withValues(alpha: 0.10 * v), spreadRadius: 14 * v)],
                                 ),
                                 child: child,
                               );
@@ -817,11 +817,11 @@ class _CalledViewState extends State<_CalledView> with SingleTickerProviderState
                                 ),
                               ]),
                             ),
-                          ),
+                          )),
                         ),
                       ),
                       const SizedBox(height: 30),
-                      Text('Your turn now', style: AppText.displaySmall.copyWith(color: AppColors.surface, fontSize: 34, fontWeight: FontWeight.w800)),
+                      Text('Your turn now', style: AppText.displaySmall.copyWith(color: AppColors.onTurn, fontSize: 34, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 6),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
@@ -910,15 +910,16 @@ class _FinishedView extends ConsumerWidget {
         );
 
     return StatusBarScrim(
-      color: AppColors.textSecondary,
+      color: AppColors.dark ? const Color(0xFF235347) : AppColors.textSecondary,
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.page,
         body: Column(children: [
           Expanded(
             child: ListView(padding: EdgeInsets.zero, children: [
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.textSecondary,
+                  gradient: AppColors.finishedGradient,
+                  boxShadow: AppColors.cardShadow,
                   borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
                 ),
                 child: SafeArea(
@@ -928,7 +929,7 @@ class _FinishedView extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
                         // Board P5 S-11 Completed: lighter grey button on the grey header.
-                        const HeaderBackButton(color: AppColors.headerChipGrey),
+                        HeaderBackButton(color: AppColors.headerChipGrey),
                         Expanded(
                           child: Text(Fmt.shortDay(token.date),
                               textAlign: TextAlign.center,
@@ -940,7 +941,7 @@ class _FinishedView extends ConsumerWidget {
                       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Token', style: AppText.labelSmall.copyWith(color: AppColors.border, fontSize: 13)),
+                            Text('Token', style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13)),
                             Text(token.label,
                                 style: AppText.displaySmall.copyWith(color: AppColors.onPrimary, fontSize: 48, fontWeight: FontWeight.w800, height: 1.05)),
                           ]),

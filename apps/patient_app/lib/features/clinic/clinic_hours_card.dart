@@ -116,8 +116,8 @@ class _ClinicHoursCardState extends State<ClinicHoursCard> {
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF8EA), border: Border.all(color: const Color(0xFFE7D7B5)), borderRadius: BorderRadius.circular(Radii.pill)),
-                  child: Text('Jumma break', style: AppText.labelSmall.copyWith(color: const Color(0xFF7A5A22), fontSize: 11, fontWeight: FontWeight.w700)),
+                  decoration: BoxDecoration(color: AppColors.breakChip.$1, border: Border.all(color: AppColors.breakChip.$2), borderRadius: BorderRadius.circular(Radii.pill)),
+                  child: Text('Jumma break', style: AppText.labelSmall.copyWith(color: AppColors.breakChip.$3, fontSize: 11, fontWeight: FontWeight.w700)),
                 ),
               ],
             ]),

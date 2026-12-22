@@ -135,7 +135,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kStatusBarLight,
       child: Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.page,
       body: FillScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

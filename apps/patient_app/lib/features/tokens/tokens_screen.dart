@@ -48,7 +48,7 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
             ),
           ),
           Expanded(
-            child: tokens.when(
+            child: SlideSwitcher(index: _past ? 1 : 0, child: tokens.when(
               loading: () => const Padding(padding: EdgeInsets.all(Gap.screen), child: SkeletonList()),
               error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(myTokensProvider)),
               data: (list) => list.isEmpty
@@ -59,7 +59,7 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
                     )
                   : ListView(
                       padding: EdgeInsets.fromLTRB(Gap.screen, Gap.lg, Gap.screen, bottomClearance(context)),
-                      children: [
+                      children: Entrance.list([
                         // Active (board P14): the queue ring, then slim rows.
                         if (!_past) ActiveTokensView(tokens: list),
                         // Past: grouped by month (board), newest first.
@@ -74,9 +74,9 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
                         ],
                         // Past list: the live query holds the latest 100; older ones on demand.
                         if (_past) const _LoadOlder(),
-                      ],
+                      ]),
                     ),
-            ),
+            )),
           ),
         ],
       ),
@@ -118,14 +118,10 @@ class _Segmented extends StatelessWidget {
           button: true,
           child: GestureDetector(
             onTap: () => onChanged(value),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
               height: 48,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.raised : Colors.transparent,
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
               child: Text(label,
                   style: AppText.labelMedium.copyWith(
                       color: selected ? AppColors.accent : AppColors.onPrimaryMuted,
@@ -138,8 +134,26 @@ class _Segmented extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppColors.primaryMid, borderRadius: BorderRadius.circular(Radii.pill)),
-      child: Row(children: [seg(activeCount == null || activeCount == 0 ? 'Active' : 'Active · $activeCount', false), seg('Past', true)]),
+      decoration: BoxDecoration(color: AppColors.headerChip, borderRadius: BorderRadius.circular(Radii.pill)),
+      child: Stack(children: [
+        // The pill slides to the chosen side.
+        Positioned.fill(
+          child: AnimatedAlign(
+            alignment: past ? Alignment.centerRight : Alignment.centerLeft,
+            duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 320),
+            curve: Motion.out,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: AppColors.raised, borderRadius: BorderRadius.circular(Radii.pill), boxShadow: AppColors.tileShadow),
+              ),
+            ),
+          ),
+        ),
+        Row(children: [seg(activeCount == null || activeCount == 0 ? 'Active' : 'Active · $activeCount', false), seg('Past', true)]),
+      ]),
     );
   }
 }

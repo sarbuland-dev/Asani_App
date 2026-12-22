@@ -67,7 +67,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
     final chip = !isToday
         ? (Fmt.shortDay(token.date), AppColors.surface, AppColors.accent)
         : switch (day?.sessionStatus) {
-            SessionStatus.running => ('● Live', AppColors.primary, AppColors.onPrimary),
+            SessionStatus.running => ('● Live', AppColors.fill, AppColors.onFill),
             SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
             SessionStatus.ended => ('Session ended', AppColors.raised, AppColors.textSecondary),
             _ => ('Not started', AppColors.warningContainer, AppColors.warningText),
@@ -79,7 +79,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
           excludeSemantics: true,
           onTap: onTap,
           child: Material(
-            color: AppColors.primaryMid,
+            color: AppColors.headerChip,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -91,7 +91,7 @@ class _BookingSuccessScreenState extends ConsumerState<BookingSuccessScreen> wit
 
     return StatusBarScrim(
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.page,
         body: Column(children: [
           Expanded(
             child: AnimatedBuilder(
