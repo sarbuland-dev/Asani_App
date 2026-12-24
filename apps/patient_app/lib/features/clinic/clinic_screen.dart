@@ -15,6 +15,7 @@ import 'clinic_card.dart' show clinicInitials, clinicOpenInfo;
 import 'clinic_hours_card.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/dead_end.dart';
+import '../../core/router/line_page.dart';
 
 /// S-07 Clinic page: choose a doctor (PRD F-03).
 class ClinicScreen extends ConsumerWidget {
@@ -73,7 +74,7 @@ class ClinicScreen extends ConsumerWidget {
               ]),
               const SizedBox(height: Gap.md),
               ...doctorsAsync.when(
-                loading: () => [const SkeletonList(height: 200)],
+                loading: () => [const LoadingArea(height: 220)],
                 error: (e, _) => [ErrorState(error: e, onRetry: () => ref.invalidate(doctorsProvider(clinicId)))],
                 data: (list) => list.isEmpty
                     ? [const EmptyState(icon: Icons.medical_services_outlined, title: 'No doctors listed', message: 'This clinic has not added doctors yet.')]
@@ -381,7 +382,7 @@ class _DoctorCard extends ConsumerWidget {
             const SizedBox(height: 11),
             FilledButton(
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  minimumSize: const Size.fromHeight(46)),
               onPressed: () => context.push('/book/${clinic.id}/${doctor.id}'),
               child: Text(availability.canBook ? 'Book token ›' : 'Book another day ›'),
             ),
@@ -426,7 +427,7 @@ class _TodayRing extends StatelessWidget {
       label = 'LEFT';
     }
     return Row(children: [
-      DoctorRing(
+      LineEnd(shape: LineShape.ring, way: const [122, 296, 232, 246, 366], child: DoctorRing(
         size: 84,
         start: s.startMinutes,
         end: s.endMinutes,
@@ -435,7 +436,7 @@ class _TodayRing extends StatelessWidget {
         mode: mode,
         centerText: text,
         centerLabel: label,
-      ),
+      )),
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

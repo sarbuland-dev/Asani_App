@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Board P18 / D-106: the logo slider of the Appearance row and the token tear.
+/// Board P18 / D-106: the logo slider of the Appearance row and the line that paints the new theme (D-109).
 void main() {
   setUp(() {
     AppText.useGoogleFonts = false;
@@ -53,8 +53,12 @@ void main() {
   testWidgets('dragging past halfway changes the theme and keeps the choice', (tester) async {
     await open(tester);
     await drag(tester, 90);
-    expect(find.text('Dark'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 330));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.text('Dark'), findsOneWidget, reason: 'changed under the picture of the old page');
+    expect(appearanceHostKey.currentState!.painting, isTrue);
     await tester.pumpAndSettle();
+    expect(appearanceHostKey.currentState!.painting, isFalse);
     expect(AppColors.dark, isTrue);
     expect((await SharedPreferences.getInstance()).getString('appearance'), 'dark');
     // And back again.
@@ -80,10 +84,11 @@ void main() {
     expect(find.text('Light'), findsOneWidget);
   });
 
-  testWidgets('reduce motion: the theme changes at once, with no tear', (tester) async {
+  testWidgets('reduce motion: the theme changes at once, with no line', (tester) async {
     await open(tester, reduceMotion: true);
     await drag(tester, 90);
-    expect(appearanceHostKey.currentState!.tearing, isFalse);
+    await tester.pump();
+    expect(appearanceHostKey.currentState!.painting, isFalse);
     expect(AppColors.dark, isTrue);
     await tester.pumpAndSettle();
   });

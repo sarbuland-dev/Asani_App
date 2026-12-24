@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter/material.dart';
@@ -10,12 +11,17 @@ import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/net/connectivity.dart';
 import 'package:asani_ui/asani_ui.dart';
-import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
-import '../family/profile_form.dart';
+import '../family/person_fields.dart' show patientSubtitle;
 import '../../core/widgets/dead_end.dart';
+import '../token/cream_slip.dart';
+import '../token/slip_actions.dart';
+import '../token/slip_card.dart';
+import 'booking_line.dart';
+import '../../core/router/line_page.dart';
 
-/// S-08 → S-09 → S-10: patient → date → confirm (PRD F-04).
+/// S-08 → S-09 → S-10 on one page (PRD F-04, board P4, D-109): one line runs down through the three steps, and on
+/// Confirm booking it goes on to the token slip, where the number rolls in. There is no separate "Token booked" page.
 class BookingScreen extends ConsumerStatefulWidget {
   const BookingScreen({super.key, required this.clinicId, required this.doctorId, this.initialPatientId, this.initialDate});
   final String clinicId;
@@ -27,7 +33,7 @@ class BookingScreen extends ConsumerStatefulWidget {
   ConsumerState<BookingScreen> createState() => _BookingScreenState();
 }
 
-class _BookingScreenState extends ConsumerState<BookingScreen> {
+class _BookingScreenState extends ConsumerState<BookingScreen> with TickerProviderStateMixin {
   int _step = 0;
   String? _patientId;
   String? _date;
@@ -38,10 +44,24 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   /// D-50: which month of the booking window the calendar shows (‹ › arrows).
   int _monthIdx = 0;
   bool _booking = false;
-  bool _bookingSlow = false; // > 6 s: say we're still working
-  Timer? _slowTimer;
+
+  /// The booked token. Set once the line has reached the slip and the number has rolled in.
+  Token? _booked;
+  String? _rolling;
+
+  /// True while the slip stands below the steps (from Confirm booking on).
+  bool _slip = false;
+
+  late final _tip = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+  late final _go = AnimationController(vsync: this, duration: const Duration(milliseconds: 1350));
+  late final _tick = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
+  final _scroll = ScrollController();
+  final _spots = BookingSpots();
   String? _error;
   bool _prefilled = false;
+  bool _opened = false;
+
+  bool get _calm => Motion.reduced(context);
 
   /// Active token of [patientId] with this doctor on [date], if any (BR-5).
   Token? _existingToken(List<Token> tokens, String patientId, String date) => tokens
@@ -51,8 +71,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   void _applyPrefill(Doctor doctor, List<Patient> patients) {
     if (_prefilled) return;
     _prefilled = true;
-    if (widget.initialPatientId != null && patients.any((p) => p.id == widget.initialPatientId)) {
-      _patientId = widget.initialPatientId;
+    final asked = widget.initialPatientId ?? ref.read(bookingForProvider);
+    if (asked != null && patients.any((p) => p.id == asked)) {
+      _patientId = asked;
       _step = 1;
       final d = widget.initialDate;
       if (d != null) {
@@ -68,15 +89,41 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     }
   }
 
-  void _back() {
-    if (_step > 0) {
-      setState(() {
-        _step--;
-        _error = null;
-      });
-    } else {
-      context.pop();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_opened) return;
+    _opened = true;
+    _calm ? _tip.value = 1 : _run(_tip);
+  }
+
+  void _run(AnimationController c) => unawaited(c.forward(from: 0).orCancel.catchError((_) {}));
+
+  /// Another person or date in the same step: the line slides to it.
+  void _pick(VoidCallback change) {
+    _spots.leave(sameStep: true);
+    setState(change);
+    _calm ? _tip.value = 1 : _run(_tip);
+  }
+
+  void _toStep(int step, {VoidCallback? change}) {
+    if (_booking || _booked != null) return;
+    _spots.leave(sameStep: false, flyFrom: step > _step ? _step : null);
+    setState(() {
+      _step = step;
+      _error = null;
+      change?.call();
+    });
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _calm ? _scroll.jumpTo(0) : unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic));
     }
+    _calm ? _tip.value = 1 : _run(_tip);
+  }
+
+  void _back() {
+    if (_booked != null) return context.go('/home');
+    if (_booking) return;
+    _step > 0 ? _toStep(_step - 1) : context.pop();
   }
 
   Future<void> _confirm(Doctor doctor) async {
@@ -89,13 +136,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     }
     setState(() {
       _booking = true;
-      _bookingSlow = false;
+      _slip = true;
       _error = null;
     });
-    _slowTimer?.cancel();
-    _slowTimer = Timer(const Duration(seconds: 6), () {
-      if (mounted) setState(() => _bookingSlow = true);
-    });
+    // The line and the page go down to the slip while the server works; it waits there if the internet is slow.
+    final there = _travel();
     try {
       final token = await ref.read(tokenRepositoryProvider).bookToken(
             clinicId: widget.clinicId,
@@ -103,18 +148,59 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             patientId: _patientId!,
             date: _date!,
           );
-      if (mounted) context.pushReplacement('/booked/${token.id}');
+      await there;
+      if (!mounted) return;
+      if (!_calm) {
+        // The digits roll before the real number, which only the server gives, stands still.
+        final rnd = math.Random();
+        for (var i = 0; i < 14; i++) {
+          setState(() => _rolling = '${10 + rnd.nextInt(89)}');
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          if (!mounted) return;
+        }
+      }
+      setState(() {
+        _booked = token;
+        _booking = false;
+      });
+      _calm ? _tick.value = 1 : _run(_tick);
     } catch (e) {
-      if (mounted) setState(() => _error = AppException.messageOf(e));
-    } finally {
-      _slowTimer?.cancel();
-      if (mounted) setState(() => _booking = false);
+      await there;
+      if (!mounted) return;
+      if (!_calm) {
+        unawaited(_go.reverse().orCancel.catchError((_) {}));
+        await _scroll.animateTo(0, duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
+        if (!mounted) return;
+      }
+      _go.value = 0;
+      setState(() {
+        _error = AppException.messageOf(e);
+        _booking = false;
+        _slip = false;
+        _rolling = null;
+      });
     }
+  }
+
+  Future<void> _travel() async {
+    await WidgetsBinding.instance.endOfFrame; // the slip is laid out first
+    if (!mounted) return;
+    final to = math.min(_scroll.position.maxScrollExtent, math.max(0.0, (_spots.slipTop ?? 0) - 175));
+    if (_calm) {
+      _go.value = 1;
+      _scroll.jumpTo(to);
+      return;
+    }
+    _run(_go);
+    await _scroll.animateTo(to, duration: const Duration(milliseconds: 1350), curve: Curves.easeInOutCubic);
   }
 
   @override
   void dispose() {
-    _slowTimer?.cancel();
+    _tip.dispose();
+    _go.dispose();
+    _tick.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -156,11 +242,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       _autoDate = _date != null;
     }
 
-    final titles = ['Who is the patient?', 'Pick a date', 'Review and confirm'];
     final patient = patients.where((p) => p.id == _patientId).firstOrNull;
     final today = dayKey(pktNow());
     final blockedToday = patient == null ? null : _existingToken(tokens, patient.id, today);
-    final blockedOnDate = (patient == null || _date == null) ? null : _existingToken(tokens, patient.id, _date!);
+    final done = _booked;
+    final blockedOnDate = (patient == null || _date == null || _booking || done != null) ? null : _existingToken(tokens, patient.id, _date!);
 
     // Booking needs internet (ARCHITECTURE.md §8); the demo works without it.
     final online = Env.isDemo || ref.watch(isOnlineProvider);
@@ -169,123 +255,265 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       1 => _date != null && blockedOnDate == null,
       _ => !_booking && blockedOnDate == null && online,
     };
-
-    final subtitles = [
-      '${doctor.name} · ${clinic.name}',
-      patient == null ? '' : 'For ${patient.name}${patient.isSelf ? ' (Self)' : ' (${patient.relation.label})'}',
-      'Check the details before booking',
+    final schedule = _date == null ? null : doctor.scheduleOn(parseDayKey(_date!));
+    final titles = [
+      _step > 0 && patient != null ? patient.name : 'Who is the patient?',
+      _step > 1 && _date != null
+          ? '${Fmt.shortDay(_date!)}${schedule == null ? '' : ' · ${Fmt.timeRangeShort(schedule)}'}'
+          : 'Pick a date',
+      'Confirm',
     ];
+    final error = _error ??
+        (_step > 0 && blockedOnDate != null && patient != null
+            ? '${patient.name} already has token ${blockedOnDate.label} with this doctor on this day.'
+            : null);
 
     return PopScope(
-      canPop: _step == 0,
+      canPop: _step == 0 && !_booking && done == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: StatusBarScrim(
         child: Scaffold(
-        backgroundColor: AppColors.page,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Board P4: green header with back, the step's title and the 3 step bars.
-            Container(
-              decoration: AppColors.headerBox(Radii.header),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 18),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Row(children: [
-                      HeaderBackButton(onPressed: _back),
+          backgroundColor: AppColors.page,
+          // The header is painted last: the line comes out from under it.
+          body: Column(
+            verticalDirection: VerticalDirection.up,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) => SingleChildScrollView(
+                        controller: _scroll,
+                        // The page moves by itself while the line travels.
+                        physics: _booking ? const NeverScrollableScrollPhysics() : null,
+                        child: LineEnd(shape: LineShape.point, at: const Offset(44, 0), way: const [320, 560, 180, 360, 44], child: BookingLine(
+                          spots: _spots,
+                          tip: _tip,
+                          go: _go,
+                          tick: _tick,
+                          step: _step,
+                          pick: _step == 0 ? 'p$_patientId' : (_step == 1 && _date != null ? 'd$_date' : null),
+                          flyText: _step == 0 ? '' : titles[_step - 1],
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: box.maxHeight),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              const SizedBox(height: 28),
+                              IgnorePointer(
+                                ignoring: _booking || done != null,
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                  for (var i = 0; i < 3; i++) ...[
+                                    _title(i, titles[i]),
+                                    StepBody(
+                                      open: _step == i,
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(76, 6, 24, 12),
+                                        child: switch (i) {
+                                          0 => _patientStep(patients, tokens, doctor),
+                                          1 => _dateStep(doctor),
+                                          _ => _date == null ? const SizedBox.shrink() : _confirmStep(clinic, doctor),
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ]),
+                              ),
+                              if (_slip && patient != null) ...[
+                                const SizedBox(height: 190),
+                                Padding(
+                                  key: _spots.slip,
+                                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                                  child: _slipCard(clinic, doctor, patient),
+                                ),
+                                // Room below, so the page can bring the slip up under the header.
+                                SizedBox(height: math.max(24, box.maxHeight - 175 - 322)),
+                              ],
+                            ]),
+                          ),
+                        )),
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    Padding(padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 0), child: Semantics(liveRegion: true, child: _ErrorBox(text: error))),
+                  _buttons(clinic, doctor, online, canContinue),
+                ]),
+              ),
+              Container(
+                decoration: AppColors.headerBox(32),
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 20),
+                    child: Row(children: [
+                      HeaderBackButton(onPressed: _back, icon: done == null ? Icons.chevron_left_rounded : Icons.close_rounded),
                       const SizedBox(width: Gap.md),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(titles[_step],
-                              style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
-                          Text(subtitles[_step],
-                              style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(done == null ? 'Book a token' : 'Token booked',
+                              style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
+                          Text(done == null ? '${doctor.name} · ${clinic.name}' : 'Show this slip at reception',
+                              style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
                         ]),
                       ),
-                    ]),
-                    const SizedBox(height: 14),
-                    Semantics(
-                      label: 'Step ${_step + 1} of 3',
-                      child: Row(children: [
-                        for (var i = 0; i < 3; i++) ...[
-                          Expanded(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: i <= _step ? AppColors.onPrimary : AppColors.headerChip,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                      if (done != null)
+                        Semantics(
+                          button: true,
+                          label: 'Save slip',
+                          excludeSemantics: true,
+                          onTap: () => saveSlip(context, ref, SlipCard.live(done, doctor, clinic)),
+                          child: Material(
+                            color: AppColors.headerChip,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => saveSlip(context, ref, SlipCard.live(done, doctor, clinic)),
+                              child: const SizedBox.square(dimension: 48, child: Icon(Icons.download_rounded, color: AppColors.onPrimary, size: 20)),
                             ),
                           ),
-                          if (i < 2) const SizedBox(width: 6),
-                        ],
-                      ]),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-            Expanded(
-              child: SlideSwitcher(
-                index: _step,
-                child: switch (_step) {
-                  0 => _patientStep(patients, tokens, doctor),
-                  1 => _dateStep(doctor, patient, blockedOnDate),
-                  _ => _confirmStep(clinic, doctor, patient!),
-                },
-              ),
-            ),
-            if (_booking)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.screen, Gap.sm, Gap.screen, 0),
-                child: Text(
-                  _bookingSlow ? 'Still working on it… Please keep the app open.' : 'Getting your token number…',
-                  textAlign: TextAlign.center,
-                  style: AppText.bodyMedium,
-                ),
-              ),
-            Container(
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, Gap.lg),
-                  child: FilledButton(
-                    onPressed: canContinue
-                        ? () {
-                            if (_step < 2) {
-                              setState(() {
-                                _step++;
-                                _error = null;
-                                if (_step == 1 && _date == null) {
-                                  _date = _firstBookableDate(doctor);
-                                  _autoDate = true;
-                                }
-                              });
-                            } else {
-                              _confirm(doctor);
-                            }
-                          }
-                        : null,
-                    child: _booking
-                        ? const ButtonSpinner()
-                        : Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text(_step == 2 ? (online ? 'Confirm booking' : 'Needs internet') : 'Continue'),
-                            const SizedBox(width: Gap.xs),
-                            const Icon(Icons.chevron_right_rounded),
-                          ]),
+                        ),
+                    ]),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// One step's title beside its circle on the line. A finished step shows what was picked and opens again on a tap.
+  Widget _title(int i, String text) {
+    final closed = i < _step;
+    final row = SizedBox(
+      key: _spots.titles[i],
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 78, right: 24),
+        child: Row(children: [
+          Expanded(
+            child: AnimatedBuilder(
+              animation: _tip,
+              // The picked name or date is flying to this place: it stands here once it has landed.
+              builder: (context, child) => Opacity(opacity: _spots.flying(i, _tip.value) ? 0 : 1, child: child),
+              child: Text(text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.titleMedium.copyWith(
+                      fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: i > _step ? AppColors.textSecondary : AppColors.textPrimary)),
+            ),
+          ),
+          if (closed) Text('Change', style: AppText.labelMedium.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: closed,
+      header: !closed,
+      label: closed ? 'Step ${i + 1} of 3, $text. Change' : 'Step ${i + 1} of 3, $text',
+      excludeSemantics: true,
+      onTap: closed ? () => _toStep(i) : null,
+      child: closed ? InkWell(onTap: () => _toStep(i), child: row) : row,
+    );
+  }
+
+  Widget _slipCard(Clinic clinic, Doctor doctor, Patient patient) {
+    final token = _booked ??
+        Token(
+          id: '',
+          clinicId: clinic.id,
+          doctorId: doctor.id,
+          date: _date!,
+          number: 0,
+          tokenPrefix: doctor.tokenPrefix,
+          patientId: patient.id,
+          patientSnapshot: PatientSnapshot(
+              name: patient.name, birthYear: patient.birthYear, gender: patient.gender, relation: patient.relation, phone: patient.phone),
+          bookedByUserId: null,
+          createdAt: DateTime.now(),
+        );
+    final day = ref.watch(queueDayProvider((doctorId: doctor.id, date: token.date))).value;
+    final chip = token.date != dayKey(pktNow())
+        ? (Fmt.shortDay(token.date), AppColors.surface, AppColors.accent)
+        : switch (day?.sessionStatus) {
+            SessionStatus.running => ('● Live', AppColors.fill, AppColors.onFill),
+            SessionStatus.paused => ('Paused', AppColors.warningContainer, AppColors.warningText),
+            SessionStatus.ended => ('Session ended', AppColors.raised, AppColors.textSecondary),
+            _ => ('Not started', AppColors.warningContainer, AppColors.warningText),
+          };
+    return CreamSlip(token: token, clinic: clinic, doctor: doctor, chip: chip, pending: _booked == null, rolling: _rolling);
+  }
+
+  Widget _buttons(Clinic clinic, Doctor doctor, bool online, bool canContinue) {
+    final done = _booked;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, Gap.lg),
+        // The button splits in two once the token is booked.
+        child: LayoutBuilder(
+          builder: (context, box) => Row(children: [
+            AnimatedContainer(
+              duration: _calm ? Duration.zero : const Duration(milliseconds: 500),
+              curve: Curves.easeInOutCubic,
+              width: done == null ? 0 : box.maxWidth * 0.45,
+              height: 54,
+              clipBehavior: Clip.hardEdge,
+              decoration: const BoxDecoration(),
+              child: done == null
+                  ? null
+                  : OverflowBox(
+                      alignment: Alignment.centerLeft,
+                      minWidth: box.maxWidth * 0.45,
+                      maxWidth: box.maxWidth * 0.45,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), side: BorderSide(color: AppColors.accent, width: 2)),
+                          onPressed: () => shareSlip(context, ref, SlipCard.live(done, doctor, clinic)),
+                          child: const Text('Share slip'),
+                        ),
+                      ),
+                    ),
+            ),
+            Expanded(
+              child: FilledButton(
+                onPressed: done != null
+                    ? () => context.pushReplacement('/token/${done.id}')
+                    // Stays in its colours while it works; it just cannot be pressed again.
+                    : _booking
+                        ? () {}
+                        : canContinue
+                            ? () {
+                                if (_step == 0) {
+                                  _toStep(1, change: () {
+                                    if (_date == null) {
+                                      _date = _firstBookableDate(doctor);
+                                      _autoDate = true;
+                                    }
+                                  });
+                                } else if (_step == 1) {
+                                  _toStep(2);
+                                } else {
+                                  unawaited(_confirm(doctor));
+                                }
+                              }
+                            : null,
+                child: done != null
+                    ? const Text('Track token')
+                    : _booking
+                        ? const BusyLabel('Booking…')
+                        : Text(_step == 2 ? (online ? 'Confirm booking' : 'Needs internet') : 'Continue'),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
@@ -305,105 +533,89 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
   // ---------------------------------------------------------------- step 1
 
-  /// Board P4 S-08: one card per family member with a radio; the chosen one
-  /// has a green edge. Someone who already has a token today is greyed with
-  /// an amber note. "+ Add family member" in cream at the end.
+  /// Board P4 S-08: one card per family member; the line bends into the chosen, filled one. Someone who already has a
+  /// token today has an amber note.
   Widget _patientStep(List<Patient> patients, List<Token> tokens, Doctor doctor) {
     final today = dayKey(pktNow());
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      children: [
-        for (final p in patients)
-          Builder(builder: (context) {
-            final existing = _existingToken(tokens, p.id, today);
-            final selected = p.id == _patientId;
-            final blocked = existing != null && _isOnlyToday(doctor);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Semantics(
-                button: true,
-                selected: selected,
-                label: '${p.name}, ${patientSubtitle(p)}${existing == null ? '' : '. Already has token ${existing.label} today'}',
-                excludeSemantics: true,
-                onTap: blocked ? null : () => setState(() => _patientId = p.id),
-                child: CardDepth(press: !blocked, radius: 18, child: Material(
-                  color: selected || existing != null ? AppColors.background : AppColors.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    side: BorderSide(color: selected ? AppColors.accent : AppColors.border, width: selected ? 2 : 1),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: blocked ? null : () => setState(() => _patientId = p.id),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(children: [
-                        PersonPhoto(
-                          patientId: p.id,
-                          name: p.name,
-                          size: 44,
-                          background: existing != null ? AppColors.raised : (selected ? AppColors.avatar : AppColors.primaryContainer),
-                          foreground: existing != null ? AppColors.textSecondary : (selected ? AppColors.onAvatar : AppColors.accent),
-                        ),
-                        const SizedBox(width: Gap.md),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final p in patients)
+        Builder(builder: (context) {
+          final existing = _existingToken(tokens, p.id, today);
+          final selected = p.id == _patientId;
+          final blocked = existing != null && _isOnlyToday(doctor);
+          final onTap = blocked || selected ? null : () => _pick(() => _patientId = p.id);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: '${p.name}, ${patientSubtitle(p)}${existing == null ? '' : '. Already has token ${existing.label} today'}',
+              excludeSemantics: true,
+              // Picked already: a press keeps it picked.
+              onTap: selected && !blocked ? () {} : onTap,
+              child: Opacity(
+                opacity: blocked ? 0.6 : 1,
+                child: PressScale(
+                  enabled: onTap != null,
+                  child: AnimatedContainer(
+                    key: _spots.of('p${p.id}'),
+                    duration: _calm ? Duration.zero : const Duration(milliseconds: 300),
+                    constraints: const BoxConstraints(minHeight: 68),
+                    decoration: BoxDecoration(color: selected ? AppColors.fill : AppColors.raised, borderRadius: BorderRadius.circular(18)),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: onTap,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(p.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: AppText.labelLarge.copyWith(
-                                    fontWeight: FontWeight.w700, color: existing != null ? AppColors.textSecondary : AppColors.textPrimary)),
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected ? AppColors.onFill : (existing != null ? AppColors.textSecondary : AppColors.textPrimary))),
                             Text(
                               existing == null ? patientSubtitle(p) : 'Already has token ${existing.label} today',
                               style: AppText.labelSmall.copyWith(
-                                  color: existing == null ? AppColors.textSecondary : AppColors.warning,
+                                  fontSize: 13,
+                                  color: selected
+                                      ? AppColors.onFillMuted
+                                      : (existing == null ? AppColors.textSecondary : AppColors.warningText),
                                   fontWeight: existing == null ? FontWeight.w500 : FontWeight.w600),
                             ),
                           ]),
                         ),
-                        if (!blocked)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: selected ? AppColors.accent : AppColors.borderStrong, width: selected ? 7 : 2),
-                            ),
-                          ),
-                      ]),
+                      ),
                     ),
                   ),
-                )),
-              ),
-            );
-          }),
-        // Same action as the Family tab.
-        Material(
-          color: AppColors.raised,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () async {
-              final p = await showAddFamilySheet(context);
-              if (p != null && mounted) setState(() => _patientId = p.id);
-            },
-            child: SizedBox(
-              height: 52,
-              child: Center(
-                child: Text('+ Add family member', style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
+                ),
               ),
             ),
-          ),
+          );
+        }),
+      // Same action as the Family tab.
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 20)),
+          onPressed: () async {
+            final p = await context.push<Patient>('/family/new?from=booking');
+            if (p != null && mounted) _pick(() => _patientId = p.id);
+          },
+          child: Text('+ Add family member', style: AppText.labelLarge.copyWith(fontSize: 15, color: AppColors.accent, fontWeight: FontWeight.w700)),
         ),
-      ],
-    );
+      ),
+    ]);
   }
 
   // ---------------------------------------------------------------- step 2
 
-  /// Board P4 S-09: a month-style calendar of the booking window (Mon first;
-  /// past days and days with no clinic struck out, leave in red, full in
-  /// amber, the chosen day green), a legend, then the session card.
-  Widget _dateStep(Doctor doctor, Patient? patient, Token? blockedOnDate) {
+  /// Board P4 S-09: a calendar of the booking window (a small bar under each day shows how full it is, amber = full,
+  /// an amber dot = on leave, a stroke = no clinic), then the card of the chosen day's session.
+  Widget _dateStep(Doctor doctor) {
     final now = pktNow();
     final dates = bookingDates(doctor, now);
     final inWindow = {for (final d in dates) dayKey(d)};
@@ -426,6 +638,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final selectedDay = _date == null ? null : ref.watch(queueDayProvider((doctorId: doctor.id, date: _date!))).value;
     final schedule = selectedDate == null ? null : doctor.scheduleOn(selectedDate);
     final booked = selectedDay?.bookedCount ?? 0;
+    final isToday = _date == dayKey(now);
 
     // The app picked this day before its queue had loaded; if it is full, pick again.
     if (_autoDate && selectedDate != null && selectedDay != null &&
@@ -437,327 +650,232 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       });
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(Gap.lg),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(DateFormat('MMMM').format(month), style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w700))),
-              IconButton(
-                tooltip: 'Previous month',
-                onPressed: monthIdx > 0 ? () => setState(() => _monthIdx = monthIdx - 1) : null,
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              IconButton(
-                tooltip: 'Next month',
-                onPressed: monthIdx < months.length - 1 ? () => setState(() => _monthIdx = monthIdx + 1) : null,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              for (final w in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
-                Expanded(child: Text(w, textAlign: TextAlign.center, style: AppText.labelSmall.copyWith(fontSize: 11))),
-            ]),
-            const SizedBox(height: 4),
-            GridView.count(
-              // Without this the grid adds the status bar's height on top.
-              padding: EdgeInsets.zero,
-              crossAxisCount: 7,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-              childAspectRatio: 0.95,
-              children: [
-                for (final dd in days)
-                  if (dd == null)
-                    const SizedBox.shrink()
-                  else
-                  Builder(builder: (context) {
-                    final d = dd;
-                    final key = dayKey(d);
-                    final open = inWindow.contains(key);
-                    final day = open ? ref.watch(queueDayProvider((doctorId: doctor.id, date: key))).value : null;
-                    final av = open ? availabilityFor(doctor: doctor, date: d, day: day, now: now) : null;
-                    final selected = key == _date;
-                    final canBook = av?.canBook ?? false;
-                    final (Color bg, Color fg, bool strike) = selected
-                        ? (AppColors.fill, AppColors.onFill, false)
-                        : switch (av) {
-                            null => (Colors.transparent, AppColors.borderStrong, false),
-                            DoctorAvailability.onLeave => (AppColors.dangerContainer, AppColors.dangerText, false),
-                            DoctorAvailability.full => (AppColors.warningContainer, AppColors.warningText, false),
-                            DoctorAvailability.notScheduled ||
-                            DoctorAvailability.ended =>
-                              (Colors.transparent, AppColors.borderStrong, true),
-                            _ => (AppColors.raised, AppColors.textPrimary, false),
-                          };
-                    return Semantics(
-                      button: canBook,
-                      enabled: canBook,
-                      selected: selected,
-                      label: '${DateFormat('EEEE d MMMM').format(d)}${av == null || canBook ? '' : ', ${av.shortReason}'}',
-                      excludeSemantics: true,
-                      onTap: canBook
-                              ? () => setState(() {
-                                    _autoDate = false;
-                                    _date = key;
-                                  })
-                              : null,
-                      child: Material(
-                        color: bg,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: canBook
-                              ? () => setState(() {
-                                    _autoDate = false;
-                                    _date = key;
-                                  })
-                              : null,
-                          child: Center(
-                            child: Text('${d.day}',
-                                style: AppText.labelMedium.copyWith(
-                                  color: fg,
-                                  decoration: strike ? TextDecoration.lineThrough : null,
-                                  decorationColor: fg,
-                                )),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-              ],
-            ),
-            const SizedBox(height: Gap.md),
-            Wrap(spacing: Gap.md, runSpacing: 4, children: [
-              _legend(AppColors.dangerContainer, 'On leave'),
-              _legend(AppColors.warningContainer, 'Full'),
-              Text('Struck · no clinic', style: AppText.labelSmall.copyWith(fontSize: 11)),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: Gap.md),
-        if (_date == null)
-          const EmptyState(
-            icon: Icons.event_busy_outlined,
-            title: 'No dates available',
-            message: 'This doctor has no open dates in the booking window. Please try another doctor.',
-          )
-        else ...[
-          Text('Session on ${Fmt.shortDay(_date!)}', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
-          const SizedBox(height: Gap.sm),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(child: Text(schedule == null ? '—' : Fmt.timeRange(schedule), style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700))),
-                if (selectedDay?.sessionStatus == SessionStatus.running)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.successContainer, borderRadius: BorderRadius.circular(Radii.pill)),
-                    child: Text('● Running', style: AppText.labelSmall.copyWith(color: AppColors.successText, fontSize: 11, fontWeight: FontWeight.w600)),
-                  ),
-              ]),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: doctor.maxTokensPerDay == 0 ? 0 : (booked / doctor.maxTokensPerDay).clamp(0.0, 1.0),
-                  minHeight: 8,
-                  backgroundColor: AppColors.raised,
-                  color: AppColors.fill,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(child: Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall.copyWith(fontSize: 13))),
-                Text('${doctor.maxTokensPerDay - booked} left',
-                    style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.accent, fontWeight: FontWeight.w700)),
-              ]),
-            ]),
-          ),
-        ],
-        if (blockedOnDate != null && patient != null) ...[
-          const SizedBox(height: Gap.md),
-          _ErrorBox(text: '${patient.name} already has token ${blockedOnDate.label} with this doctor on this day.'),
-        ],
-      ],
-    );
-  }
-
-  Widget _legend(Color c, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
-        const SizedBox(width: 4),
-        Text(text, style: AppText.labelSmall.copyWith(fontSize: 11)),
-      ]);
-
-  // ---------------------------------------------------------------- step 3
-
-  /// Board P4 S-10: a dark ticket (doctor, clinic, notches, Date / Session /
-  /// Token "A-??"), the patient strip with Change, today's queue, and the
-  /// note that the number comes on confirm.
-  Widget _confirmStep(Clinic clinic, Doctor doctor, Patient patient) {
-    final schedule = doctor.scheduleOn(parseDayKey(_date!));
-    final isToday = _date == dayKey(pktNow());
-    final day = ref.watch(queueDayProvider((doctorId: doctor.id, date: _date!))).value;
-    Widget cell(String label, String value, {bool faded = false}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: AppText.labelSmall.copyWith(fontSize: 11, color: AppColors.primarySoft)),
-          Text(value,
-              style: AppText.labelMedium.copyWith(
-                  color: AppColors.onPrimary.withValues(alpha: faded ? 0.75 : 1), fontWeight: FontWeight.w700),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
-        ]);
-    Widget tile(String label, String value, {bool dark = false}) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: dark ? AppColors.fill : AppColors.raised, borderRadius: BorderRadius.circular(14)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: AppText.labelSmall.copyWith(fontSize: 11, color: dark ? AppColors.onFillMuted : AppColors.textSecondary)),
-              Text(value,
-                  style: AppText.titleMedium.copyWith(fontSize: 17, fontWeight: FontWeight.w700, color: dark ? AppColors.onFill : AppColors.textPrimary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-            ]),
+    Widget arrow(IconData icon, String tip, VoidCallback? onTap) => IconButton(
+          tooltip: tip,
+          onPressed: onTap,
+          icon: Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
+            child: Icon(icon, size: 20, color: onTap == null ? AppColors.textMuted : AppColors.textPrimary),
           ),
         );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      children: [
-        // The ticket.
-        Container(
-          decoration: BoxDecoration(
-            gradient: AppColors.coverGradient,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.22), blurRadius: 24, offset: const Offset(0, 10))],
+    Widget cell(DateTime d) {
+      final key = dayKey(d);
+      final open = inWindow.contains(key);
+      final day = open ? ref.watch(queueDayProvider((doctorId: doctor.id, date: key))).value : null;
+      final av = open ? availabilityFor(doctor: doctor, date: d, day: day, now: now) : null;
+      final selected = key == _date;
+      final canBook = av?.canBook ?? false;
+      final full = av == DoctorAvailability.full;
+      final fill = full ? 1.0 : (doctor.maxTokensPerDay == 0 ? 0.0 : ((day?.bookedCount ?? 0) / doctor.maxTokensPerDay).clamp(0.0, 1.0));
+      final onTap = canBook
+          ? () => _pick(() {
+                _autoDate = false;
+                _date = key;
+              })
+          : null;
+      final ink = selected ? AppColors.onFill : (canBook ? AppColors.textPrimary : AppColors.textSecondary);
+      return Semantics(
+        button: canBook,
+        enabled: canBook,
+        selected: selected,
+        label: '${DateFormat('EEEE d MMMM').format(d)}${av == null || canBook ? '' : ', ${av.shortReason}'}',
+        excludeSemantics: true,
+        onTap: onTap,
+        child: AnimatedContainer(
+          key: _spots.of('d$key'),
+          duration: _calm ? Duration.zero : const Duration(milliseconds: 250),
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          decoration: BoxDecoration(color: selected ? AppColors.fill : AppColors.fill.withValues(alpha: 0), borderRadius: BorderRadius.circular(12)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              // Smaller on narrow phones with large text.
+              child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('${d.day}',
+                    style: AppText.labelMedium.copyWith(
+                        fontSize: 15.5,
+                        height: 1.2,
+                        color: ink.withValues(alpha: av == null ? 0.5 : 1),
+                        fontWeight: canBook ? FontWeight.w700 : FontWeight.w500,
+                        decoration: av == DoctorAvailability.notScheduled || av == DoctorAvailability.ended ? TextDecoration.lineThrough : null,
+                        decorationColor: ink)),
+                const SizedBox(height: 5),
+                SizedBox(
+                  height: 5,
+                  child: canBook || full
+                      ? Container(
+                          width: 18,
+                          height: 4,
+                          alignment: Alignment.centerLeft,
+                          decoration: BoxDecoration(
+                              color: selected ? AppColors.onFillMuted.withValues(alpha: 0.45) : AppColors.borderStrong, borderRadius: BorderRadius.circular(2)),
+                          child: FractionallySizedBox(
+                            widthFactor: fill,
+                            heightFactor: 1,
+                            child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                    color: full ? AppColors.warning : (selected ? AppColors.onFill : AppColors.fill),
+                                    borderRadius: BorderRadius.circular(2))),
+                          ),
+                        )
+                      : av == DoctorAvailability.onLeave
+                          ? Container(width: 5, height: 5, decoration: BoxDecoration(color: AppColors.warning, shape: BoxShape.circle))
+                          : null,
+                ),
+              ])),
+            ),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-              child: Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
-                  child: Text(Fmt.initials(doctor.name),
-                      style: AppText.labelLarge.copyWith(color: AppColors.accent, fontWeight: FontWeight.w800)),
-                ),
-                const SizedBox(width: Gap.md),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(doctor.name, style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                    Text('${doctor.specialityEnum.label} · ${clinic.name}',
-                        style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ]),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Change date',
-                  excludeSemantics: true,
-                  onTap: () => setState(() => _step = 1),
-                  child: Material(
-                    color: AppColors.cream.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => setState(() => _step = 1),
-                      child: const SizedBox.square(dimension: 40, child: Icon(Icons.edit_outlined, size: 17, color: AppColors.onPrimary)),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-            // Tear line with two notches.
-            SizedBox(
-              height: 22,
-              child: Stack(clipBehavior: Clip.none, children: [
-                Positioned(left: -11, top: 0, child: _notch()),
-                Positioned(right: -11, top: 0, child: _notch()),
-                const Positioned(left: 16, right: 16, top: 10, child: DashedLine(color: Color(0x40F0EDE4))),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-              child: Row(children: [
-                Expanded(child: cell('Date', Fmt.shortDay(_date!))),
-                Expanded(child: cell('Session', schedule == null ? '—' : Fmt.timeRangeShort(schedule))),
-                Expanded(child: cell('Token', '${doctor.tokenPrefix}-??', faded: true)),
-              ]),
-            ),
-          ]),
         ),
-        const SizedBox(height: Gap.md),
-        // Patient strip.
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-          decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(18)),
-          child: Row(children: [
-            PersonPhoto(patientId: patient.id, name: patient.name, size: 44, dark: true),
-            const SizedBox(width: Gap.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('PATIENT', style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                Text(patient.name, style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(patientSubtitle(patient), style: AppText.labelSmall.copyWith(color: AppColors.textSecondary)),
-              ]),
-            ),
-            TextButton(onPressed: () => setState(() => _step = 0), child: const Text('Change')),
-          ]),
-        ),
-        if (isToday && day != null) ...[
-          const SizedBox(height: Gap.md),
-          Text('Queue today', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
-          const SizedBox(height: Gap.sm),
+      );
+    }
+
+    if (_date == null) {
+      return const EmptyState(
+        icon: Icons.event_busy_outlined,
+        title: 'No dates available',
+        message: 'This doctor has no open dates in the booking window. Please try another doctor.',
+      );
+    }
+    Widget legend(Widget mark, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
+          mark,
+          const SizedBox(width: 6),
+          Text(text, style: AppText.labelSmall.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600)),
+        ]);
+    final left = math.max(0, doctor.maxTokensPerDay - booked);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+        decoration: BoxDecoration(
+            color: AppColors.dark ? AppColors.background : AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            tile('Booked', '${day.bookedCount}/${doctor.maxTokensPerDay}'),
-            const SizedBox(width: Gap.sm),
-            tile('Now serving', day.currentToken == 0 ? '—' : doctor.tokenLabel(day.currentToken), dark: true),
-            const SizedBox(width: Gap.sm),
-            tile('Est. wait', Fmt.wait(estimatedWaitMinutes(day.waitingCount, doctor.avgConsultMinutes))),
+            const SizedBox(width: 6),
+            Expanded(child: Text(DateFormat('MMMM yyyy').format(month), style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700))),
+            arrow(Icons.chevron_left_rounded, 'Previous month', monthIdx > 0 ? () => setState(() => _monthIdx = monthIdx - 1) : null),
+            arrow(Icons.chevron_right_rounded, 'Next month', monthIdx < months.length - 1 ? () => setState(() => _monthIdx = monthIdx + 1) : null),
           ]),
-        ],
-        const SizedBox(height: Gap.md),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderStrong),
-          ),
-          child: Row(children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle),
-              child: Icon(Icons.info_outline_rounded, size: 16, color: AppColors.accent),
+          Row(children: [
+            for (final w in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+              Expanded(
+                child: Text(w, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: AppText.labelSmall.copyWith(fontSize: 11, fontWeight: FontWeight.w600)),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          for (var w = 0; w < days.length; w += 7)
+            SizedBox(
+              height: 50,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final d in days.skip(w).take(7)) Expanded(child: d == null ? const SizedBox.shrink() : cell(d)),
+              ]),
             ),
-            const SizedBox(width: 10),
-            Expanded(child: Text('Your token number is given when you confirm.', style: AppText.labelSmall.copyWith(height: 1.5))),
+          const SizedBox(height: Gap.sm),
+          Divider(color: AppColors.border),
+          const SizedBox(height: 10),
+          Wrap(spacing: 18, runSpacing: 4, children: [
+            legend(Container(width: 14, height: 4, decoration: BoxDecoration(color: AppColors.warning, borderRadius: BorderRadius.circular(2))), 'Full'),
+            legend(Container(width: 5, height: 5, decoration: BoxDecoration(color: AppColors.warning, shape: BoxShape.circle)), 'On leave'),
+            legend(Container(width: 12, height: 1.6, color: AppColors.textSecondary), 'No clinic'),
           ]),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: Gap.md),
-          _ErrorBox(text: _error!),
-        ],
-      ],
-    );
+        ]),
+      ),
+      const SizedBox(height: Gap.md),
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(isToday ? 'Today, ${Fmt.shortDay(_date!)}' : Fmt.shortDay(_date!),
+              key: _spots.day, style: AppText.labelSmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(schedule == null ? '—' : Fmt.timeRange(schedule),
+                    style: AppText.titleLarge.copyWith(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+              ),
+            ),
+            const SizedBox(width: Gap.sm),
+            Text('$left left', style: AppText.titleMedium.copyWith(fontSize: 17, color: AppColors.accent, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 10),
+          _bar(doctor.maxTokensPerDay == 0 ? 0 : booked / doctor.maxTokensPerDay),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text('$booked of ${doctor.maxTokensPerDay} booked', style: AppText.labelSmall.copyWith(fontSize: 13))),
+            if (isToday && (selectedDay?.currentToken ?? 0) > 0)
+              Text('Now serving ${doctor.tokenLabel(selectedDay!.currentToken)}', style: AppText.labelSmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
+          ]),
+        ]),
+      ),
+    ]);
   }
 
-  Widget _notch() => Container(width: 22, height: 22, decoration: BoxDecoration(color: AppColors.notch, shape: BoxShape.circle));
+  Widget _bar(double v) => TweenAnimationBuilder<double>(
+        tween: Tween(end: v.clamp(0.0, 1.0)),
+        duration: _calm ? Duration.zero : const Duration(milliseconds: 350),
+        curve: Curves.easeInOutCubic,
+        builder: (_, v, _) => ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: AppColors.borderStrong.withValues(alpha: 0.6), color: AppColors.fill),
+        ),
+      );
+
+  // ---------------------------------------------------------------- step 3
+
+  String _wait(int m) => m <= 0 ? 'None' : (m < 60 ? '~${m}m' : '~${m ~/ 60}h${m % 60 == 0 ? '' : ' ${m % 60}m'}');
+
+  /// Board P4 S-10: the doctor, today's queue, and the note that the number comes on confirm.
+  Widget _confirmStep(Clinic clinic, Doctor doctor) {
+    final isToday = _date == dayKey(pktNow());
+    final day = ref.watch(queueDayProvider((doctorId: doctor.id, date: _date!))).value;
+    Widget stat(String label, String value) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelSmall.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
+            SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(36),
+              child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: AppText.headline.copyWith(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+            )),
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(doctor.name, style: AppText.labelLarge.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('${doctor.specialityEnum.label} · ${clinic.name}', style: AppText.labelSmall.copyWith(fontSize: 13.5)),
+        ]),
+      ),
+      if (isToday && day != null) ...[
+        const SizedBox(height: 22),
+        Text('Queue today', style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: Gap.md),
+        Row(children: [
+          stat('Now serving', day.currentToken == 0 ? '—' : doctor.tokenLabel(day.currentToken)),
+          const SizedBox(width: Gap.sm),
+          stat('Est. wait', _wait(estimatedWaitMinutes(day.waitingCount, doctor.avgConsultMinutes))),
+          const SizedBox(width: Gap.sm),
+          stat('Booked', '${day.bookedCount}/${doctor.maxTokensPerDay}'),
+        ]),
+        const SizedBox(height: 14),
+        _bar(doctor.maxTokensPerDay == 0 ? 0 : day.bookedCount / doctor.maxTokensPerDay),
+      ],
+      const SizedBox(height: 20),
+      Text('Your token number is given when you confirm.', style: AppText.labelSmall.copyWith(fontSize: 12.8, height: 1.5)),
+    ]);
+  }
 }
 
 class _ErrorBox extends StatelessWidget {

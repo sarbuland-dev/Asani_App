@@ -26,6 +26,7 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
   Widget build(BuildContext context) {
     final tokens = ref.watch(_past ? myPastTokensProvider : myActiveTokensProvider);
     final activeCount = ref.watch(myActiveTokensProvider).value?.length;
+    final pastCount = ref.watch(myPastTokensProvider).value?.length;
     return StatusBarScrim(
       child: Scaffold(
       body: Column(
@@ -48,15 +49,15 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
             ),
           ),
           Expanded(
-            child: SlideSwitcher(index: _past ? 1 : 0, child: tokens.when(
-              loading: () => const Padding(padding: EdgeInsets.all(Gap.screen), child: SkeletonList()),
+            child: SlideSwitcher(
+              // Both sides empty: the line changes its shape in place, the page does not slide.
+              index: _past && !(activeCount == 0 && pastCount == 0) ? 1 : 0,
+              child: tokens.when(
+              loading: () => const LoadingArea(),
               error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(myTokensProvider)),
               data: (list) => list.isEmpty
                   // Board P14: the two empty screens.
-                  ? SingleChildScrollView(
-                      padding: EdgeInsets.only(bottom: bottomClearance(context)),
-                      child: Center(child: TokensEmpty(past: _past)),
-                    )
+                  ? TokensEmpty(past: _past)
                   : ListView(
                       padding: EdgeInsets.fromLTRB(Gap.screen, Gap.lg, Gap.screen, bottomClearance(context)),
                       children: Entrance.list([

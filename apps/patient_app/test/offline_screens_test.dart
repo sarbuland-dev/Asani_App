@@ -177,13 +177,11 @@ void main() {
     ]);
     await shot(t, 'p16_list');
     expect(_location, '/offline');
-    for (final text in ['No internet', 'Your saved tokens', 'A token may have changed since then.', 'A-19', 'A-4', 'Today', 'Tomorrow']) {
-      expect(find.text(text), findsOneWidget, reason: text);
-    }
+    expect(find.text('No internet'), findsOneWidget);
     expect(find.textContaining('Last updated Today, '), findsOneWidget);
-    expect(find.text('Connect to see the live queue'), findsOneWidget, reason: "today's token only");
+    expect(find.bySemanticsLabel(RegExp('^Saved token A-19. Ali Raza')), findsOneWidget, reason: "today's token is in front");
     expect(find.text('A-2'), findsNothing, reason: 'its day has passed');
-    expect(t.getTopLeft(find.text('A-19')).dy, lessThan(t.getTopLeft(find.text('A-4')).dy), reason: 'soonest first');
+    expect(t.getTopLeft(find.text('A-19')).dx, lessThan(t.getTopLeft(find.text('A-4')).dx), reason: 'soonest first');
     for (final forbidden in ['Now serving', 'Ahead of you', '● Live', 'Cancel token', 'Home', 'Account']) {
       expect(find.textContaining(forbidden), findsNothing, reason: forbidden);
     }
@@ -213,12 +211,11 @@ void main() {
     await t.tap(find.text('Trying…'));
     await settle(t);
     expect(auth.tries, 1, reason: 'a second press does nothing');
-    expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Still no internet.'), findsOneWidget);
+    expect(find.text('Still no internet'), findsOneWidget, reason: 'the button says it');
 
     auth.emit(AuthState(AuthStatus.signedIn,
         user: AppUser(uid: 'u1', phone: '+923001234567', email: 'ali@example.com', name: 'Ali Raza', consentAcceptedAt: DateTime(2026))));
-    await settle(t);
+    await settle(t, 60); // the slip comes back out first
     expect(_location, '/home');
   });
 

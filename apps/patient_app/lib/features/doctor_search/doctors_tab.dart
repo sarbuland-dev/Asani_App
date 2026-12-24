@@ -10,6 +10,8 @@ import '../../data/location_service.dart';
 import '../../data/providers.dart';
 import 'doctor_search_providers.dart';
 import '../../core/widgets/bottom_clearance.dart';
+import '../../core/widgets/line_sheet.dart';
+import '../../core/router/line_page.dart';
 
 /// Search → Doctors tab (PRD F-13, F-14; board P3 S-06b). A grid of
 /// speciality tiles ("What do you need help with?"); picking one shows that
@@ -110,7 +112,14 @@ class _DoctorsTabState extends ConsumerState<DoctorsTab> {
           children: [
             for (final (i, s) in tiles.indexed)
               Entrance(index: i ~/ 3 + i % 3, child: _SpecialityTile(s: s, onTap: () => setState(() => _picked = s))),
-            if (!_more) Entrance(index: 5, child: _SpecialityTile(s: null, onTap: () => setState(() => _more = true))),
+            // The line comes through every row of tiles and ends round this one.
+            if (!_more)
+              LineEnd(
+                shape: LineShape.box,
+                radius: 18,
+                way: const [378, 242, 30, 367, 360, 492],
+                child: Entrance(index: 5, child: _SpecialityTile(s: null, onTap: () => setState(() => _more = true))),
+              ),
           ],
         ),
       ],
@@ -268,7 +277,7 @@ class _Results extends ConsumerWidget {
     final city = ref.watch(selectedCityProvider);
     final location = ref.watch(userLocationProvider).value;
     return ref.watch(doctorCardsProvider(speciality)).when(
-          loading: () => const Center(child: AsaniLoader()),
+          loading: () => const LoadingArea(),
           error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city))),
           data: (cards) => ListView(
             padding: EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, bottomClearance(context)),
@@ -442,7 +451,7 @@ class _DoctorCardView extends ConsumerWidget {
           if (canBook)
             FilledButton(
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  minimumSize: const Size.fromHeight(46)),
               onPressed: () => context.push('/doctor/${m.clinic.id}/${d.id}'),
               child: const Text('Book token ›'),
             )
@@ -452,7 +461,6 @@ class _DoctorCardView extends ConsumerWidget {
                 minimumSize: const Size.fromHeight(46),
                 side: BorderSide(color: AppColors.accent, width: 1.5),
                 backgroundColor: AppColors.surface,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () => context.push('/doctor/${m.clinic.id}/${d.id}'),
               child: const Text('Book another day'),
@@ -482,10 +490,8 @@ String weeklyTimings(Doctor d) {
 /// S-18 location primer as a bottom sheet (board P3): pin in a cream circle,
 /// "Find doctors near you", Allow location / Not now. Shown once per phone.
 Future<void> showLocationPrimer(BuildContext context, WidgetRef ref) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
+  await showLineSheet<void>(
+    context,
     builder: (ctx) => SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.sm, Gap.xl, Gap.xl),

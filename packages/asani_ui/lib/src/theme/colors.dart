@@ -231,6 +231,22 @@ abstract final class AppColors {
   /// Amber note text on forest (board P10 mobile number panel).
   static const noteOnDark = Color(0xFFFDE68A);
 
+  /// The envelope of the login pages (board P10): front light and dark, inside, flap back, folds.
+  static const envelope = [Color(0xFFFFFDF8), Color(0xFFDCD4C0), Color(0xFFB9AF97), Color(0xFFCFC6B0), Color(0xFFCDC4AE)];
+
+  /// The three intro pages (board P1): page, words, softer words, drawn line, plate.
+  static List<({Color page, Color ink, Color soft, Color line, Color plate})> get intro => dark
+      ? const [
+          (page: Color(0xFF051F20), ink: Color(0xFFDAF1DE), soft: Color(0xFF8EB69B), line: Color(0xFF3F7565), plate: Color(0xFFDAF1DE)),
+          (page: Color(0xFF0B2B26), ink: Color(0xFFDAF1DE), soft: Color(0xFF8EB69B), line: Color(0xFF163832), plate: Color(0xFF051F20)),
+          (page: Color(0xFF093A60), ink: Color(0xFFEAF4FB), soft: Color(0xFFBCD6EA), line: Color(0xFF062A47), plate: Color(0xFFEAF4FB)),
+        ]
+      : const [
+          (page: Color(0xFF004741), ink: Color(0xFFF0EDE4), soft: Color(0xFFBFD6CB), line: Color(0xFF3B8073), plate: Color(0xFFF0EDE4)),
+          (page: Color(0xFFDAF1DE), ink: Color(0xFF004741), soft: Color(0xFF33574F), line: Color(0xFFE6EFE8), plate: Color(0xFFFFFFFF)),
+          (page: Color(0xFF0B5E9E), ink: Color(0xFFFFFFFF), soft: Color(0xFFD5E8F6), line: Color(0xFF084A7E), plate: Color(0xFFFFFFFF)),
+        ];
+
   /// Follow-up cards.
   static const limeGradient = LinearGradient(
     begin: Alignment.topLeft,

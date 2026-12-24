@@ -39,7 +39,8 @@ ThemeData buildAppTheme() {
     surface: AppColors.surface,
     error: AppColors.danger,
   );
-  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(dark ? Radii.pill : Radii.button));
+  // Round ends in both themes, the colours stay as they are (board P9, D-109).
+  const buttonShape = StadiumBorder();
 
   return ThemeData(
     useMaterial3: true,
@@ -63,8 +64,7 @@ ThemeData buildAppTheme() {
         // Readable on the grey disabled fill; also colours ButtonSpinner.
         disabledForegroundColor: AppColors.textSecondary,
         minimumSize: const Size.fromHeight(54),
-        // Deep forest (D-43): rounded rectangles, not pills.
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(dark ? 999 : 16)),
+        shape: buttonShape,
         textStyle: AppText.labelLarge,
       ),
     ),

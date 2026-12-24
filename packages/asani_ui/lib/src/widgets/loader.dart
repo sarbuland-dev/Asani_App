@@ -11,12 +11,12 @@ import '../theme/app_theme.dart';
 /// on a 2.4 s loop. One smooth ease in and out per half (no hard hold),
 /// with a short fade at the loop seam so the round caps never pop. Used instead of the plain circular spinner.
 ///
-/// Logo colours only (green on cream, or cream on green): pass `color`.
+/// Logo colours only (green on cream, or cream on green). Without a [color] it is green on light pages and cream on dark.
 /// With "reduce motion" on, the mark is shown still.
 class AsaniLoader extends StatefulWidget {
-  const AsaniLoader({super.key, this.size = 48, this.color = AppColors.primary, this.semanticLabel = 'Loading'});
+  const AsaniLoader({super.key, this.size = 48, this.color, this.semanticLabel = 'Loading'});
   final double size;
-  final Color color;
+  final Color? color;
   final String semanticLabel;
 
   @override
@@ -34,6 +34,7 @@ class _AsaniLoaderState extends State<AsaniLoader> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final color = widget.color ?? (AppColors.dark ? AppColors.cream : AppColors.primary);
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (still) {
       _c.stop();
@@ -47,7 +48,7 @@ class _AsaniLoaderState extends State<AsaniLoader> with SingleTickerProviderStat
         child: RepaintBoundary(
           child: AnimatedBuilder(
             animation: _c,
-            builder: (_, _) => CustomPaint(painter: _DrawPainter(widget.color, still ? null : _c.value)),
+            builder: (_, _) => CustomPaint(painter: _DrawPainter(color, still ? null : _c.value)),
           ),
         ),
       ),
@@ -125,6 +126,75 @@ class _DrawPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DrawPainter old) => old.t != t || old.color != color;
+}
+
+/// The logo loader in the middle of the space a list or card will fill (D-108: no skeletons). [height] keeps that space
+/// inside a scrolling page; without it the loader is centred in whatever room there is.
+class LoadingArea extends StatelessWidget {
+  const LoadingArea({super.key, this.height});
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: height, child: const Center(child: AsaniLoader(size: 56)));
+}
+
+/// Pull to refresh with the logo loader instead of the plain circle (D-108).
+class AsaniRefresh extends StatefulWidget {
+  const AsaniRefresh({super.key, required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  State<AsaniRefresh> createState() => _AsaniRefreshState();
+}
+
+class _AsaniRefreshState extends State<AsaniRefresh> {
+  bool _shown = false;
+
+  void _status(RefreshIndicatorStatus? s) {
+    final shown = switch (s) {
+      RefreshIndicatorStatus.drag ||
+      RefreshIndicatorStatus.armed ||
+      RefreshIndicatorStatus.snap ||
+      RefreshIndicatorStatus.refresh =>
+        true,
+      _ => false,
+    };
+    if (shown != _shown && mounted) setState(() => _shown = shown);
+  }
+
+  // Long enough to see the logo draw itself, even when the data comes at once.
+  Future<void> _refresh() => Future.wait([widget.onRefresh(), Future<void>.delayed(const Duration(milliseconds: 1200))]);
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.passthrough, children: [
+        RefreshIndicator.noSpinner(onRefresh: _refresh, onStatusChange: _status, child: widget.child),
+        Positioned(
+          top: MediaQuery.paddingOf(context).top + Gap.sm,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : const Duration(milliseconds: 220),
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(position: Tween(begin: const Offset(0, -0.6), end: Offset.zero).animate(a), child: child),
+                ),
+                child: _shown
+                    ? Container(
+                        width: 52,
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: AppColors.raised, shape: BoxShape.circle, boxShadow: AppColors.cardShadow),
+                        child: const AsaniLoader(size: 30, semanticLabel: 'Refreshing'),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      ]);
 }
 
 /// Full-screen wait (DESIGN §6, D-36): a blurred outline of a screen with the

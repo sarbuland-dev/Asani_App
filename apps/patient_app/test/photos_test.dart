@@ -1,4 +1,4 @@
-// Profile photos (D-87, board P17): the fit screen, the Family album, Change photo, and the first sign-up step.
+// Profile photos (D-87, board P17): the fit screen, the family line, Change photo, and the first sign-up step (D-109).
 import 'dart:io';
 
 import 'package:asani_core/asani_core.dart';
@@ -84,7 +84,7 @@ void main() {
     await sub.cancel();
   });
 
-  testWidgets('Fit your photo: Use photo gives a square JPEG, Retake asks for another picture', (t) async {
+  testWidgets('Fit your photo: Use photo gives a square JPEG, Choose again asks for another picture', (t) async {
     t.view.physicalSize = const Size(390, 844) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -110,8 +110,7 @@ void main() {
 
     await open();
     expect(find.text('Fit your photo'), findsOneWidget);
-    expect(find.text('Pinch to zoom · drag to move'), findsOneWidget);
-    expect(find.text('Ali Raza'), findsOneWidget);
+    expect(find.text('Pinch to zoom, drag to move'), findsOneWidget);
     await t.drag(find.bySemanticsLabel(RegExp('Your photo')), const Offset(30, 10));
     await t.pump();
     await t.tap(find.text('Use photo'));
@@ -124,10 +123,19 @@ void main() {
 
     result = null;
     await open();
-    await t.tap(find.text('Retake'));
+    await t.tap(find.text('Choose again'));
     await t.pumpAndSettle();
     expect(result, isA<FitRetake>());
   });
+
+  /// The picture turns on screen and in the background.
+  Future<void> turned(WidgetTester t) async {
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+    }
+    await t.pump();
+  }
 
   testWidgets('Fit your photo: zoom slider and buttons, turn left and right, and Reset', (t) async {
     t.view.physicalSize = const Size(390, 844) * 2;
@@ -166,12 +174,10 @@ void main() {
 
     // Turning starts the framing again from the middle.
     await t.tap(find.text('Turn right'));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await t.pump();
+    await turned(t);
     expect(zoom(), 1);
     await t.tap(find.text('Turn left'));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await t.pump();
+    await turned(t);
     await t.tap(find.byTooltip('Zoom in'));
     await t.pump();
     expect(zoom(), 1.5);
@@ -180,8 +186,7 @@ void main() {
     expect(zoom(), 1);
 
     await t.tap(find.text('Turn right'));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await t.pump();
+    await turned(t);
     await t.tap(find.text('Use photo'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await t.pumpAndSettle();
@@ -235,71 +240,55 @@ void main() {
       }
     }
 
-    testWidgets('the Family tab is an album: a polaroid and a row for each person, and a photo replaces the initials', (t) async {
+    testWidgets('the Family tab is one line with a stop for each person, and a photo replaces the initials', (t) async {
       await start(t);
       container.read(routerProvider).go('/family');
       await settle(t);
-      expect(find.textContaining('Your family album'), findsOneWidget);
-      expect(find.text('Ali · You'), findsOneWidget);
-      expect(find.text('Shazia'), findsWidgets);
+      await settle(t);
+      expect(find.text('Ali Raza'), findsOneWidget);
       expect(find.text('Shazia Begum'), findsWidgets);
       expect(find.byType(Image), findsNothing, reason: 'nobody has a photo yet');
 
       final mother = (await t.runAsync(() => backend.watchMyPatients().first))!.firstWhere((p) => !p.isSelf);
       await t.runAsync(() => container.read(photoRepositoryProvider).save(mother.id, sample()));
       await settle(t);
-      expect(find.byType(Image), findsWidgets, reason: 'her photo is in the album and in her row');
-    });
-
-    testWidgets('P17b swiping the front polaroid brings the next person forward', (t) async {
-      await start(t);
-      container.read(routerProvider).go('/family');
-      await settle(t);
-      expect(find.text('Ali Raza · 1 of 4'), findsOneWidget);
-      await t.drag(find.text('Ali · You'), const Offset(-200, 0));
-      await settle(t);
-      expect(find.textContaining('· 2 of 4'), findsOneWidget);
-      expect(find.text('Ali Raza · 1 of 4'), findsNothing);
-      await t.drag(find.byType(Stack).first, const Offset(200, 0), warnIfMissed: false);
+      expect(find.byType(Image), findsWidgets, reason: 'her photo is in her ring');
+      container.read(routerProvider).go('/home');
       await settle(t);
     });
 
-    testWidgets('a person page has the photo header, the stat cards and Change photo', (t) async {
-      await start(t);
+    Future<String> openMother(WidgetTester t, {bool photo = false}) async {
       final mother = (await t.runAsync(() => backend.watchMyPatients().first))!.firstWhere((p) => !p.isSelf);
+      if (photo) await t.runAsync(() => container.read(photoRepositoryProvider).save(mother.id, sample()));
       container.read(routerProvider).go('/family/${mother.id}');
       await settle(t);
-      expect(find.text('Mother'), findsOneWidget);
-      expect(find.text('Shazia Begum'), findsOneWidget);
-      expect(find.text('Add photo'), findsOneWidget, reason: 'no photo yet');
-      expect(find.text('Edit details'), findsOneWidget, reason: 'one way to edit, not two');
-      expect(find.byIcon(Icons.edit_outlined), findsNothing);
-      expect(find.text('Clinics'), findsOneWidget);
-      expect(find.text('Last visit'), findsOneWidget);
-
-      // Change photo: Camera and Gallery, but no Remove while there is no photo.
-      await t.tap(find.text('Add photo'));
       await settle(t);
-      expect(find.text("Change Shazia's photo"), findsOneWidget);
+      return mother.id;
+    }
+
+    testWidgets('a person page has the name, the numbers, Edit, and Change photo without Remove while there is none', (t) async {
+      await start(t);
+      await openMother(t);
+      expect(find.text('Shazia Begum'), findsOneWidget);
+      expect(find.text('Edit'), findsOneWidget, reason: 'one way to edit, not two');
+      expect(find.text('Book a token for Shazia'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Add photo'));
+      await settle(t);
+      await settle(t);
       expect(find.text('Camera'), findsOneWidget);
       expect(find.text('Gallery'), findsOneWidget);
-      expect(find.text('Remove'), findsNothing);
-      expect(find.text("Photos stay in your family's app"), findsOneWidget);
+      expect(find.text('Remove photo'), findsNothing);
     });
 
     testWidgets('Remove takes the photo away', (t) async {
       await start(t);
-      final mother = (await t.runAsync(() => backend.watchMyPatients().first))!.firstWhere((p) => !p.isSelf);
-      await t.runAsync(() => container.read(photoRepositoryProvider).save(mother.id, sample()));
-      container.read(routerProvider).go('/family/${mother.id}');
+      await openMother(t, photo: true);
+      await t.tap(find.bySemanticsLabel('Change photo'));
       await settle(t);
-      expect(find.text('Change photo'), findsOneWidget);
-      await t.tap(find.text('Change photo'));
       await settle(t);
-      expect(find.text('Remove'), findsOneWidget);
-      await t.tap(find.text('Remove'));
+      await t.tap(find.text('Remove photo'));
       await settle(t);
-      expect(find.text('Photo removed.'), findsOneWidget);
+      await settle(t);
       expect(container.read(photoStampsProvider).value, isEmpty);
     });
 
@@ -315,22 +304,18 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('first sign-up starts with the photo step; Skip for now goes on to step 2', (t) async {
+    testWidgets('first sign-up asks for the details first, then the photo (D-109)', (t) async {
       await start(t, signedIn: false);
       await t.runAsync(() async {
         await backend.sendEmailOtp('new@asani.pk');
         await backend.verifyEmailOtp('new@asani.pk', DemoBackend.demoOtp);
       });
       await settle(t);
-      expect(find.text('Step 1 of 2'), findsOneWidget);
-      expect(find.text('Put a face to\nyour profile'), findsOneWidget);
-      expect(find.text('Camera'), findsWidgets);
-      expect(find.text('Gallery'), findsOneWidget);
-      expect(find.text("Photos stay in your family's app"), findsOneWidget);
-      await t.tap(find.text('Skip for now'));
       await settle(t);
-      expect(find.textContaining('Step 2 of 2'), findsOneWidget);
       expect(find.text('Your profile'), findsOneWidget);
+      expect(find.textContaining('Step 1 of 2'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Camera'), findsNothing);
     });
   });
 }

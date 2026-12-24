@@ -10,7 +10,9 @@ import '../../data/providers.dart';
 import '../clinic/clinic_card.dart';
 import '../home/city_sheet.dart' show kLiveCity;
 import '../../core/widgets/error_state.dart';
+import 'line_search_field.dart';
 import '../../core/widgets/bottom_clearance.dart';
+import '../../core/router/line_page.dart';
 
 /// S-06 search: clinic name or area, filters as you type (250 ms debounce).
 class SearchScreen extends ConsumerStatefulWidget {
@@ -29,6 +31,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   late String _query = widget.initialQuery;
   Timer? _debounce;
 
+  /// From the first letter until the answer: the line under the text waves and the old cards are dimmed.
+  bool _busy = false;
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -38,13 +43,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _onChanged(String v) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () => setState(() => _query = v));
-    setState(() {}); // update clear button
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      setState(() {
+        _query = v;
+        _busy = false;
+      });
+    });
+    setState(() => _busy = true);
   }
 
   void _setQuery(String q) {
-    _controller.text = q;
-    setState(() => _query = q);
+    _debounce?.cancel();
+    _controller.value = TextEditingValue(text: q, selection: TextSelection.collapsed(offset: q.length));
+    setState(() {
+      _query = q;
+      _busy = false;
+    });
   }
 
   @override
@@ -57,6 +71,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final recent = (ref.watch(recentClinicsProvider).value ?? const <Clinic>[]).take(3).toList();
     final q = _query.trim();
     final results = all.where((c) => c.matches(_query)).toList();
+    final status = _busy
+        ? 'Searching…'
+        : q.isEmpty || !clinicsAsync.hasValue
+            ? 'Clinics in $city'
+            : "${results.length} ${results.length == 1 ? 'clinic matches' : 'clinics match'} '$q'";
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: kStatusBarLight,
@@ -65,7 +84,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Board P2 S-06 (D-50): back button + cream field inside the green header.
+            // Board P2 S-06 (D-109): back button, then the text on its line, straight on the green.
             Container(
               decoration: AppColors.headerBox(Radii.header),
               child: SafeArea(
@@ -77,35 +96,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 const HeaderBackButton(),
                 const SizedBox(width: Gap.sm),
                 Expanded(
-                  child: TextField(
+                  child: LineEnd(shape: LineShape.under, way: const [195, 240, 379], child: LineSearchField(
                     controller: _controller,
+                    hint: 'Clinic name or area',
+                    busy: _busy,
                     autofocus: widget.initialQuery.isEmpty,
-                    textInputAction: TextInputAction.search,
-                    style: AppText.bodyLarge,
                     onChanged: _onChanged,
-                    // Board P2 S-06: cream field, rounded 14, green search icon.
-                    decoration: InputDecoration(
-                      hintText: 'Clinic name or area',
-                      prefixIcon: Icon(Icons.search_rounded, color: AppColors.accent),
-                      filled: true,
-                      fillColor: AppColors.raised,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: AppColors.accent, width: 1.6)),
-                      suffixIcon: _controller.text.isEmpty
-                          ? null
-                          : IconButton(tooltip: 'Clear', icon: const Icon(Icons.close_rounded), onPressed: () => _setQuery('')),
-                    ),
-                  ),
+                    onClear: () => _setQuery(''),
+                  )),
                 ),
               ]),
               const SizedBox(height: Gap.sm),
               Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text('Clinics in $city · type a clinic name or area',
+                padding: const EdgeInsets.only(left: 56 + 31),
+                child: Text(status,
                     style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13)),
               ),
               ]),
@@ -137,7 +141,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             Expanded(
               child: clinicsAsync.when(
-                loading: () => const Padding(padding: EdgeInsets.all(Gap.screen), child: SkeletonList()),
+                loading: () => const LoadingArea(),
                 error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city))),
                 data: (_) => results.isEmpty
                     ? SingleChildScrollView(
@@ -167,16 +171,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     : ListView(
                         padding: EdgeInsets.fromLTRB(Gap.screen, Gap.sm, Gap.screen, bottomClearance(context)),
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: Gap.md),
-                            child: Text(
-                              q.isEmpty
-                                  ? '${results.length} ${results.length == 1 ? 'clinic' : 'clinics'} in $city'
-                                  : "${results.length} ${results.length == 1 ? 'clinic matches' : 'clinics match'} '$q'",
-                              style: AppText.bodyMedium,
-                            ),
-                          ),
-                          for (final (i, c) in results.indexed) ClinicCard(clinic: c, highlight: _query, position: i),
+                          for (final (i, c) in results.indexed)
+                            SearchResultIn(
+                                key: ValueKey(c.id), index: i, run: _query, dim: _busy, child: ClinicCard(clinic: c, highlight: _query, position: i)),
                         ],
                       ),
               ),

@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import 'clinic_screen.dart' show ClinicHeader, DoctorFace, QueueStat;
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/dead_end.dart';
+import '../../core/router/line_page.dart';
 
 /// S-07b Doctor profile (board P3b): opened from "Search by doctor" → Book
 /// token, so the patient sees this doctor at this clinic before booking.
@@ -92,7 +93,7 @@ class DoctorProfileScreen extends ConsumerWidget {
                       flex: 2,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                            minimumSize: const Size.fromHeight(50)),
                         onPressed: () => context.push(primaryDate == null ? bookPath : '$bookPath?date=$primaryDate'),
                         // Short words that fit; with very large text the label shrinks instead of being cut off.
                         child: FittedBox(fit: BoxFit.scaleDown, child: Text(primary, maxLines: 1)),
@@ -104,7 +105,6 @@ class DoctorProfileScreen extends ConsumerWidget {
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(50),
                           side: BorderSide(color: AppColors.accent, width: 1.5),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () => context.push(bookPath),
                         child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Other day', maxLines: 1)),
@@ -200,7 +200,11 @@ class _TodayRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        DoctorRing(start: s.startMinutes, end: s.endMinutes, breaks: breaks, nowMinutes: now, mode: mode, centerText: text, centerLabel: label),
+        LineEnd(
+          shape: LineShape.ring,
+          way: const [372, 330, 210],
+          child: DoctorRing(start: s.startMinutes, end: s.endMinutes, breaks: breaks, nowMinutes: now, mode: mode, centerText: text, centerLabel: label),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

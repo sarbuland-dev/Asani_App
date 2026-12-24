@@ -9,9 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/appearance.dart';
 import '../../core/theme/logo_slider_painter.dart';
 
-/// Board P18: the logo slider of the Appearance row (D-106). Drag the logo right for dark, left for light. A tap only
-/// gives a small wiggle. Dragging tears the screen like a paper token ([AppearanceHost]); past halfway the theme
-/// changes. With "Remove animations" on, the theme changes at once.
+/// Board P18: the logo slider of the Appearance row (D-106, D-109). Drag the logo right for dark, left for light. A
+/// tap only gives a small wiggle. Past halfway the knob snaps over, then a line leaves it and paints the page in the new
+/// theme ([AppearanceHost]). With "Remove animations" on, the theme changes at once.
 class LogoSlider extends ConsumerStatefulWidget {
   const LogoSlider({super.key});
 
@@ -27,7 +27,7 @@ class _LogoSliderState extends ConsumerState<LogoSlider> with SingleTickerProvid
       AnimationController(vsync: this, value: ref.read(appDarkProvider) ? 1 : 0, duration: const Duration(milliseconds: 320));
   final _track = GlobalKey();
   bool _dragging = false;
-  bool _torn = false;
+  bool _changing = false;
   double _moved = 0;
   bool _fromDark = false;
 
@@ -37,13 +37,25 @@ class _LogoSliderState extends ConsumerState<LogoSlider> with SingleTickerProvid
     super.dispose();
   }
 
-  void _settle(bool dark) => unawaited(_q
-      .animateTo(dark ? 1 : 0, duration: Motion.reduced(context) ? Duration.zero : null, curve: Curves.easeOutCubic)
-      .orCancel
-      .catchError((_) {}));
+  Future<void> _settle(bool dark) =>
+      _q.animateTo(dark ? 1 : 0, duration: Motion.reduced(context) ? Duration.zero : null, curve: Curves.easeOutCubic).orCancel.catchError((_) {});
+
+  bool get _busy => _changing || (appearanceHostKey.currentState?.painting ?? false);
+
+  /// The knob snaps over first; then the line leaves it and paints the page.
+  Future<void> _change(bool dark, {bool line = true}) async {
+    _changing = true;
+    await _settle(dark);
+    _changing = false;
+    if (!mounted) return;
+    final box = _track.currentContext?.findRenderObject() as RenderBox?;
+    final target = dark ? Appearance.dark : Appearance.light, host = appearanceHostKey.currentState;
+    if (host == null) return ref.read(appearanceProvider.notifier).set(target);
+    host.change(target, slider: line && box != null ? box.localToGlobal(Offset.zero) & box.size : null);
+  }
 
   Future<void> _wiggle() async {
-    if (_dragging || Motion.reduced(context)) return;
+    if (_dragging || _busy || Motion.reduced(context)) return;
     final dark = ref.read(appDarkProvider);
     try {
       for (final d in const [.10, 0.0, .05, 0.0]) {
@@ -55,14 +67,11 @@ class _LogoSliderState extends ConsumerState<LogoSlider> with SingleTickerProvid
   }
 
   void _start(DragStartDetails _) {
-    final box = _track.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || (appearanceHostKey.currentState?.tearing ?? false)) return;
+    if (_busy) return;
     _q.stop();
     _fromDark = ref.read(appDarkProvider);
     _moved = 0;
     _dragging = true;
-    _torn = !Motion.reduced(context) &&
-        (appearanceHostKey.currentState?.begin(box.localToGlobal(Offset.zero) & box.size) ?? false);
   }
 
   void _update(DragUpdateDetails d) {
@@ -70,32 +79,28 @@ class _LogoSliderState extends ConsumerState<LogoSlider> with SingleTickerProvid
     _moved += d.delta.dx * (_fromDark ? -1 : 1);
     final p = (_moved / (LogoSlider.width * logoSliderTravel)).clamp(0.0, 1.0);
     _q.value = _fromDark ? 1 - p : p;
-    if (_torn) appearanceHostKey.currentState?.drag(p);
   }
 
   void _end() {
     if (!_dragging) return;
     _dragging = false;
-    final past = _fromDark ? _q.value <= .5 : _q.value >= .5;
-    if (past) HapticFeedback.lightImpact();
-    if (_torn) {
-      appearanceHostKey.currentState?.release();
-    } else if (past) {
-      changeAppearance(ref, _fromDark ? Appearance.light : Appearance.dark);
+    if (_fromDark ? _q.value <= .5 : _q.value >= .5) {
+      HapticFeedback.lightImpact();
+      unawaited(_change(!_fromDark));
+    } else {
+      unawaited(_settle(_fromDark));
     }
-    _settle(past ? !_fromDark : _fromDark);
   }
 
   @override
   Widget build(BuildContext context) {
     // The saved choice can arrive after this row is built.
     ref.listen(appDarkProvider, (_, dark) {
-      if (!_dragging && !(appearanceHostKey.currentState?.tearing ?? false)) _settle(dark);
+      if (!_dragging) unawaited(_settle(dark));
     });
     final dark = AppColors.dark;
     void toggle() {
-      changeAppearance(ref, dark ? Appearance.light : Appearance.dark);
-      _settle(!dark);
+      if (!_busy) unawaited(_change(!dark, line: false));
     }
 
     return Semantics(

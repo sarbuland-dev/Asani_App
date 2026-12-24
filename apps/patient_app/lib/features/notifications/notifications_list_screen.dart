@@ -10,6 +10,8 @@ import 'package:intl/intl.dart';
 import '../../core/widgets/error_state.dart';
 import '../../data/providers.dart';
 import '../../core/widgets/bottom_clearance.dart';
+import '../../core/router/line_page.dart';
+import '../../core/router/button_loader.dart';
 
 /// S-19 Notifications list (PRD D-45, board P7). Every push of the last 30
 /// days; opening the list marks all read; a tap opens the same place as the
@@ -81,7 +83,7 @@ class _NotificationsListScreenState extends ConsumerState<NotificationsListScree
           ),
           Expanded(
             child: async.when(
-              loading: () => const Center(child: AsaniLoader()),
+              loading: () => const LoadingArea(),
               error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(notificationsProvider)),
               data: (list) => list.isEmpty ? const _Empty() : _list(list),
             ),
@@ -222,11 +224,11 @@ class _TurnCard extends StatelessWidget {
                       style: AppText.labelSmall.copyWith(color: const Color(0xFFD6EEFC)),
                     ),
                   ),
-                  Container(
+                  LoaderSpot(color: AppColors.surface, child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(Radii.pill)),
                     child: Text('View token', style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.infoInk, fontWeight: FontWeight.w700)),
-                  ),
+                  )),
                 ]),
               ]),
             ),
@@ -341,7 +343,7 @@ class _NoticeCard extends StatelessWidget {
               decoration: const BoxDecoration(gradient: AppColors.limeGradient),
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                Container(
+                LineEnd(shape: LineShape.box, radius: 14, way: const [347, 260, 195, 340, 30], child: Container(
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(color: AppColors.onLime, borderRadius: BorderRadius.circular(14)),
@@ -350,7 +352,7 @@ class _NoticeCard extends StatelessWidget {
                         style: AppText.labelSmall.copyWith(fontSize: 9, fontWeight: FontWeight.w700, color: const Color(0xFFC8DC8A))),
                     Text('${d.day}', style: AppText.labelLarge.copyWith(color: const Color(0xFFC8DC8A), fontWeight: FontWeight.w800)),
                   ]),
-                ),
+                )),
                 const SizedBox(width: Gap.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -359,11 +361,11 @@ class _NoticeCard extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: Gap.sm),
-                Container(
+                LoaderSpot(color: AppColors.onLime, child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: AppColors.onLime, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: AppColors.onLime, borderRadius: BorderRadius.circular(Radii.pill)),
                   child: Text('Book', style: AppText.labelSmall.copyWith(color: AppColors.cream, fontWeight: FontWeight.w700)),
-                ),
+                )),
               ]),
             ),
           ),
@@ -389,7 +391,7 @@ class _NoticeCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(children: [
-              Container(
+              LineEnd(shape: LineShape.box, radius: 12, way: const [347, 260, 195, 340, 30], child: Container(
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
@@ -397,7 +399,7 @@ class _NoticeCard extends StatelessWidget {
                 child: step >= 1 && step <= 3
                     ? Text('${4 - step}', style: AppText.labelLarge.copyWith(color: fg, fontWeight: FontWeight.w800))
                     : Icon(icon, size: 18, color: fg),
-              ),
+              )),
               const SizedBox(width: Gap.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

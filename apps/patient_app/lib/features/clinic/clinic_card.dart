@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../data/location_service.dart';
 import '../../data/providers.dart';
+import '../../core/router/button_loader.dart';
 
 /// "Open today" / "Closed now" (every doctor's session today is over, D-27) /
 /// "Closed today", plus next opening info for closed clinics.
@@ -166,7 +167,7 @@ class _Cover extends StatelessWidget {
         // "Open now" is white on the pastel; Closed and Booking paused keep their colours.
         Positioned(left: 12, top: 12, child: chip(label, bg == AppColors.raised ? AppColors.surface : bg, fg)),
         if (facts.distance != null)
-          Positioned(right: 12, top: 12, child: chip(facts.distance!, AppColors.surface.withValues(alpha: 0.75), AppColors.textPrimary)),
+          Positioned(right: 12, top: 12, child: chip(facts.distance!, AppColors.dark ? AppColors.background : AppColors.surface.withValues(alpha: 0.75), AppColors.textPrimary)),
       ]),
     );
   }
@@ -245,12 +246,12 @@ class ClinicCard extends ConsumerWidget {
                         ]),
                       ),
                       const SizedBox(width: Gap.sm),
-                      Container(
+                      LoaderSpot(color: AppColors.fill, child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(Radii.pill)),
                         child: Text('View ›',
                             style: AppText.labelSmall.copyWith(color: AppColors.onFill, fontWeight: FontWeight.w700)),
-                      ),
+                      )),
                     ]),
                     if (f.doctors.isNotEmpty) ...[
                       const SizedBox(height: 10),

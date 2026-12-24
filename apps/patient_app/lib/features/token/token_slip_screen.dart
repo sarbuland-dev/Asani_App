@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 import '../../core/widgets/dead_end.dart';
 import 'slip_actions.dart';
 import 'slip_card.dart';
+import '../../core/router/line_page.dart';
 
 /// Full-screen token slip (board P5c, approved 2026-11-23): green header,
 /// the slip card (clinic, status, tear line, big token, details, asani mark),
@@ -75,7 +76,7 @@ class _TokenSlipScreenState extends ConsumerState<TokenSlipScreen> {
                     const SizedBox(height: 22),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: SlipCard.live(token, doctor, clinic),
+                      child: LineEnd(shape: LineShape.box, radius: 22, way: const [372, 720], child: SlipCard.live(token, doctor, clinic)),
                     ),
                     if (cancelled)
                       Container(

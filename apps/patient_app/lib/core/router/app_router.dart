@@ -8,21 +8,26 @@ import '../../data/providers.dart';
 import '../../data/repositories/repositories.dart';
 import '../../features/account/account_screen.dart';
 import '../../features/auth/intro_screen.dart';
+import '../../features/auth/login_stage.dart';
 import '../../features/auth/otp_screen.dart';
 import '../../features/auth/email_screen.dart';
 import '../../features/auth/profile_setup_screen.dart';
 import '../../features/auth/splash_screen.dart';
 import '../../features/booking/booking_screen.dart';
-import '../../features/booking/booking_success_screen.dart';
 import '../../features/clinic/clinic_screen.dart';
 import '../../features/clinic/doctor_profile_screen.dart';
 import '../../features/family/family_screen.dart';
 import '../../features/family/profile_detail_screen.dart';
-import '../../features/family/profile_form_screen.dart';
+import '../../features/family/person_setup.dart';
+import '../../features/photos/change_photo_screen.dart';
+import '../widgets/ring_flight.dart';
+import 'line_page.dart';
+import 'reveal.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/notifications/notifications_list_screen.dart';
 import '../../features/notifications/primer_screen.dart';
 import '../../features/offline/saved_slip_screen.dart';
+import '../../features/offline/offline_parts.dart';
 import '../../features/offline/saved_tokens_screen.dart';
 import 'package:asani_core/asani_core.dart';
 import 'package:asani_ui/asani_ui.dart';
@@ -65,6 +70,8 @@ class _AuthListenable extends ChangeNotifier {
   _AuthListenable(Ref ref) {
     ref.listen(authStateProvider, (_, _) => notifyListeners());
     ref.listen(splashDoneProvider, (_, _) => notifyListeners());
+    ref.listen(offlineEndingProvider, (_, _) => notifyListeners());
+    ref.listen(loginEndingProvider, (_, _) => notifyListeners());
   }
 }
 
@@ -73,17 +80,47 @@ class _AuthListenable extends ChangeNotifier {
 /// page with no transition at all (B12; the movement is DESIGN.md §9, D-63).
 Page<void> _page(GoRouterState s, Widget child) => MaterialPage<void>(key: s.pageKey, name: s.name ?? s.path, child: child);
 
+/// A page the line runs to: the pressed button becomes the line, the line becomes the page's main shape (board P11).
+Page<void> _line(GoRouterState s, Widget child, {Widget? Function(Animation<double>, Widget)? ending}) =>
+    LinePage<void>(key: s.pageKey, name: s.name ?? s.path, ending: ending, child: child);
+
 /// A page that does not slide in from the right (D-105): the booked token rises, Home and the login settle into place.
 Page<void> _special(GoRouterState s, PageEnter enter, Widget child) => CustomTransitionPage<void>(
       key: s.pageKey,
       name: s.name ?? s.path,
-      transitionDuration: AsaniPageTransitionsBuilder.duration,
+      transitionDuration: PageReveal.center == null ? AsaniPageTransitionsBuilder.duration : PageReveal.duration,
       reverseTransitionDuration: const Duration(milliseconds: 320),
-      transitionsBuilder: (context, a, b, child) => AsaniPageTransitionsBuilder.build(enter, context, a, b, child),
+      transitionsBuilder: (context, a, b, child) {
+        if (PageReveal.center != null && !PageReveal.leaving) {
+          if (!a.isCompleted) return PageReveal.open(a, child);
+          PageReveal.center = null;
+        }
+        return AsaniPageTransitionsBuilder.build(enter, context, a, b, child);
+      },
+      child: child,
+    );
+
+/// A page that opens out of a person's ring; the page draws that itself (RingFlight).
+Page<void> _ring(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+      key: s.pageKey,
+      name: s.name ?? s.path,
+      transitionDuration: RingFlight.enter,
+      reverseTransitionDuration: RingFlight.leave,
+      transitionsBuilder: (_, _, _, child) => child,
+      child: child,
+    );
+
+/// The code page takes the place of the email page without moving: both have the same green top.
+Page<void> _still(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+      key: s.pageKey,
+      name: s.name ?? s.path,
+      transitionDuration: const Duration(milliseconds: 260),
+      transitionsBuilder: (context, a, b, child) => FadeTransition(opacity: a, child: PageBackdrop(child: child)),
       child: child,
     );
 
 final routerProvider = Provider<GoRouter>((ref) {
+  LineKit.whenOpen = LineRoute.whenOpen;
   final refresh = _AuthListenable(ref);
   ref.onDispose(refresh.dispose);
 
@@ -100,6 +137,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // splash, so a notification tap that opens a token is never sent back.
       if (loc == '/splash' && !ref.read(splashDoneProvider)) return null;
       final status = auth.value?.status ?? AuthStatus.signedOut;
+      // The code page draws its tick first, and Your profile goes on to the photo step; then the next page opens (D-109).
+      if ((loc == '/login/otp' || (loc == '/login/profile' && status == AuthStatus.signedIn)) && ref.read(loginEndingProvider) && (status == AuthStatus.signedIn || status == AuthStatus.needsProfile)) {
+        return null;
+      }
       switch (status) {
         case AuthStatus.signedOut:
           // First launch: intro pages once, then phone login (D-29).
@@ -112,6 +153,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         case AuthStatus.offline:
           return loc.startsWith('/offline') ? null : '/offline';
         case AuthStatus.signedIn:
+          // The offline page says "You're back online" first, then Home opens (D-109).
+          if (loc == '/offline' && !ref.read(offlineEndingProvider)) return null;
           if (onLogin || loc == '/splash' || loc == '/intro' || loc.startsWith('/offline')) return '/home';
           return null;
       }
@@ -123,10 +166,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', pageBuilder: (_, s) => _page(s, const SplashScreen())),
       GoRoute(path: '/intro', pageBuilder: (_, s) => _special(s, PageEnter.settle, const IntroScreen())),
       GoRoute(path: '/offline', pageBuilder: (_, s) => _page(s, const SavedTokensScreen())),
-      GoRoute(path: '/offline/slip/:tokenId', pageBuilder: (_, s) => _page(s, SavedSlipScreen(tokenId: s.pathParameters['tokenId']!))),
+      GoRoute(path: '/offline/slip/:tokenId', pageBuilder: (_, s) => _line(s, SavedSlipScreen(tokenId: s.pathParameters['tokenId']!))),
       GoRoute(path: '/login/email', pageBuilder: (_, s) => _special(s, PageEnter.settle, const EmailScreen())),
-      GoRoute(path: '/login/otp', pageBuilder: (_, s) => _page(s, const OtpScreen())),
-      GoRoute(path: '/login/profile', pageBuilder: (_, s) => _page(s, const ProfileSetupScreen())),
+      GoRoute(path: '/login/otp', pageBuilder: (_, s) => _still(s, const OtpScreen())),
+      GoRoute(path: '/login/profile', pageBuilder: (_, s) => _special(s, PageEnter.settle, const ProfileSetupScreen())),
       StatefulShellRoute(
         pageBuilder: (_, s, shell) => _special(s, PageEnter.settle, MainShell(shell: shell)),
         navigatorContainerBuilder: (_, shell, children) => TabStage(index: shell.currentIndex, children: children),
@@ -140,38 +183,59 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Clinics | Doctors tabs (D-31): /search?q=… or /search?tab=doctors&speciality=heart
       GoRoute(
         path: '/search',
-        pageBuilder: (_, s) => _page(s, SearchTabsScreen(
+        pageBuilder: (_, s) => _line(s, SearchTabsScreen(
           initialQuery: s.uri.queryParameters['q'] ?? '',
           doctors: s.uri.queryParameters['tab'] == 'doctors',
           speciality: Speciality.fromKey(s.uri.queryParameters['speciality']),
         )),
       ),
-      GoRoute(path: '/clinic/:clinicId', pageBuilder: (_, s) => _page(s, ClinicScreen(clinicId: s.pathParameters['clinicId']!))),
+      GoRoute(path: '/clinic/:clinicId', pageBuilder: (_, s) => _line(s, ClinicScreen(clinicId: s.pathParameters['clinicId']!))),
       // S-07b doctor profile (board P3b): from Search by doctor → Book token.
       GoRoute(
         path: '/doctor/:clinicId/:doctorId',
-        pageBuilder: (_, s) => _page(s, DoctorProfileScreen(clinicId: s.pathParameters['clinicId']!, doctorId: s.pathParameters['doctorId']!)),
+        pageBuilder: (_, s) => _line(s, DoctorProfileScreen(clinicId: s.pathParameters['clinicId']!, doctorId: s.pathParameters['doctorId']!)),
       ),
       // Clinic QR deep link (PRD F-11).
       GoRoute(path: '/c/:clinicId', redirect: (_, s) => '/clinic/${s.pathParameters['clinicId']}'),
       GoRoute(
         path: '/book/:clinicId/:doctorId',
-        pageBuilder: (_, s) => _page(s, BookingScreen(
+        pageBuilder: (_, s) => _line(s, BookingScreen(
           clinicId: s.pathParameters['clinicId']!,
           doctorId: s.pathParameters['doctorId']!,
           initialPatientId: s.uri.queryParameters['patient'],
           initialDate: s.uri.queryParameters['date'],
         )),
       ),
-      GoRoute(path: '/booked/:tokenId', pageBuilder: (_, s) => _special(s, PageEnter.rise, BookingSuccessScreen(tokenId: s.pathParameters['tokenId']!))),
-      GoRoute(path: '/token/:tokenId', pageBuilder: (_, s) => _page(s, TokenScreen(tokenId: s.pathParameters['tokenId']!))),
-      GoRoute(path: '/token/:tokenId/slip', pageBuilder: (_, s) => _page(s, TokenSlipScreen(tokenId: s.pathParameters['tokenId']!))),
-      GoRoute(path: '/family/new', pageBuilder: (_, s) => _page(s, const ProfileFormScreen())),
-      GoRoute(path: '/family/:patientId', pageBuilder: (_, s) => _page(s, ProfileDetailScreen(patientId: s.pathParameters['patientId']!))),
-      GoRoute(path: '/family/:patientId/edit', pageBuilder: (_, s) => _page(s, ProfileFormScreen(patientId: s.pathParameters['patientId']))),
+      // The booked token shows on the booking page itself (D-109); an old link opens the token.
+      GoRoute(path: '/booked/:tokenId', redirect: (_, s) => '/token/${s.pathParameters['tokenId']}'),
+      GoRoute(path: '/token/:tokenId', pageBuilder: (_, s) => _line(s, TokenScreen(tokenId: s.pathParameters['tokenId']!))),
+      GoRoute(path: '/token/:tokenId/slip', pageBuilder: (_, s) => _line(s, TokenSlipScreen(tokenId: s.pathParameters['tokenId']!))),
+      // The ring round the new person opens as the page under it.
+      GoRoute(
+        path: '/family/new',
+        pageBuilder: (_, s) => _line(
+          s,
+          PersonSetup(
+            relation: Relation.values.where((r) => r.name == s.uri.queryParameters['relation']).firstOrNull,
+            toBooking: s.uri.queryParameters['from'] == 'booking',
+          ),
+          ending: (a, child) => PageReveal.center != null && PageReveal.leaving && a.status == AnimationStatus.reverse
+              ? PageReveal.leave(a, PageBackdrop(child: child))
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: '/family/:patientId',
+        pageBuilder: (_, s) => _ring(s, ProfileDetailScreen(patientId: s.pathParameters['patientId']!, from: s.extra is RingSpot ? s.extra! as RingSpot : null)),
+      ),
+      GoRoute(
+        path: '/family/:patientId/photo',
+        pageBuilder: (_, s) => _ring(s, ChangePhotoScreen(patientId: s.pathParameters['patientId']!, from: s.extra is RingSpot ? s.extra! as RingSpot : null)),
+      ),
+      GoRoute(path: '/family/:patientId/edit', pageBuilder: (_, s) => _line(s, EditPersonScreen(patientId: s.pathParameters['patientId']!))),
       // S-17 primer as a bottom sheet (board P4, D-50).
       GoRoute(path: '/notifications', pageBuilder: (_, s) => BottomSheetPage(key: s.pageKey, child: PrimerScreen(next: s.uri.queryParameters['next']))),
-      GoRoute(path: '/inbox', pageBuilder: (_, s) => _page(s, const NotificationsListScreen())), // S-19, D-45
+      GoRoute(path: '/inbox', pageBuilder: (_, s) => _line(s, const NotificationsListScreen())), // S-19, D-45
     ],
   );
 });

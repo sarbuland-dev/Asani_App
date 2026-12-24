@@ -10,6 +10,7 @@ import 'package:asani_ui/asani_ui.dart';
 import 'data/offline_saver.dart';
 import 'data/providers.dart';
 import 'data/repositories/repositories.dart';
+import 'core/router/line_page.dart';
 
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -93,7 +94,7 @@ class AsaniApp extends ConsumerWidget {
             child: MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
             // Tapping anywhere outside a text field closes the keyboard, on every screen.
-            child: KeyboardDismisser(child: OfflineBanner(child: child!)),
+            child: TapOrigin(child: KeyboardDismisser(child: OfflineBanner(child: child!))),
           )),
         );
       },

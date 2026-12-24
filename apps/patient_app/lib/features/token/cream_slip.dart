@@ -15,6 +15,8 @@ class CreamSlip extends StatelessWidget {
     required this.doctor,
     required this.chip,
     this.notchColor,
+    this.pending = false,
+    this.rolling,
   });
   final Token token;
   final Clinic clinic;
@@ -22,6 +24,12 @@ class CreamSlip extends StatelessWidget {
 
   /// (text, background, foreground) for the status chip.
   final (String, Color, Color) chip;
+
+  /// True until the server has given the number: two dashes stand where it will be, with no chip and no time.
+  final bool pending;
+
+  /// Digits shown while the number rolls up to the real one.
+  final String? rolling;
 
   /// Colour behind the slip, so the notches look cut out.
   final Color? notchColor;
@@ -49,7 +57,7 @@ class CreamSlip extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: 'Token slip. ${clinic.name}. Token ${token.label}. ${s.name}, ${doctor.name}, ${Fmt.shortDay(token.date)}.',
+      label: 'Token slip. ${clinic.name}. ${pending ? 'No number yet' : 'Token ${token.label}'}. ${s.name}, ${doctor.name}, ${Fmt.shortDay(token.date)}.',
       child: ExcludeSemantics(
         child: Container(
           decoration: BoxDecoration(
@@ -66,10 +74,13 @@ class CreamSlip extends StatelessWidget {
                     child: Text(clinic.name,
                         style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(Radii.pill)),
-                    child: Text(chipText, style: AppText.labelSmall.copyWith(color: chipFg, fontSize: 11, fontWeight: FontWeight.w600)),
+                  Opacity(
+                    opacity: pending ? 0 : 1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(Radii.pill)),
+                      child: Text(chipText, style: AppText.labelSmall.copyWith(color: chipFg, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
                   ),
                 ]),
                 const SizedBox(height: Gap.sm),
@@ -80,15 +91,26 @@ class CreamSlip extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(token.label, style: AppText.tokenDisplaySmall.copyWith(fontSize: 58, letterSpacing: -1)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(pending ? '${token.tokenPrefix}-${rolling ?? ''}' : token.label,
+                              style: AppText.tokenDisplaySmall.copyWith(fontSize: 58, letterSpacing: -1)),
+                          if (pending && rolling == null)
+                            for (var i = 0; i < 2; i++)
+                              Container(
+                                width: 32,
+                                height: 14,
+                                margin: const EdgeInsets.only(left: 7),
+                                decoration: BoxDecoration(color: AppColors.borderStrong, borderRadius: BorderRadius.circular(5)),
+                              ),
+                        ]),
                       ),
                     ]),
                   ),
-                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Opacity(opacity: pending ? 0 : 1, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Text('Booked at', style: AppText.labelSmall),
                     Text(DateFormat('h:mm a').format(token.createdAt),
                         style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
-                  ]),
+                  ])),
                 ]),
               ]),
             ),
