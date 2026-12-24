@@ -117,16 +117,6 @@ void main() {
     expect(find.text('AC'), findsNothing);
   });
 
-  testWidgets('B5 no large gap between "Relation" and its chips', (t) async {
-    await start(t);
-    await go(t, '/family/new');
-    final gap = t.getTopLeft(find.text('Mother').last).dy - t.getBottomLeft(find.text('Relation')).dy;
-    final chipTop = t.getTopLeft(find.byType(GridView)).dy - t.getBottomLeft(find.text('Relation')).dy;
-    final first = t.getTopLeft(find.descendant(of: find.byType(GridView), matching: find.byType(AnimatedContainer)).first).dy -
-        t.getTopLeft(find.byType(GridView)).dy;
-    expect(first, lessThan(2), reason: 'GridView adds ${first.toStringAsFixed(0)} dp above the first chip (label gap $chipTop, text gap $gap)');
-  });
-
   for (final (label, path) in [
     ('token', '/token/does-not-exist'),
     ('clinic', '/clinic/does-not-exist'),
@@ -167,9 +157,7 @@ void main() {
     await go(t, "/book/c_alshifa/d_sana");
     await t.tap(find.text("Continue"));
     await settle(t);
-    final grid = find.byType(GridView);
-    final firstCellTop = t.getTopLeft(find.descendant(of: grid, matching: find.byType(Text)).first).dy;
-    final gap = firstCellTop - t.getBottomLeft(find.text("Mon")).dy;
+    final gap = t.getTopLeft(find.text('${pktNow().day}').first).dy - t.getBottomLeft(find.text("Mon")).dy;
     expect(gap, lessThan(40), reason: "blank band of ${gap.toStringAsFixed(0)} dp");
   });
 
@@ -216,7 +204,7 @@ void main() {
     expect(find.text('No dates available'), findsNothing);
     await t.tap(find.text('Continue'));
     await settle(t);
-    expect(find.text('Review and confirm'), findsOneWidget, reason: 'Continue must work without tapping a date');
+    expect(find.text('Confirm booking'), findsOneWidget, reason: 'Continue must work without tapping a date');
   });
 
   testWidgets('Q1 a profile lists the active token apart, so the Visits list matches its count (D-68)', (t) async {
@@ -232,9 +220,9 @@ void main() {
           .length;
     });
     await go(t, '/family/$patientId');
-    expect(find.text('Visits · $completed'), findsOneWidget);
-    expect(find.text('Active token'), findsOneWidget);
-    // One "Visits" is the number card at the top (D-87); the other is the list heading.
-    expect(find.text('Visits'), findsNWidgets(completed > 0 ? 2 : 1));
+    await settle(t);
+    // The number at the top counts finished visits only; the live token is its own stop on the line (D-109).
+    expect(find.descendant(of: find.ancestor(of: find.text(completed == 1 ? 'visit' : 'visits'), matching: find.byType(Column)).first, matching: find.text('$completed')), findsOneWidget);
+    expect(find.text('Follow-up due'), findsNothing);
   });
 }

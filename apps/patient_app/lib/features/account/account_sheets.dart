@@ -4,13 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/launch.dart';
 import '../../core/widgets/bottom_clearance.dart';
+import '../../core/widgets/line_sheet.dart';
 
 /// The Account bottom panels (board P15, D-70): Privacy, Terms, Log out and
 /// Delete account.
-Future<T?> _showPanel<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
-      context: context,
-      useRootNavigator: true, // above the floating nav bar
-      isScrollControlled: true,
+Future<T?> _showPanel<T>(BuildContext context, WidgetBuilder builder) => showLineSheet<T>(
+      context,
       showDragHandle: false, // the panel draws its own
       backgroundColor: AppColors.background,
       clipBehavior: Clip.antiAlias,

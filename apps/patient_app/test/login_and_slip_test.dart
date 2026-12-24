@@ -163,7 +163,7 @@ void main() {
     // A new object, as the real repository emits.
     final again = 'ali@example.com';
     auth.emit(AuthState(AuthStatus.codeSent, pendingEmail: again));
-    await settle(t);
+    await settle(t, 40); // the line runs back first
     expect(find.byType(ButtonSpinner), findsNothing);
     expect(find.textContaining("can't be used"), findsOneWidget);
   });
@@ -172,25 +172,27 @@ void main() {
     final saved = <String>[];
     final shared = <String>[];
     await startApp(t, saved: saved, shared: shared);
-    late String id;
     await t.runAsync(() async {
       await backend.sendEmailOtp('demo@asani.pk');
       await backend.verifyEmailOtp('demo@asani.pk', DemoBackend.demoOtp);
       await backend.createProfile(name: 'Ali Raza', age: 34, gender: Gender.male, phone: '3001234567');
-      final self = (await backend.watchMyPatients().first).first;
-      id = (await backend.bookToken(clinicId: 'c_alshifa', doctorId: 'd_ayesha', patientId: self.id, date: dayKey(DateTime.now()))).id;
     });
     await settle(t);
     final router = container.read(routerProvider);
-    router.go('/booked/$id');
+    router.go('/book/c_alshifa/d_sana');
     await settle(t, 30);
+    for (final next in ['Continue', 'Continue', 'Confirm booking']) {
+      await t.tap(find.text(next));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await settle(t, 40);
+    }
     await shot(t, 'booked');
 
     await t.tap(find.bySemanticsLabel('Save slip'));
     await waitFor(t, saved);
     expect(saved.single, allOf(startsWith('asani-token-'), endsWith('true')));
     expect(find.text('Slip saved to your gallery.'), findsOneWidget);
-    expect(router.state.matchedLocation, '/booked/$id');
+    expect(router.state.matchedLocation, '/book/c_alshifa/d_sana');
 
     await shot(t, 'booked_saved');
 
@@ -200,8 +202,8 @@ void main() {
     await t.tap(find.text('Share slip'));
     await waitFor(t, shared);
     expect(shared.single, allOf(startsWith('asani-token-'), endsWith('.png true')));
-    expect(router.state.matchedLocation, '/booked/$id');
-    expect(find.text('Token booked'), findsOneWidget);
+    expect(router.state.matchedLocation, '/book/c_alshifa/d_sana');
+    expect(find.text('Track token'), findsOneWidget);
     expect(find.text('Asani token slip'), findsNothing, reason: 'the hidden slip used for the picture is removed');
   });
 }

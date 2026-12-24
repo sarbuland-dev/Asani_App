@@ -197,6 +197,19 @@ class ButtonSpinner extends StatelessWidget {
   Widget build(BuildContext context) => AsaniLoader(size: 22, color: IconTheme.of(context).color ?? AppColors.onPrimary);
 }
 
+/// What a button shows while it waits: the logo loader and a short word ("Booking…"). The button keeps its size (board P9).
+class BusyLabel extends StatelessWidget {
+  const BusyLabel(this.word, {super.key});
+  final String word;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+        const ButtonSpinner(),
+        const SizedBox(width: 10),
+        Flexible(child: Text(word, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ]);
+}
+
 /// Dashed tear line, like on a paper token slip.
 /// Painted, so it also works inside IntrinsicHeight / IntrinsicWidth.
 class DashedLine extends StatelessWidget {
@@ -557,43 +570,6 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: Gap.xl),
             FilledButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Skeleton cards for loading lists (DESIGN.md §6: skeletons, not spinners).
-class SkeletonList extends StatefulWidget {
-  const SkeletonList({super.key, this.count = 3, this.height = 92});
-  final int count;
-  final double height;
-
-  @override
-  State<SkeletonList> createState() => _SkeletonListState();
-}
-
-class _SkeletonListState extends State<SkeletonList> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
-      child: Column(
-        children: [
-          for (var i = 0; i < widget.count; i++)
-            Container(
-              height: widget.height,
-              margin: const EdgeInsets.only(bottom: Gap.md),
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(Radii.card)),
-            ),
         ],
       ),
     );

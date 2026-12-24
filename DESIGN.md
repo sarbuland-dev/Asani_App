@@ -175,36 +175,16 @@ small spinner; after 10 s "Still connecting… Please check your internet."). Be
 system splash is the same teal with the white "a" mark (Android 12+: `values-v31` theme; older: `launch_background`).
 A notification tap that opens a token skips the wait.
 
-### S-00 Intro pages ("Bold type", PRD D-29)
-Three swipeable pages on `background`, shown once on the first launch, before S-02. Big words, one idea per page
-(`displayLarge`, one word per line, the last word in `primary`), then one line of body text:
-"Book / your / token." · "Wait / at / home." · "Go / when / called." On each page the words rise in one after
-another (fade + slide up), then the body; off when the OS asks for reduced motion. Logo top-left, **Skip**
-top-right (hidden on the last page), stretching page dots, primary button **Next** / **Get started**.
-Skip or Get started → S-02. Not shown again after sign-out.
+### S-00 Intro pages (board P1, D-109)
+Three swipeable pages, first launch only, before S-02; the page colour blends while swiping. 1: numbers roll and stop on **Token-11**.
+2: a ring counts 3-2-1. 3: blue "Now!" with a bell. A round arrow button widens to **Get started** on the last page; **Skip** top right.
 
-### S-02 Phone entry
-```
-┌──────────────────────────────┐
-│  asani                       │
-│                              │
-│  Book your clinic token      │
-│  without the long wait.      │
-│                              │
-│  Mobile number               │
-│  ┌──────┬─────────────────┐  │
-│  │ +92  │ 300 1234567     │  │
-│  └──────┴─────────────────┘  │
-│                              │
-│  [        Send code        ] │
-│                              │
-│  We'll send a 6-digit code   │
-│  by SMS.                     │
-└──────────────────────────────┘
-```
-- Numeric keyboard, auto-format `3XX XXXXXXX`. Button enabled only for valid numbers.
+### S-02 Email (board P10, D-52, D-109)
+Green top with an envelope whose letter carries the logo, then the email field and **Send code**. On send the envelope closes and flies off.
 
 ### S-03 OTP
+- Board P10 (D-109): the envelope brings the code. While it is checked the line writes the logo; a right code turns it into a tick that
+  opens the next page; on a wrong code the line runs back into the boxes, which shake.
 - 6 separate boxes, auto-advance, one-time-code autofill.
 - No auto-submit (D-72): the person presses **Verify**. The button keeps its spinner until the next page opens;
   after 8 s: "This is taking longer than usual. Check your internet connection."
@@ -212,11 +192,10 @@ Skip or Get started → S-02. Not shown again after sign-out.
 - "Wrong number? Change" link back to S-02.
 
 ### S-04 Tell us about you (first login only)
-**Step 1 of 2 (board P17, D-87): "Put a face to your profile"** comes first: an empty polaroid ("Tap to add"), Camera and Gallery, three reasons, and "Skip for now". The photo is fitted on "Fit your photo" (pinch to zoom, drag to move, Retake / Use photo) and saved once the profile exists. What follows is **Step 2 of 2**.
-Design "Live slip preview" (2026-11-17): green header ("Last step" chip, "This is how clinics will see you."), and a
-token-slip card overlapping it that fills in as the user types (initials avatar, name, "Self · age · gender").
-- Full name (person icon), Age (0–120: a number box to type in beside a ruler to slide, D-84), Gender as three big
-  icon tiles (Male / Female / Other) — D-15.
+**Board P17 (D-109, changes the order of D-87).** Step 1 of 2: a line winds down the page and leaves the fields behind it: full name,
+age (typed, 0 to 120), gender, mobile number. A field gets a tick when it is right. Step 2 of 2: the line draws a head and shoulders and
+opens into the photo ring: Camera, Gallery or skip. "Fit your photo": pinch, drag, the line is the zoom slider, Turn left / right, Reset,
+Choose again / Use photo. At the end the ring opens as Home. No photo = initials.
 - Consent and **Continue** stay pinned at the bottom; the form scrolls above them.
 - "Use another number" text button signs out.
 - Checkbox: "I agree to the **Terms** and **Privacy Policy**" (links open in-app browser).
@@ -276,6 +255,7 @@ token-slip card overlapping it that fills in as the user types (initials avatar,
   (`TicketBorder`), then the name, "area · N doctors" and today's hours or "Opens Wed, 18 Nov".
 
 ### S-06 Search results
+- **Search field (D-109):** no box; a magnifier, the text and a line under it. The line jumps under each letter; waves run along it while searching.
 - Two tabs under the header (D-31): **Clinics** | **Doctors** (segmented control, `primary` fill on the selected
   one). Both use the selected city. The Home search pill opens the Clinics tab; the last-used tab is not remembered.
 - **Clinics tab** (unchanged): search field auto-focused; results filter as the user types (debounce 250 ms).
@@ -321,7 +301,7 @@ when it was opened straight on a speciality.
 - **"Also sits at"** (only for linked doctors, F-14): a divider, the label "Also sits at" (`labelSmall`,
   `textSecondary`), then one row per other **same-city** clinic (D-33): clinic name · area · days and timing, chevron. Tap → booking
   for that clinic + doctor. Max 2 rows, then "+1 more".
-- Loading: 3 skeleton doctor cards. Empty: icon + "No {label} doctors on Asani in {city} yet." [Search clinics]
+- Loading: the logo loader. Empty: icon + "No {label} doctors on Asani in {city} yet." [Search clinics]
   (switches to the Clinics tab). Offline: standard banner, cached list stays.
 
 ### S-19 Notifications list (D-45)
@@ -371,86 +351,56 @@ stays above the list (opens the phone's settings if the phone already refused).
   same **"Also sits at"** rows as S-06b above the button.
   No all-caps "LIVE QUEUE" label; a paused queue shows "Queue is paused for a moment".
 
-### S-08 Booking: Who is the patient?
-- Title: "Who is the patient?"
-- Radio-style list cards: name, relation, age/gender. "Self" first.
-- "+ Add family member" opens a bottom sheet with the profile form (S-14).
-- Profiles that already have an active token for this doctor on the chosen date are disabled with "Already has token #9 today" (checked again at confirm).
+### S-08 to S-10 Booking on one page (board P4, D-109)
+One line (a tube that fills) runs down through **Who is the patient?**, **Pick a date** and **Confirm**; steps open and close in place.
+- Patient: cards "name / relation · age · sex", Self first, "+ Add family member" (S-14). Someone with an active token that day is dimmed
+  with "Already has token #9 today" (checked again at confirm).
+- Date: a month calendar; closed days are struck through, a small bar shows how full a day is; the timing below.
+- Confirm: the summary. **Confirm booking** shows a loader and is double-tap protected. Errors in plain words (§7).
 
-### S-09 Booking: Pick date
-- Horizontal list of date chips: "Today", "Tomorrow", "Mon 10 Nov" …
-- Disabled chips show the reason under them: "On leave", "Full", "No clinic".
-- Below: doctor's timing for the selected day and current tokens booked (e.g. "18 of 40 booked").
+### Token booked (end of S-10, same page)
+The line travels on to the cream slip (`CreamSlip`, the same design as the clinic's), its circle becomes a tick and the number rolls in.
+Close (top left), **download** (top right), **Share slip** and **Track token** (D-72). There is no separate page.
 
-### S-10 Booking: Confirm
-- Summary card: clinic, doctor, patient (name · relation · age), date, timing.
-- Note: "Your token number is given when you confirm."
-- [Confirm booking] (primary, full-width). Shows a loader; double-tap protected.
-- Errors from `bookToken` are shown in plain words (see §7).
-
-### Token booked (after S-10)
-Close (top left), **download** (top right, saves the slip to the gallery), the slip, then **Share slip** and
-**Track token**. Download and Share work on this page; Share opens the phone's share options (D-72).
-
-### S-11 Token live screen
-```
-┌──────────────────────────────┐
-│ ←  Your token                │
-│                              │
-│          TOKEN               │
-│           11                 │  ← tokenDisplay, primary
-│     Shazia Begum (Mother)    │
-│  Dr. Ayesha Malik · Al-Shifa │
-│      Today, 7 Nov            │
-│                              │
-│ ┌──────────┬───────────────┐ │
-│ │ Now      │ Ahead of you  │ │
-│ │ serving  │               │ │
-│ │   #7     │      3        │ │
-│ └──────────┴───────────────┘ │
-│   Estimated wait ~ 30 min    │
-│   [ Booked ]  status chip    │
-│                              │
-│   ┌────────┐                 │
-│   │  QR    │ Show this at    │
-│   └────────┘ reception       │
-│                              │
-│ [📞 Call clinic] [📍 Map]    │
-│        Cancel token          │  ← text button, danger
-└──────────────────────────────┘
-```
-State variations:
-- **Called:** whole header area turns `info`, large text "Your turn now. Please go to Dr. Ayesha Malik.", gentle pulse animation (respect "reduce motion").
-- **Not started:** "Doctor hasn't started yet. Session starts at 5:00 PM."
-- **Paused:** "Queue is paused for a moment."
-- **Completed / Cancelled / No-show:** muted card, no live numbers, "Book again" button.
-- **Offline:** banner "Offline, last updated 4:32 PM".
+### S-11 Token screen (boards P5, P5b, P8, D-109)
+Green header with Now serving · Ahead of you · Est. wait and the tabs **Live queue** | **Details**; clinic tile with map; "At reception" with
+**Show slip**; **Cancel token** and **Call clinic** pinned at the bottom.
+- **Queue line:** leaves the header at the left, runs down and turns through the open space. Circles are tokens, the filled one is you. If
+  more people are ahead than fit: the first ones, one "+n" circle, then you. When the queue moves everyone slides along the line.
+- **Called:** "Your turn now" on this screen, in `info` blue.
+- **Turn passed (D-35):** your circle takes the side road through reception, in amber; after check-in it comes back.
+- **On hold (D-37), Not started, Paused:** a note in words. **Offline:** banner "Offline, last updated 4:32 PM".
+- **Finished:** cream header and a line that tells the visit: Booked, loops for the wait (only when booked for the same day), a tick at
+  Called. No-show: two ends that don't meet. Cancelled: a red cross. Then the follow-up, **Share slip** / **Book again**.
 
 ### Saved tokens, opened without internet (board P16, D-74)
-Screens `/offline` and `/offline/slip/:tokenId` (`features/offline/`). Header "No internet"; update time (Today /
-Yesterday / date); amber note; token cards with **Show slip**; pinned **Try again** ("Trying…" with a spinner).
-Empty: "No saved tokens". The global offline banner is not shown on these screens. PRD D-74 has the rules.
+Screens `/offline` and `/offline/slip/:tokenId` (`features/offline/`). D-109: a broken line with the saved token hanging on it, "No
+internet" and the update time; with two or more tokens a row of buttons picks one; **Show slip** and **Try again** ("Trying…", then "Still
+no internet") are fixed at the bottom. Empty: a blank slip, "No saved tokens". Back online: the line joins, writes the logo, Home opens.
+The global offline banner is not shown on these screens. PRD D-74 has the rules.
 
 ### S-12 Tokens tab
 **Board P14 (D-70; ring is a live heartbeat, D-100):** Active = a queue-ring card for the token closest to its turn, slim rows for the others, and two drawn empty screens. Past as before. Details in PRD D-70.
 - Segmented control: **Active** | **Past**.
+- Empty (D-109): a line that becomes a stethoscope (Active: **Find a clinic**, **By doctor**) or rests rolled up round a clock (Past).
 - Token list cards: number, patient, doctor, clinic, date, status chip.
 
 ### S-13 Family tab
 - **Summary card** over the header's lower edge (board P13, D-65): "N visits so far" + a heart-monitor line, one beat per member (D-99: most first, four fit, more scroll sideways; avatar, first name, visits), then two buttons, "N live token(s)" and "N follow-up(s)" (lime tint). Zero buttons hidden. The card always shows (D-69): with no visits, the line loops into a beating heart with the avatars and rotating tips (D-99).
-- **Board P17 (D-87):** a dark "family album" header ("Your family album · N people", a glass "+") with a polaroid for each person (photo, or an empty striped one with initials), then the summary card, then one row per person: 48 px rounded photo (or initials), name, relation · age · sex, and "N visits" or "Follow-up".
-- FAB / button: "+ Add family member".
+- **Everyone on one winding line (D-109, replaces the album of D-87):** a ring per person (photo or initials), left and right in turn, with
+  name, relation · age · sex and a note (token, follow-up or visits). A tap flies the ring to the member page. "+" in the header.
+- With only the account owner the summary card shows too (D-110); the line has three places to fill ("+") and **Add family member** stays at the bottom.
 
 ### S-14 Profile form (add/edit)
-Fields: Full name · Age (years, numeric) · Gender (Male / Female / Other segmented) · Relation (dropdown) · Phone (optional, "if they have their own number").
+The same line and fields as S-04, plus Relation (a panel); then the photo step. The new person's ring lands on the Family tab. Edit details
+shows the same fields, already ticked, with **Save changes**.
 - Duplicate-name warning shown inline before saving.
 - Edit mode has "Remove profile" (not for Self).
 
 ### S-15 Profile detail
-- **Board P17 (D-87):** a full photo header (initials until there is a photo) with back and edit, the relation chip, name, "age · gender · N visits", **Change photo** (or **Add photo**) and **Edit details**; glass cards for the next follow-up and Visits · Clinics · Last visit; the Visits / Follow-ups lists below on a light sheet. **Change photo** is a glass sheet: Camera, Gallery, Remove (only with a photo), and "Photos stay in your family's app".
-- Header (before D-87): name, relation, age/gender.
-- One edit button only: **Edit details** (D-88).
-- Sections: **Upcoming follow-ups**, **Visit history** (date, clinic, doctor, token #, status, wait time).
+- **Board P17b (D-109):** the person's ring with visits and clinics (or age) beside it and a camera badge; then the line with a coming
+  follow-up on top, live tokens, visits and "Not visited". Before the first visit: three steps. **Book a token for <name>** at the bottom.
+- **Edit** in the header is the only way to edit (D-88). The badge opens the photo page: Camera, Gallery, **Remove photo** (only with a photo).
 
 ### S-16 Account
 **Boards P15 and P10 (D-70, replace what follows where they differ):** header with avatar, name and email; *Notifications*, City, Email, Mobile number; Privacy Policy and Terms open summary panels with *Got it* and a "Read the full …" link under it; Contact support opens an email (D-73); Log out (forest) and Delete account (soft red) cards open panels; footer "asani · Version". Edit mobile number is a white panel with one +92 field (D-84).
@@ -472,7 +422,7 @@ On iOS this precedes the system prompt; on Android 13+ it precedes `POST_NOTIFIC
 
 | State | Pattern |
 |---|---|
-| Loading | Skeleton cards (not spinners) for lists. Anywhere a spinner is needed (buttons, full-screen waits, splash, clinic web busy dialog) use the **logo loader** `AsaniLoader` (D-36, "Draw": the "a" writes itself, holds, wipes away; 2.4 s loop; green on cream or cream on green; still when reduce motion is on). A **full-screen wait** uses `LoadingScreen`: a blurred placeholder of the screen with the loader in the middle and a short message ("Loading your token…") at the bottom, no card. Never the plain circular spinner |
+| Loading | **No skeletons in the patient app (D-108).** Lists and cards: `LoadingArea` (the logo loader centred in the space the content will take, one per screen). Pull to refresh: `AsaniRefresh`. Anywhere else a spinner is needed (buttons, full-screen waits, splash, clinic web busy dialog) use the **logo loader** `AsaniLoader` (D-36, "Draw": the "a" writes itself, holds, wipes away; 2.4 s loop; green on cream or cream on green; still when reduce motion is on). A **full-screen wait** uses `LoadingScreen`: a blurred placeholder of the screen with the loader in the middle and a short message ("Loading your token…") at the bottom, no card. Never the plain circular spinner |
 | Empty | Icon + one-line message + one action. E.g. Tokens/Active: "No active tokens. Find a clinic to book one." [Find clinic] |
 | Error | "Something went wrong. Please try again." + [Retry]. Never show raw exception text. |
 | Offline | Top banner, cached data stays visible, booking button disabled with "Needs internet" |
@@ -513,11 +463,16 @@ Android notification channels: `queue_alerts` (high importance, sound + vibratio
 
 ## 9. Motion
 
-- Page transitions (D-105, `AsaniPageTransitionsBuilder`): a page that opens on top slides in as a rounded card with a shadow; the old page
-  moves back, shrinks and dims. 380 ms, back 320 ms; a swipe from the left edge reverses it. *Token booked* rises from below; intro and login settle in.
+- Page change by the line (board P11, D-109; `LinePage`, `LineEnd`, `TapOrigin`): the pressed button shrinks to a line, the line runs to the
+  next page's main shape (search line, doctor's ring, slip outline, first alert, or the page's own line) and the header changes its height
+  on the way. 1050 ms, back 840 ms in reverse. Forest below the header, cream over it; `accent` on dark. Presses wait until it is done.
+- Next page needs data (board P9, D-110; `ButtonLoader`, `LoaderSpot`): the loader runs inside the pressed button and the line leaves only when
+  the data is here. Shown after 0.15 s. On an error the button returns with the reason above it (`ButtonProblem`).
+- Panels (`showLineSheet`): the pressed row becomes a line, drops, lifts the panel and ends as its handle. 800 ms.
+- Pages opened without a press (push alert, link) and plain pages (`AsaniPageTransitionsBuilder`, D-105) slide in as a rounded card, 380 ms.
 - Tabs (`TabStage`): the new tab slides in a little from its side, 320 ms. Steps and inner tabs use `SlideSwitcher`.
 - Cards of a page come in one after another (`Entrance`), only the first time. Cards sink a little when pressed (`PressScale`).
-- Theme change (D-106): the logo slider in Account tears the old screen away like a paper token. The app starts in Light and does not follow the phone (D-107).
+- Theme change (D-106, D-109): past halfway the logo slider snaps over, then a line leaves its knob and paints the page in the new theme, 3.6 s. The app starts in Light and does not follow the phone (D-107).
 - Anything that loops forever sits in its own `RepaintBoundary`. No `BackdropFilter` over something that moves.
 - With "Remove animations" on, pages just appear and nothing moves (`Motion.reduced`).
 - Queue number changes: count-up/down animation 300 ms.

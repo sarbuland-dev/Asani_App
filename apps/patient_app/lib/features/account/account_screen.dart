@@ -19,6 +19,7 @@ import 'phone_sheet.dart';
 import '../../data/repositories/repositories.dart';
 import '../home/home_screen.dart' show showCityPicker;
 import '../../core/widgets/bottom_clearance.dart';
+import '../../core/widgets/line_sheet.dart';
 
 
 /// S-16 Account (PRD F-10).
@@ -278,10 +279,8 @@ class AccountScreen extends ConsumerWidget {
   }
 
   void _showMiuiGuide(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true, // above the floating nav bar
-      isScrollControlled: true, // may be taller than the default 9/16 of the screen
+    showLineSheet<void>(
+      context,
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.xl),

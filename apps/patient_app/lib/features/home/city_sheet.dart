@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../core/widgets/line_sheet.dart';
 
 /// The only city Asani is live in for now (PRD D-64).
 const kLiveCity = 'Lahore';
@@ -11,10 +12,8 @@ const kLiveCity = 'Lahore';
 /// the city pill on Home, in Search and from Account. "Got it" moves an older
 /// account that still has another city back to Lahore.
 Future<void> showCitySheet(BuildContext context, WidgetRef ref) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true, // above the floating nav bar
-    isScrollControlled: true,
+  await showLineSheet<void>(
+    context,
     showDragHandle: false, // drawn on the picture (board P12)
     backgroundColor: AppColors.background,
     clipBehavior: Clip.antiAlias,

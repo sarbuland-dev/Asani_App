@@ -36,16 +36,27 @@ void main() {
     ));
     await tester.pump(const Duration(seconds: 2));
 
-    // Still loading: a placeholder, never the new-user guide.
+    // Still loading: the logo loader (D-108), never the new-user guide.
     expect(find.text('How Asani works'), findsNothing);
     expect(find.text('Welcome to Asani,'), findsNothing);
-    expect(find.byType(SkeletonList), findsWidgets);
+    expect(find.byType(AsaniLoader), findsOneWidget);
 
     // Loaded with no tokens: this really is a new user.
     tokens.add(const []);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('How Asani works'), findsOneWidget);
+
+    // Pull to refresh shows the logo loader, not the plain circle, and goes away.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.bySemanticsLabel('Refreshing'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.bySemanticsLabel('Refreshing'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     container.dispose();

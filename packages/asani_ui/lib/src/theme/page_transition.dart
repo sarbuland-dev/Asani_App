@@ -25,6 +25,9 @@ class AsaniPageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
 
   static const duration = Duration(milliseconds: 380);
 
+  /// Above 0 the page below stands still: something of it is on its way into the new page (a person's ring, D-109).
+  static int hold = 0;
+
   @override
   Duration get transitionDuration => duration;
 
@@ -53,12 +56,14 @@ class AsaniPageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
   }
 
   /// The same movement for a page that is not a MaterialPage (go_router's CustomTransitionPage).
+  /// Without [backdrop] the page below shows through until [child] covers it.
   static Widget build(
-          PageEnter enter, BuildContext context, Animation<double> animation, Animation<double> secondary, Widget child) =>
+          PageEnter enter, BuildContext context, Animation<double> animation, Animation<double> secondary, Widget child,
+          {bool backdrop = true}) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false
           ? PageBackdrop(child: child)
           : _DepthTransition(
-              enter: enter, animation: animation, secondary: secondary, dragging: () => false, child: PageBackdrop(child: child));
+              enter: enter, animation: animation, secondary: secondary, dragging: () => false, child: backdrop ? PageBackdrop(child: child) : child);
 }
 
 /// The colour behind a page: flat on light, the soft corner light of the board on dark (scaffolds are clear on dark).
@@ -100,7 +105,7 @@ class _DepthTransition extends StatelessWidget {
           builder: (context, child) {
             final linear = dragging();
             final t = _ease(animation, linear); // 0 = away, 1 = in place
-            final s = _ease(secondary, false); // 1 = another page is on top
+            final s = AsaniPageTransitionsBuilder.hold > 0 ? 0.0 : _ease(secondary, false); // 1 = another page is on top
             final moving = t < 1 || s > 0;
             final (dx, dy, scale) = switch (enter) {
               PageEnter.slide => ((1 - t) * box.maxWidth, 0.0, 1.0),

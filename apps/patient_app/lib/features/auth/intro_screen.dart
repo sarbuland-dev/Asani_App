@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../data/providers.dart';
 
-/// S-00 intro pages (D-29 copy, board P1 layout): shown once, on the first
-/// launch, before phone login. A green top with a small card picture of the
-/// idea, the title and text below, dots and a round Next button. The words
-/// rise in when a page opens (off when the OS asks for less motion).
+/// S-00 intro pages (board P1, D-109): shown once, on the first launch, before the login. One token's story in big
+/// numbers: the numbers roll and stop on Token-11, the ring counts 3-2-1 people ahead, and a bell says "Now!". The page
+/// colour blends while you swipe.
 class IntroScreen extends ConsumerStatefulWidget {
   const IntroScreen({super.key});
 
@@ -17,21 +18,10 @@ class IntroScreen extends ConsumerStatefulWidget {
   ConsumerState<IntroScreen> createState() => _IntroScreenState();
 }
 
-enum _Art { book, queue, turn }
-
-class _IntroPage {
-  const _IntroPage(this.words, this.body, this.art);
-
-  /// The title; the last word is drawn in the brand green.
-  final List<String> words;
-  final String body;
-  final _Art art;
-}
-
 const _pages = [
-  _IntroPage(['Book', 'your', 'token.'], "Choose a clinic, a doctor and who it's for. Done in under a minute.", _Art.book),
-  _IntroPage(['Wait', 'at', 'home.'], 'See who the clinic is serving now and how many patients are ahead of you, live.', _Art.queue),
-  _IntroPage(['Go', 'when', 'called.'], 'We send at most 4 alerts per token: 3, 2 and 1 ahead, and your turn.', _Art.turn),
+  ('Book your token.', "Choose a clinic, a doctor and who it's for. Done in under a minute."),
+  ('Wait at home.', 'See who the clinic is serving now and how many are ahead of you, live.'),
+  ('Go when called.', "We alert you at 3, 2 and 1 ahead, and when it's your turn."),
 ];
 
 class _IntroScreenState extends ConsumerState<IntroScreen> {
@@ -55,420 +45,308 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
   void _next() {
     if (_isLast) {
       _finish();
+    } else if (Motion.reduced(context)) {
+      _controller.jumpToPage(_index + 1);
     } else {
-      _controller.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+      _controller.nextPage(duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: kStatusBarLight,
-      child: Scaffold(
-        backgroundColor: AppColors.page,
-        body: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _pages.length,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (_, i) => _Page(page: _pages[i], active: i == _index, topInset: top),
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.sm, Gap.xl, Gap.xl),
-                child: Row(children: [
-                  Semantics(
-                    label: 'Page ${_index + 1} of ${_pages.length}',
+    final colors = AppColors.intro;
+    final reduced = Motion.reduced(context);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final at = (_controller.hasClients && _controller.position.haveDimensions ? _controller.page ?? 0 : _index.toDouble())
+            .clamp(0.0, _pages.length - 1.0);
+        final a = at.floor(), b = math.min(a + 1, _pages.length - 1), t = at - a;
+        final page = Color.lerp(colors[a].page, colors[b].page, t)!;
+        final ink = Color.lerp(colors[a].ink, colors[b].ink, t)!;
+        final light = page.computeLuminance() > 0.5;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: light ? kStatusBarDark : kStatusBarLight,
+          child: Scaffold(
+            backgroundColor: page,
+            body: SafeArea(
+              child: Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.xl, 4, 14, 0),
+                  child: SizedBox(
+                    height: 52,
                     child: Row(children: [
-                      for (var i = 0; i < _pages.length; i++)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOutCubic,
-                          margin: const EdgeInsets.only(right: 6),
-                          width: i == _index ? 26 : 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: i == _index ? AppColors.accent : AppColors.border,
-                            borderRadius: BorderRadius.circular(Radii.pill),
-                          ),
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                        child: const AsaniMark(size: 26, color: AppColors.cream),
+                      ),
+                      const SizedBox(width: 9),
+                      Text('asani', style: AppText.titleLarge.copyWith(fontSize: 21, fontWeight: FontWeight.w800, color: ink)),
+                      const Spacer(),
+                      if (!_isLast)
+                        TextButton(
+                          style: TextButton.styleFrom(foregroundColor: ink),
+                          onPressed: _finish,
+                          child: const Text('Skip'),
                         ),
                     ]),
                   ),
-                  const SizedBox(width: Gap.md),
-                  // Shrinks on tiny phones with large text instead of overflowing.
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FittedBox(fit: BoxFit.scaleDown, child: _NextButton(last: _isLast, onTap: _next)),
-                    ),
+                ),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _controller,
+                    itemCount: _pages.length,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemBuilder: (_, i) => _Page(index: i),
                   ),
-                ]),
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(26, Gap.md, 26, Gap.xl),
+                  child: Row(children: [
+                    Semantics(
+                      label: 'Page ${_index + 1} of ${_pages.length}',
+                      child: Row(children: [
+                        for (var i = 0; i < _pages.length; i++)
+                          Builder(builder: (context) {
+                            // The dot stretches as its page comes in.
+                            final on = (1 - (at - i).abs()).clamp(0.0, 1.0);
+                            return Container(
+                              margin: const EdgeInsets.only(right: 7),
+                              width: 9 + 21 * on,
+                              height: 9,
+                              decoration:
+                                  BoxDecoration(color: ink.withValues(alpha: 0.35 + 0.65 * on), borderRadius: BorderRadius.circular(5)),
+                            );
+                          }),
+                      ]),
+                    ),
+                    const SizedBox(width: Gap.md),
+                    // Shrinks on tiny phones with large text instead of overflowing.
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown, child: _NextButton(last: _isLast, onTap: _next, color: ink, onColor: page, still: reduced)),
+                      ),
+                    ),
+                  ]),
+                ),
+              ]),
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// Round arrow button; on the last page it widens to "Get started".
+/// Round arrow button; on the last page it widens to "Get started". The arrow nudges to the right.
 class _NextButton extends StatelessWidget {
-  const _NextButton({required this.last, required this.onTap});
-  final bool last;
+  const _NextButton({required this.last, required this.onTap, required this.color, required this.onColor, required this.still});
+  final bool last, still;
   final VoidCallback onTap;
+  final Color color, onColor;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: last ? 'Get started' : 'Next',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: AppColors.fill,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            child: SizedBox(
-              height: 64,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: last ? Gap.xl : 20),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: last ? 'Get started' : 'Next',
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: color,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: AnimatedSize(
+              duration: still ? Duration.zero : const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              child: Container(
+                height: 60,
+                constraints: const BoxConstraints(minWidth: 60),
+                padding: EdgeInsets.symmetric(horizontal: last ? 22 : 17),
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                   if (last) ...[
-                    Text('Get started', style: AppText.labelLarge.copyWith(color: AppColors.onFill)),
-                    const SizedBox(width: Gap.sm),
+                    Text('Get started', style: AppText.labelLarge.copyWith(fontSize: 17, fontWeight: FontWeight.w700, color: onColor)),
+                    const SizedBox(width: 10),
                   ],
-                  Icon(Icons.arrow_forward_rounded, color: AppColors.onFill, size: 26),
+                  LineStory(
+                    seconds: 0,
+                    loop: true,
+                    child: Icon(Icons.arrow_forward_rounded, color: onColor, size: 26),
+                    builder: (_, t, child) => Transform.translate(offset: Offset(2 - 2 * math.cos(t / 2.4 * 2 * math.pi), 0), child: child),
+                  ),
                 ]),
               ),
             ),
           ),
         ),
+      );
+}
+
+class _Page extends StatelessWidget {
+  const _Page({required this.index});
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.intro[index];
+    final (title, body) = _pages[index];
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ExcludeSemantics(
+            child: LineStory(
+              seconds: 2.4,
+              loop: index > 0,
+              builder: (context, t, _) => CustomPaint(
+                // What the words leave free; large text gets the room it needs.
+                size: Size(box.maxWidth, math.max(150, box.maxHeight - MediaQuery.textScalerOf(context).scale(134))),
+                painter: _ArtPainter(index, t, c, AppColors.dark),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, Gap.md, 26, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(title, style: AppText.headline.copyWith(fontSize: 36, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -1, color: c.ink)),
+              ),
+              const SizedBox(height: Gap.sm),
+              Text(body, style: AppText.bodyLarge.copyWith(fontSize: 17, height: 1.45, fontWeight: FontWeight.w500, color: c.soft)),
+            ]),
+          ),
+        ]),
       ),
     );
   }
 }
 
-/// One intro page: green top with the picture card, then title and text.
-class _Page extends ConsumerStatefulWidget {
-  const _Page({required this.page, required this.active, required this.topInset});
-  final _IntroPage page;
-  final bool active;
-  final double topInset;
+/// The three pictures, drawn 390 x 500.
+class _ArtPainter extends CustomPainter {
+  _ArtPainter(this.index, this.t, this.c, this.dark);
+  final int index;
+  final double t;
+  final ({Color page, Color ink, Color soft, Color line, Color plate}) c;
+  final bool dark;
 
-  @override
-  ConsumerState<_Page> createState() => _PageState();
-}
+  static const _roll = Cubic(0.2, 0.85, 0.25, 1);
 
-class _PageState extends ConsumerState<_Page> with SingleTickerProviderStateMixin {
-  late final _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (widget.active) _play();
-  }
-
-  @override
-  void didUpdateWidget(_Page old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) _play();
-  }
-
-  void _play() {
-    // Respect the OS "reduce motion" setting (DESIGN.md §9).
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _anim.value = 1;
-    } else {
-      _anim.forward(from: 0);
+  void _rings(Canvas canvas, Offset at, Color color) {
+    for (var i = 0; i < 3; i++) {
+      final p = (t / 3 + i / 3) % 1;
+      canvas.drawCircle(at, 150 * (0.6 + 0.9 * p), LineKit.stroke(3, color.withValues(alpha: 0.7 * (1 - p))));
     }
   }
 
   @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
+  void paint(Canvas canvas, Size size) {
+    final s = math.min(size.width / 390, size.height / (index == 1 ? 400 : 500));
+    canvas.translate((size.width - 390 * s) / 2, size.height / 2 - 250 * s);
+    canvas.scale(s);
+    switch (index) {
+      case 0:
+        _numbers(canvas, size, s);
+      case 1:
+        _count(canvas);
+      default:
+        _now(canvas);
+    }
   }
 
-  /// Fade + slide up, starting at [start] (0..1 of the whole animation).
-  Widget _rise(double start, Widget child) {
-    final curve = CurvedAnimation(parent: _anim, curve: Interval(start, (start + 0.5).clamp(0, 1), curve: Curves.easeOutCubic));
-    return AnimatedBuilder(
-      animation: curve,
-      builder: (_, c) => Opacity(
-        opacity: curve.value,
-        child: Transform.translate(offset: Offset(0, 20 * (1 - curve.value)), child: c),
-      ),
-      child: child,
-    );
+  void _numbers(Canvas canvas, Size size, double s) {
+    final y = 384 * (1 - _roll.transform(LineKit.seg(t, 0, 2)));
+    final bounds = Rect.fromLTWH(-200, 250 - size.height / s / 2, 790, size.height / s);
+    canvas.saveLayer(bounds, Paint());
+    for (var i = 7; i <= 14; i++) {
+      final mine = i == 11;
+      final at = 235.0 + (i - 11) * 96 + (i > 11 ? 44 : 0) + y;
+      if (at < bounds.top - 60 || at > bounds.bottom + 60) continue;
+      final style = AppText.displaySmall.copyWith(fontSize: 78, height: 1, fontWeight: FontWeight.w800, letterSpacing: -3.5);
+      LineKit.text(
+          canvas,
+          'Token-${i.toString().padLeft(2, '0')}',
+          Offset(195, at),
+          mine
+              ? style.copyWith(color: c.ink)
+              : style.copyWith(
+                  foreground: Paint()
+                    ..style = PaintingStyle.stroke
+                    ..strokeWidth = 1.8
+                    ..color = c.line));
+    }
+    // The numbers fade out at the top and the bottom.
+    canvas.drawRect(
+        bounds,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+            stops: [0, 0.22, 0.78, 1],
+          ).createShader(bounds));
+    canvas.restore();
+    final z = LineKit.pop(LineKit.seg(t, 1.8, 2.2));
+    if (z <= 0) return;
+    canvas.save();
+    canvas.translate(195, 303);
+    canvas.scale(z);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 160, height: 38), const Radius.circular(19)), Paint()..color = c.plate);
+    LineKit.text(canvas, 'This one is yours', Offset.zero, AppText.labelLarge.copyWith(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.page));
+    canvas.restore();
   }
 
-  Future<void> _skip() async {
-    final repo = ref.read(settingsRepositoryProvider);
-    await repo.update(repo.settings.copyWith(introSeen: true));
-    if (mounted) context.go('/login/email');
+  void _count(Canvas canvas) {
+    const at = Offset(195, 250);
+    final arc = dark ? c.soft : AppColors.primaryLight;
+    _rings(canvas, at, arc);
+    canvas.drawCircle(at, 172, Paint()..color = c.plate);
+    canvas.drawCircle(at, 156, LineKit.stroke(15, c.line));
+    final loop = t % 6;
+    const parts = [0.3, 0.62, 0.92, 0.3];
+    final i = loop ~/ 2, u = loop % 2;
+    final p = LineKit.io(LineKit.seg(u, 1.7, 2));
+    canvas.drawArc(Rect.fromCircle(center: at, radius: 156), -math.pi / 2, LineKit.mix(parts[i], parts[i + 1], p) * 2 * math.pi, false, LineKit.stroke(15, arc));
+    void digit(int n, double show, double dy) {
+      if (show <= 0) return;
+      LineKit.text(canvas, '$n', at + Offset(0, -15 + dy),
+          AppText.displaySmall.copyWith(fontSize: 230, height: 1, letterSpacing: 0, fontWeight: FontWeight.w800, color: c.ink.withValues(alpha: show)));
+    }
+
+    // One number rises out while the next one rises in.
+    digit(3 - i, 1 - p, -14 * p);
+    if (p > 0) digit(3 - (i + 1) % 3, p, 14 * (1 - p));
+    LineKit.text(canvas, 'ahead of you', at + const Offset(0, 110), AppText.titleMedium.copyWith(fontSize: 20, fontWeight: FontWeight.w600, color: c.soft));
+  }
+
+  void _now(Canvas canvas) {
+    const at = Offset(195, 138);
+    _rings(canvas, at, c.ink);
+    canvas.drawCircle(at, 82, Paint()..color = c.plate);
+    final u = (t % 1.6) / 1.6;
+    final swing = u < 0.5 ? math.sin(u / 0.5 * 4 * math.pi) * 14 : 0.0;
+    canvas.save();
+    canvas.translate(195, 128);
+    canvas.rotate(swing * math.pi / 180);
+    canvas.translate(-43.2, -33.2);
+    canvas.scale(3.6);
+    canvas.drawPath(LineKit.svg('M18 8a6 6 0 0 0 -12 0c0 7 -3 9 -3 9h18s-3 -2 -3 -9M13.7 21a2 2 0 0 1 -3.4 0'), LineKit.stroke(2.2, c.page));
+    canvas.restore();
+    canvas.save();
+    canvas.translate(195, 341);
+    canvas.scale(1 + 0.07 * math.sin(math.min(1, u / 0.6) * math.pi));
+    LineKit.text(canvas, 'Now!', Offset.zero, AppText.displaySmall.copyWith(fontSize: 122, height: 1, letterSpacing: -6, fontWeight: FontWeight.w800, color: c.ink));
+    canvas.restore();
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(50, 421, 290, 48), const Radius.circular(24)), Paint()..color = c.line);
+    LineKit.text(canvas, 'Token-11 · go to Dr. Ayesha', const Offset(195, 445), AppText.titleMedium.copyWith(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink));
   }
 
   @override
-  Widget build(BuildContext context) {
-    final words = widget.page.words;
-    final isLast = widget.page == _pages.last;
-    return LayoutBuilder(builder: (context, box) {
-      // The green top takes a bit over half the page on normal phones.
-      final headerH = (box.maxHeight * 0.56).clamp(300.0, 480.0);
-      return SingleChildScrollView(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-            height: headerH,
-            decoration: AppColors.headerBox(32),
-            padding: EdgeInsets.fromLTRB(Gap.xl, widget.topInset + Gap.sm, Gap.sm, Gap.xl),
-            child: Column(children: [
-              Row(children: [
-                const AsaniMark(size: 28, color: AppColors.onPrimary),
-                const SizedBox(width: Gap.sm),
-                Text('asani', style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w800, fontSize: 20)),
-                const Spacer(),
-                // Hidden on the last page: "Get started" does the same job there.
-                if (!isLast)
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
-                    onPressed: _skip,
-                    child: const Text('Skip'),
-                  )
-                else
-                  const SizedBox(height: kMinTap),
-              ]),
-              const SizedBox(height: Gap.lg),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: Gap.lg),
-                  // A picture, not content: fixed text size, hidden from screen readers.
-                  child: _rise(
-                    0,
-                    ExcludeSemantics(
-                      child: MediaQuery.withNoTextScaling(child: FittedBox(child: _Picture(art: widget.page.art))),
-                    ),
-                  ),
-                ),
-              ),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 30, 28, Gap.lg),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // Read as one sentence by screen readers ("Book your token.").
-              Semantics(
-                header: true,
-                label: words.join(' '),
-                child: ExcludeSemantics(
-                  child: _rise(
-                    0.15,
-                    Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: '${words.take(words.length - 1).join(' ')} '),
-                        TextSpan(text: words.last, style: TextStyle(color: AppColors.accent)),
-                      ]),
-                      style: AppText.headline.copyWith(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.6),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Gap.md),
-              _rise(0.35, Text(widget.page.body, style: AppText.bodyLarge.copyWith(color: AppColors.textSecondary, height: 1.55))),
-            ]),
-          ),
-        ]),
-      );
-    });
-  }
-}
-
-/// The card picture on the green top: two softer layers behind a cream card.
-class _Picture extends StatelessWidget {
-  const _Picture({required this.art});
-  final _Art art;
-
-  static const _w = 300.0;
-
-  @override
-  Widget build(BuildContext context) {
-    // The card sets the size; the two layers peek out above it, whatever
-    // its height (each page's card is a different height).
-    Widget layer(double inset, double top, double bottom, Color c) => Positioned(
-          left: inset,
-          right: inset,
-          top: top,
-          bottom: bottom,
-          child: DecoratedBox(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(28))),
-        );
-    return SizedBox(
-      width: _w + 28,
-      child: Stack(children: [
-        layer(30, 0, 40, AppColors.dark ? const Color(0xFF2C6153) : AppColors.primaryMid),
-        layer(16, 20, 20, AppColors.dark ? const Color(0xFF3B7A68) : AppColors.primaryLight),
-        Padding(padding: const EdgeInsets.only(top: 44), child: _card()),
-      ]),
-    );
-  }
-
-  Widget _card() {
-    final body = switch (art) {
-      _Art.book => const _BookCard(),
-      _Art.queue => const _QueueCard(),
-      _Art.turn => const _TurnCard(),
-    };
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(24), boxShadow: AppColors.liftShadow),
-      child: body,
-    );
-  }
-}
-
-Widget _doctorRow() => Row(children: [
-      Container(
-        width: 46,
-        height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
-        child: Text('AM', style: AppText.labelMedium.copyWith(color: AppColors.onAvatar, fontWeight: FontWeight.w700)),
-      ),
-      const SizedBox(width: Gap.md),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Dr. Ayesha Malik', style: AppText.labelMedium.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-        Text('General Physician · Al-Shifa', style: AppText.labelSmall),
-      ]),
-    ]);
-
-Widget _stat(String label, String value, {Color? color, bool end = false}) => Column(
-      crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppText.labelSmall.copyWith(fontSize: 11)),
-        Text(value, style: AppText.titleLarge.copyWith(fontSize: 26, fontWeight: FontWeight.w800, color: color ?? AppColors.textPrimary)),
-      ],
-    );
-
-Widget _white(Widget child) => Container(
-      padding: const EdgeInsets.all(Gap.md),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
-      child: child,
-    );
-
-class _BookCard extends StatelessWidget {
-  const _BookCard();
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _doctorRow(),
-        const SizedBox(height: 14),
-        _white(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _stat('Your token', 'A-11', color: AppColors.accent),
-          _stat('Ahead of you', '3', end: true),
-        ])),
-        const SizedBox(height: 14),
-        Container(
-          height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(14)),
-          child: Text('Book token ›', style: AppText.labelMedium.copyWith(color: AppColors.onFill)),
-        ),
-      ]);
-}
-
-class _QueueCard extends StatelessWidget {
-  const _QueueCard();
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('LIVE QUEUE', style: AppText.overline.copyWith(color: AppColors.accent, fontSize: 11)),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(Radii.pill)),
-            child: Text('● Live', style: AppText.labelSmall.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700)),
-          ),
-        ]),
-        const SizedBox(height: Gap.md),
-        _white(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _stat('Now serving', 'A-8'),
-          _stat('Ahead', '3', color: AppColors.accent),
-          _stat('Est. wait', '30m', end: true),
-        ])),
-        const SizedBox(height: 14),
-        Row(children: [
-          for (var i = 0; i < 4; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-              child: Container(
-                height: 6,
-                decoration: BoxDecoration(
-                  color: i < 2 ? AppColors.accent : AppColors.border,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
-          ],
-        ]),
-        const SizedBox(height: Gap.sm),
-        Text('Token A-11 · Shazia Begum', style: AppText.labelSmall),
-      ]);
-}
-
-class _TurnCard extends StatelessWidget {
-  const _TurnCard();
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          for (final s in ['3', '2', '1'])
-            Container(
-              width: 30,
-              height: 30,
-              margin: const EdgeInsets.only(right: 6),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.avatar, shape: BoxShape.circle),
-              child: Text(s, style: AppText.labelMedium.copyWith(color: AppColors.onAvatar, fontWeight: FontWeight.w800)),
-            ),
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.turn, shape: BoxShape.circle),
-            child: Icon(Icons.check_rounded, size: 18, color: AppColors.onTurn),
-          ),
-          const Spacer(),
-          Flexible(child: Text('4 alerts', style: AppText.labelSmall, overflow: TextOverflow.ellipsis)),
-        ]),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(gradient: AppColors.calledGradient, borderRadius: BorderRadius.circular(16)),
-          child: Row(children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-              child: Icon(Icons.notifications_active_outlined, color: AppColors.infoInk),
-            ),
-            const SizedBox(width: Gap.md),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Your turn now', style: AppText.labelLarge.copyWith(color: AppColors.onTurn, fontWeight: FontWeight.w800)),
-                Text('Token A-11 · go to Dr. Ayesha', style: AppText.labelSmall.copyWith(color: AppColors.infoContainer)),
-              ]),
-            ),
-          ]),
-        ),
-      ]);
+  bool shouldRepaint(_ArtPainter old) => old.t != t || old.dark != dark;
 }

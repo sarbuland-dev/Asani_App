@@ -1,9 +1,9 @@
 import 'package:asani_core/asani_core.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/offline_store.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/repositories.dart';
 
 /// The saved tokens of the person who is offline.
 final savedTokensProvider = FutureProvider.autoDispose<SavedTokens?>((ref) async {
@@ -19,5 +19,19 @@ String updatedLabel(DateTime at, {DateTime? now}) {
   return '$day, ${Fmt.clock(at)}';
 }
 
-/// Board P16's wifi-with-a-line.
-const offlineIcon = Icons.wifi_off_rounded;
+/// False while the offline page may still show its "You're back online" ending; the router waits for it before it opens
+/// Home (D-109).
+class OfflineEnding extends Notifier<bool> {
+  @override
+  bool build() {
+    // Every new time offline has its own ending.
+    ref.listen(authStateProvider, (_, next) {
+      if (next.value?.status == AuthStatus.offline) state = false;
+    });
+    return false;
+  }
+
+  void finish() => state = true;
+}
+
+final offlineEndingProvider = NotifierProvider<OfflineEnding, bool>(OfflineEnding.new);

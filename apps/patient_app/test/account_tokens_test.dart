@@ -130,7 +130,7 @@ void main() {
     await shot(t, 'tokens_empty');
     expect(find.text('No active tokens'), findsOneWidget);
     expect(find.text('Find a clinic'), findsOneWidget);
-    await t.tap(find.text('Search by doctor ›'));
+    await t.tap(find.text('By doctor'));
     await settle(t);
     expect(find.text('Search by doctor'), findsOneWidget);
     await go(t, '/home');

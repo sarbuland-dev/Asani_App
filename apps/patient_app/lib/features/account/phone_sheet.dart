@@ -7,15 +7,14 @@ import '../../core/errors/app_exception.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../data/providers.dart';
 import '../auth/phone_field.dart';
+import '../../core/widgets/line_sheet.dart';
 
 /// Account → Mobile number (board P10, D-84): a white bottom panel with one
 /// "+92" field, Save number and Cancel. Not verified; `phone-taken` when another
 /// Asani account uses the number. The account's family profiles get the new number.
 Future<void> showPhoneSheet(BuildContext context, WidgetRef ref, String current) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
+  final saved = await showLineSheet<bool>(
+    context,
     showDragHandle: false,
     backgroundColor: AppColors.surface,
     clipBehavior: Clip.antiAlias,

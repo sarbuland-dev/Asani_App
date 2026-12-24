@@ -1,7 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -13,16 +12,18 @@ import '../../core/widgets/drawn_map.dart';
 import 'package:asani_ui/asani_ui.dart';
 import '../../core/utils/launch.dart';
 import '../../data/location_service.dart';
-import '../../core/widgets/person_photo.dart';
 import '../../data/providers.dart';
 import '../clinic/clinic_card.dart' show clinicInitials;
 import '../../core/widgets/dead_end.dart';
+import 'queue_line.dart';
 import 'slip_actions.dart';
 import 'slip_card.dart';
+import 'visit_line.dart';
+import '../../core/router/line_page.dart';
 
 /// S-11 live token screen (PRD F-05; boards P5, P5b, P8). Notification target.
-/// Three looks: called (blue "Your turn now"), finished (grey visit summary)
-/// and live (green header with the numbers, Live queue | Details tabs).
+/// Two looks: live (green header with the numbers, the queue as a line, Live queue | Details tabs; also "Your turn
+/// now" and "Your turn passed") and finished (the visit as a line). D-109.
 class TokenScreen extends ConsumerStatefulWidget {
   const TokenScreen({super.key, required this.tokenId});
   final String tokenId;
@@ -34,7 +35,7 @@ class TokenScreen extends ConsumerStatefulWidget {
 class _TokenScreenState extends ConsumerState<TokenScreen> {
   bool _details = false;
 
-  /// True while the cancel request runs: the whole screen shows the loader.
+  /// True while the cancel request runs: the button shows the loader.
   bool _cancelling = false;
 
   @override
@@ -68,13 +69,8 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
     }
 
     final status = token.status;
-    if (_cancelling) {
-      // No going back half-way through a cancel.
-      return const PopScope(canPop: false, child: LoadingScreen(message: 'Cancelling your token…'));
-    }
-    if (status == TokenStatus.called) return _CalledView(token: token, doctor: doctor, clinic: clinic);
     // D-35: Skipped is paused (the clinic can recall it), not finished.
-    if (!status.isOpenForPatient) return _FinishedView(token: token, doctor: doctor, clinic: clinic);
+    if (status != TokenStatus.called && !status.isOpenForPatient) return _FinishedView(token: token, doctor: doctor, clinic: clinic);
     return _liveView(token, doctor, clinic);
   }
 
@@ -86,7 +82,8 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
     final session = pos?.day.sessionStatus;
     final skipped = status == TokenStatus.skipped;
     final onHold = status == TokenStatus.onHold;
-    final queueOn = isToday && (session == SessionStatus.running || session == SessionStatus.paused);
+    final called = status == TokenStatus.called;
+    final queueOn = called || isToday && (session == SessionStatus.running || session == SessionStatus.paused);
     final s = token.patientSnapshot;
     final who = s.relation == Relation.self ? s.name : '${s.name} (${s.relation.label})';
     final schedule = doctor.scheduleOn(parseDayKey(token.date));
@@ -108,18 +105,21 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                     _ => ('Today', AppColors.raised, AppColors.accent),
                   };
 
-    final serving = pos == null || pos.day.currentToken == 0 ? '—' : '${token.tokenPrefix}-${pos.day.currentToken}';
-    final ahead = token.isNextUp ? 0 : pos?.ahead;
-    final sent = token.notified.length;
+    final serving = called ? token.label : pos == null || pos.day.currentToken == 0 ? '—' : '${token.tokenPrefix}-${pos.day.currentToken}';
+    final ahead = token.isNextUp || called ? 0 : pos?.ahead;
 
     Widget number(String label, String value, {CrossAxisAlignment align = CrossAxisAlignment.start, Color? color}) =>
         Column(crossAxisAlignment: align, children: [
           Text(label, style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value,
-                style: AppText.displaySmall.copyWith(
-                    fontSize: 42, height: 1.1, fontWeight: FontWeight.w700, color: color ?? AppColors.onPrimary)),
+          // A long wait shrinks inside the same height, so the three labels stay on one line.
+          SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(46),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value,
+                  style: AppText.displaySmall.copyWith(
+                      fontSize: 42, height: 1.1, fontWeight: FontWeight.w700, color: color ?? AppColors.onPrimary)),
+            ),
           ),
         ]);
 
@@ -134,8 +134,8 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
         Expanded(child: number('Now serving', serving)),
         Expanded(child: number('Ahead of you', ahead == null ? '—' : '$ahead', align: CrossAxisAlignment.center)),
         Expanded(
-          child: token.isNextUp
-              ? number('Your place', 'Next', align: CrossAxisAlignment.end)
+          child: token.isNextUp || called
+              ? number('Your place', called ? 'Now' : 'Next', align: CrossAxisAlignment.end)
               : number('Est. wait', pos == null ? '—' : _shortWait(pos.waitMinutes), align: CrossAxisAlignment.end),
         ),
       ];
@@ -152,10 +152,78 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
     final online = Env.isDemo || ref.watch(isOnlineProvider);
     final canCancel = token.status.canCancel && token.bookedByUserId != null;
 
+    // The queue line: only on the day itself, while there is a queue to show.
+    final showLine = pos != null && !onHold && (called || isToday && session != SessionStatus.ended);
+    final servingNo = called ? token.number : pos?.day.currentToken ?? 0;
+    final (title, sub) = _headline(token, doctor, ahead, pos, session);
+
     return StatusBarScrim(
       child: Scaffold(
         backgroundColor: AppColors.page,
-        body: Column(children: [
+        // The header is painted last: the line comes out from under it.
+        body: Column(verticalDirection: VerticalDirection.up, children: [
+          Expanded(
+            child: Column(children: [
+              Expanded(
+                // Open at the top only, so the line can start under the round corner of the header.
+                child: ClipRect(
+                  clipper: const _OpenTop(),
+                  child: SlideSwitcher(
+                    index: _details ? 1 : 0,
+                    child: _details
+                        ? _DetailsTab(token: token, doctor: doctor, clinic: clinic)
+                        : _queueTab(token, doctor, clinic, showLine, servingNo, pos, title, sub, session, schedule, isToday,
+                            settings != null && !settings.notificationsAllowed),
+                  ),
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, Gap.lg),
+                  // Once you are called only Call clinic is left: Cancel shrinks away.
+                  child: LayoutBuilder(
+                    builder: (context, box) => Row(children: [
+                      AnimatedContainer(
+                        duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 600),
+                        curve: Curves.easeInOutCubic,
+                        width: canCancel ? box.maxWidth / 2 : 0,
+                        height: 52,
+                        clipBehavior: Clip.hardEdge,
+                        decoration: const BoxDecoration(),
+                        child: canCancel
+                            ? OverflowBox(
+                                alignment: Alignment.centerLeft,
+                                minWidth: box.maxWidth / 2,
+                                maxWidth: box.maxWidth / 2,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 10),
+                                  // Walk-ins made at reception have no booker; only the clinic can cancel them (D-22).
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: AppColors.danger),
+                                    // Cancelling needs internet (ARCHITECTURE.md §8).
+                                    onPressed: online && !_cancelling ? () => _cancel(context, token) : null,
+                                    child: _cancelling
+                                        ? const BusyLabel('Cancelling…')
+                                        : Text(online ? 'Cancel token' : 'Needs internet', maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                          onPressed: _cancelling ? null : () => callNumber(context, clinic.phone),
+                          child: const Text('Call clinic'),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
+          ),
           Container(
             decoration: AppColors.headerBox(Radii.header),
             child: SafeArea(
@@ -184,25 +252,6 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
                     container: true,
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: numbers),
                   ),
-                  const SizedBox(height: 14),
-                  // One bar per queue alert; filled = already sent (max 4 per token).
-                  Semantics(
-                    label: '$sent of 4 queue alerts sent',
-                    child: Row(children: [
-                      for (var i = 0; i < 4; i++) ...[
-                        if (i > 0) const SizedBox(width: 6),
-                        Expanded(
-                          child: Container(
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: i < sent ? AppColors.onPrimary : AppColors.headerChip,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ]),
-                  ),
                   const SizedBox(height: Gap.sm),
                   Row(children: [
                     _tab('Live queue', !_details, () => setState(() => _details = false)),
@@ -212,91 +261,127 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
               ),
             ),
           ),
-          Expanded(
-            child: SlideSwitcher(index: _details ? 1 : 0, child: _details
-                ? _DetailsTab(token: token, doctor: doctor, clinic: clinic)
-                : ListView(padding: const EdgeInsets.only(bottom: Gap.lg), children: Entrance.list([
-                    if (skipped && isToday) const _SkippedCard(),
-                    if (onHold && isToday) const _OnHoldCard(),
-                    if (token.isNextUp) _NextUpCard(checkedInAt: token.priorityAt),
-                    if (isToday && !skipped && !onHold && !token.isNextUp) ..._sessionNotice(session, doctor),
-                    if (!isToday)
-                      _note(Icons.event_available_outlined,
-                          'Booked for ${Fmt.relativeDay(token.date)}${schedule == null ? '' : ', session ${Fmt.timeRange(schedule)}'}. '
-                          'The live queue shows here on that day.'),
-                    _ClinicRow(clinic: clinic, doctor: doctor),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
-                      child: Semantics(
-                        button: true,
-                        label: 'Map. Directions to ${clinic.name}',
-                        excludeSemantics: true,
-                        onTap: () => openDirections(context, clinic),
-                        child: GestureDetector(
-                          onTap: () => openDirections(context, clinic),
-                          child: DrawnMap(label: clinic.name.split(' ').first),
-                        ),
-                      ),
-                    ),
-                    _ReceptionCard(token: token, skipped: skipped, nextUp: token.isNextUp),
-                    if (settings != null && !settings.notificationsAllowed)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                          decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(12)),
-                          child: Row(children: [
-                            Expanded(
-                              child: Text('Notifications are off. You might miss your turn.',
-                                  style: AppText.labelSmall.copyWith(color: AppColors.warningText, fontSize: 13)),
-                            ),
-                            TextButton(
-                              style: TextButton.styleFrom(foregroundColor: AppColors.warningText),
-                              onPressed: () => context.push('/notifications'),
-                              child: const Text('Turn on'),
-                            ),
-                          ]),
-                        ),
-                      ),
-                  ])),
-          )),
-          Container(
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, Gap.lg),
-                child: Row(children: [
-                  // Walk-ins made at reception have no booker; only the clinic can cancel them (D-22).
-                  if (canCancel) ...[
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          foregroundColor: AppColors.danger,
-                        ),
-                        // Cancelling needs internet (ARCHITECTURE.md §8).
-                        onPressed: online ? () => _cancel(context, token) : null,
-                        child: Text(online ? 'Cancel token' : 'Needs internet', maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () => callNumber(context, clinic.phone),
-                      child: const Text('Call clinic'),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-          ),
         ]),
       ),
     );
   }
+
+  /// The two lines above the queue: where you stand, in words.
+  (String, String) _headline(Token token, Doctor doctor, int? ahead, TokenPosition? pos, SessionStatus? session) {
+    if (token.status == TokenStatus.called) return ('Your turn now', 'Please go to ${doctor.name}');
+    if (token.status == TokenStatus.skipped) {
+      final now = pos?.day.currentToken ?? 0;
+      return ('Your turn passed', now == 0 ? 'Go to reception. Your place is kept.' : 'Go to reception. Your place after ${token.tokenPrefix}-$now is kept.');
+    }
+    if (token.isNextUp) return ("You're next", 'Checked in at ${DateFormat('h:mm a').format(token.priorityAt!)}. Stay near the room.');
+    if (ahead == null) return ('Your place', '');
+    final running = session == SessionStatus.running;
+    final someone = (pos?.day.currentToken ?? 0) > 0;
+    final title = running && (ahead == 1 || ahead == 0 && someone)
+        ? "You're next"
+        : ahead == 0
+            ? 'Nobody ahead of you'
+            : '$ahead ahead of you';
+    final sub = switch (session) {
+      SessionStatus.running => ahead == 0 ? 'Stay near the room.' : _about(pos!.waitMinutes),
+      SessionStatus.paused => 'Queue is paused for a moment.',
+      SessionStatus.ended => 'Session ended.',
+      _ => () {
+          final s = doctor.scheduleOn(pktNow());
+          return "Doctor hasn't started yet.${s == null ? '' : ' Session starts at ${Fmt.time(s.start)}.'}";
+        }(),
+    };
+    return (title, sub);
+  }
+
+  Widget _queueTab(Token token, Doctor doctor, Clinic clinic, bool showLine, int servingNo, TokenPosition? pos, String title, String sub,
+      SessionStatus? session, DaySchedule? schedule, bool isToday, bool alertsOff) {
+    final skipped = token.status == TokenStatus.skipped;
+    final onHold = token.status == TokenStatus.onHold;
+    final pad = EdgeInsets.fromLTRB(showLine ? 32 : 20, 0, 20, 0);
+    final cards = Entrance.list([
+      if (onHold && isToday) const _OnHoldCard(),
+      if (!isToday && token.status != TokenStatus.called)
+        _note(Icons.event_available_outlined,
+            'Booked for ${Fmt.relativeDay(token.date)}${schedule == null ? '' : ', session ${Fmt.timeRange(schedule)}'}. '
+            'The live queue shows here on that day.'),
+      if (isToday && !showLine && !onHold && session == SessionStatus.ended) _note(Icons.info_outline_rounded, 'Session ended.'),
+      Padding(padding: pad, child: _ClinicRow(clinic: clinic, doctor: doctor)),
+      Padding(
+        padding: pad.copyWith(top: Gap.md),
+        child: Semantics(
+          button: true,
+          label: 'Map. Directions to ${clinic.name}',
+          excludeSemantics: true,
+          onTap: () => openDirections(context, clinic),
+          child: GestureDetector(
+            onTap: () => openDirections(context, clinic),
+            child: DrawnMap(label: clinic.name.split(' ').first),
+          ),
+        ),
+      ),
+      Padding(padding: pad.copyWith(top: Gap.md), child: _ReceptionCard(token: token)),
+      if (alertsOff)
+        Padding(
+          padding: pad.copyWith(top: Gap.md),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+            decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(
+                child: Text('Notifications are off. You might miss your turn.',
+                    style: AppText.labelSmall.copyWith(color: AppColors.warningText, fontSize: 13)),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.warningText),
+                onPressed: () => context.push('/notifications'),
+                child: const Text('Turn on'),
+              ),
+            ]),
+          ),
+        ),
+    ]);
+    if (!showLine) return ListView(clipBehavior: Clip.none, padding: const EdgeInsets.only(bottom: Gap.lg), children: cards);
+    return SingleChildScrollView(
+      clipBehavior: Clip.none,
+      child: LineEnd(shape: LineShape.point, at: const Offset(14, 0), way: const [352, 520, 14], child: QueueLine(
+        prefix: token.tokenPrefix,
+        mine: token.number,
+        serving: servingNo,
+        active: pos?.day.activeNumbers ?? const [],
+        passed: skipped,
+        nextUp: token.isNextUp,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ...cards,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(34, 18, 20, 0),
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: AnimatedSwitcher(
+                duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 280),
+                layoutBuilder: (now, old) => Stack(alignment: Alignment.topLeft, children: [...old, ?now]),
+                child: SizedBox(
+                  key: ValueKey('$title|$sub'),
+                  width: double.infinity,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        style: AppText.titleLarge.copyWith(
+                            fontWeight: FontWeight.w800, letterSpacing: -0.4, color: skipped ? AppColors.warningText : AppColors.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(sub, style: AppText.labelSmall.copyWith(fontSize: 13.5)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: QueueLine.queueHeight),
+        ]),
+      )),
+    );
+  }
+
+  String _about(int minutes) => minutes <= 0 ? 'Any moment' : Fmt.wait(minutes).replaceFirst('~', 'About');
 
   String _shortWait(int minutes) => minutes < 60 ? '${minutes}m' : '${minutes ~/ 60}h${minutes % 60 == 0 ? '' : ' ${minutes % 60}m'}';
 
@@ -321,19 +406,6 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
         ),
       );
 
-  List<Widget> _sessionNotice(SessionStatus? session, Doctor doctor) {
-    final text = switch (session) {
-      SessionStatus.notStarted => () {
-          final s = doctor.scheduleOn(pktNow());
-          return "Doctor hasn't started yet.${s == null ? '' : ' Session starts at ${Fmt.time(s.start)}.'}";
-        }(),
-      SessionStatus.paused => 'Queue is paused for a moment.',
-      SessionStatus.ended => 'Session ended.',
-      _ => null,
-    };
-    return text == null ? const [] : [_note(Icons.info_outline_rounded, text)];
-  }
-
   Widget _note(IconData icon, String text) => Padding(
         padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
         child: Container(
@@ -357,8 +429,7 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
       danger: true,
     );
     if (!ok || !mounted) return;
-    // The function can take a few seconds; don't leave the user guessing (DESIGN.md
-    // principle 4): the full-screen logo loader over a blurred screen (D-36).
+    // The button shows the loader while the server works (board P9).
     setState(() => _cancelling = true);
     try {
       await ref.read(tokenRepositoryProvider).cancelToken(token.id);
@@ -382,7 +453,7 @@ class _ClinicRow extends ConsumerWidget {
     final me = ref.watch(userLocationProvider).value;
     final km = me == null || clinic.location == null ? null : distanceKm(me, clinic.location!);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, Gap.lg, 20, 0),
+      padding: const EdgeInsets.only(top: Gap.lg),
       child: Row(children: [
         Container(
           width: 46,
@@ -428,57 +499,50 @@ class _ClinicRow extends ConsumerWidget {
   }
 }
 
-/// Board P5 "At reception": ticket tile, the instruction, the big code and
-/// Show slip. After a skip it says the same; once checked in again it says
-/// to stay near the room (board P8).
+/// Board P5 "At reception": the big code, the instruction and Show slip in one row.
 class _ReceptionCard extends StatelessWidget {
-  const _ReceptionCard({required this.token, required this.skipped, required this.nextUp});
+  const _ReceptionCard({required this.token});
   final Token token;
-  final bool skipped;
-  final bool nextUp;
 
   @override
-  Widget build(BuildContext context) {
-    final (title, sub) = nextUp
-        ? ('Stay near the room', 'We\'ll notify you: "Your turn now"')
-        : skipped
-            ? ('At reception', 'Show this token at the counter')
-            : ('At reception', 'When you arrive, show this token at the counter');
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      child: Container(
-        padding: const EdgeInsets.all(18),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20), boxShadow: AppColors.cardShadow),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(16)),
-              child: Icon(Icons.confirmation_number_outlined, size: 26, color: AppColors.onFill),
+        child: Row(children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(token.label, style: AppText.titleLarge.copyWith(fontSize: 27, color: AppColors.accent, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: AppText.labelLarge.copyWith(fontWeight: FontWeight.w700)),
-                Text(sub, style: AppText.labelSmall.copyWith(fontSize: 13, height: 1.4)),
-              ]),
-            ),
-            const SizedBox(width: Gap.sm),
-            Text(token.label, style: AppText.titleLarge.copyWith(fontSize: 28, color: AppColors.accent, fontWeight: FontWeight.w800)),
-          ]),
-          if (!nextUp) ...[
-            const SizedBox(height: 14),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              onPressed: () => context.push('/token/${token.id}/slip'),
-              child: const Text('Show slip'),
-            ),
-          ],
+          ),
+          const SizedBox(width: Gap.md),
+          Expanded(
+            flex: 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('At reception', style: AppText.labelLarge.copyWith(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              Text('Show this at the counter', style: AppText.labelSmall.copyWith(fontSize: 12.5, height: 1.35)),
+            ]),
+          ),
+          const SizedBox(width: Gap.sm),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                minimumSize: const Size(0, kMinTap), padding: const EdgeInsets.symmetric(horizontal: 18), textStyle: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
+            onPressed: () => context.push('/token/${token.id}/slip'),
+            child: const Text('Show slip'),
+          ),
         ]),
-      ),
-    );
-  }
+      );
+}
+
+/// Lets a page draw above its own top edge (the line under the header's round corner), but not past the other sides.
+class _OpenTop extends CustomClipper<Rect> {
+  const _OpenTop();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, -40, size.width, size.height);
+
+  @override
+  bool shouldReclip(_OpenTop old) => false;
 }
 
 /// D-37: amber note while the reception has the token On hold. No push.
@@ -490,18 +554,6 @@ class _OnHoldCard extends StatelessWidget {
         Icons.pause_circle_outline_rounded,
         "You're on hold",
         "The reception paused your turn. You'll be called when they're ready.",
-      );
-}
-
-/// D-35 / board P8: amber card while the token is Skipped. The slip stays.
-class _SkippedCard extends StatelessWidget {
-  const _SkippedCard();
-
-  @override
-  Widget build(BuildContext context) => _amber(
-        Icons.directions_walk_rounded,
-        'Your turn passed',
-        "Go to reception. You'll be called right after the patient now with the doctor.",
       );
 }
 
@@ -532,52 +584,6 @@ Widget _amber(IconData icon, String title, String text) => Padding(
         ]),
       ),
     );
-
-/// Board P8: checked in again after a skip → called right after the current patient.
-class _NextUpCard extends StatelessWidget {
-  const _NextUpCard({this.checkedInAt});
-
-  /// D-50: when the skipped patient checked in again (`priorityAt`).
-  final DateTime? checkedInAt;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [AppColors.headerChip, AppColors.dark ? AppColors.raised : AppColors.primary]),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.22), blurRadius: 24, offset: const Offset(0, 12))],
-          ),
-          child: Row(children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.raised,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: AppColors.cream.withValues(alpha: 0.16), spreadRadius: 6)],
-              ),
-              child: Icon(Icons.campaign_outlined, color: AppColors.accent),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text("You're next", style: AppText.titleMedium.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                Text('Called right after the current patient', style: AppText.bodyMedium.copyWith(color: AppColors.onPrimaryMuted)),
-                if (checkedInAt != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('Checked in at reception · ${DateFormat('h:mm a').format(checkedInAt!)}',
-                        style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted)),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-      );
-}
 
 /// Board P5b Details tab: who / doctor / clinic / date, and the 4 alerts.
 class _DetailsTab extends StatelessWidget {
@@ -722,150 +728,8 @@ class _TimelineRow extends StatelessWidget {
   }
 }
 
-/// Board P5 "Your turn": blue screen, the token in pulsing rings, "Your turn
-/// now", and a card with the clinic and patient (no Call button: it
-/// distracted people at the door). Pulse off with reduce motion.
-class _CalledView extends StatefulWidget {
-  const _CalledView({required this.token, required this.doctor, required this.clinic});
-  final Token token;
-  final Doctor doctor;
-  final Clinic clinic;
-
-  @override
-  State<_CalledView> createState() => _CalledViewState();
-}
-
-class _CalledViewState extends State<_CalledView> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = widget.token;
-    final s = t.patientSnapshot;
-    final who = s.relation == Relation.self ? s.name : '${s.name} (${s.relation.label})';
-    return StatusBarScrim(
-      color: AppColors.turn,
-      child: Scaffold(
-        backgroundColor: AppColors.turn,
-        body: SafeArea(
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 0),
-              child: Row(children: [
-                HeaderBackButton(color: AppColors.turnChip),
-                Expanded(
-                  child: Text('Your token',
-                      textAlign: TextAlign.center,
-                      style: AppText.labelLarge.copyWith(color: AppColors.onTurn, fontWeight: FontWeight.w700)),
-                ),
-                const SizedBox(width: 44),
-              ]),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Semantics(
-                        label: 'Token ${t.label}. Your turn now. Please go to ${widget.doctor.name}.',
-                        child: ExcludeSemantics(
-                          child: RepaintBoundary(child: AnimatedBuilder(
-                            animation: _c,
-                            builder: (_, child) {
-                              final v = Curves.easeInOut.transform(_c.value);
-                              final ring = math.min(240.0, box.maxWidth - 48);
-                              return Container(
-                                width: ring,
-                                height: ring,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.dark ? AppColors.turnChip : const Color(0xFF1478B0),
-                                  boxShadow: [BoxShadow(color: AppColors.onTurn.withValues(alpha: 0.10 * v), spreadRadius: 14 * v)],
-                                ),
-                                child: child,
-                              );
-                            },
-                            child: Container(
-                              width: 190,
-                              height: 190,
-                              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Text('TOKEN', style: AppText.overline.copyWith(color: AppColors.infoInk)),
-                                FittedBox(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                                    child: Text(t.label, style: AppText.tokenDisplay.copyWith(fontSize: 62, color: AppColors.infoInk)),
-                                  ),
-                                ),
-                              ]),
-                            ),
-                          )),
-                        ),
-                      ),
-                      const SizedBox(height: 30),
-                      Text('Your turn now', style: AppText.displaySmall.copyWith(color: AppColors.onTurn, fontSize: 34, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 6),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
-                        child: Text('Please go to ${widget.doctor.name}.',
-                            textAlign: TextAlign.center, style: AppText.bodyLarge.copyWith(color: AppColors.infoContainer, fontSize: 17)),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, Gap.xl),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
-                child: Row(children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AppColors.infoContainer, borderRadius: BorderRadius.circular(12)),
-                    child: Text(clinicInitials(widget.clinic.name), style: AppText.labelMedium.copyWith(color: AppColors.infoInk, fontWeight: FontWeight.w800)),
-                  ),
-                  const SizedBox(width: Gap.md),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(widget.clinic.name, style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700)),
-                      Text(who, style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ]),
-                  ),
-                ]),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// Board P5 "Completed": grey header with the date, the token and a status
-/// chip; the visit; the visit detail; Share slip / Book again. Cancelled and
-/// no-show use the same layout.
+/// Board P5 finished visit (D-109): cream header with the token and a status chip, the visit drawn as a line, the
+/// follow-up if there is one, and Share slip / Book again. Completed, no-show and cancelled.
 class _FinishedView extends ConsumerWidget {
   const _FinishedView({required this.token, required this.doctor, required this.clinic});
   final Token token;
@@ -876,141 +740,134 @@ class _FinishedView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = token.status;
     final s = token.patientSnapshot;
-    final completed = status == TokenStatus.completed;
-    final (chipText, chipBg, chipFg) = switch (status) {
-      TokenStatus.completed => ('COMPLETED', AppColors.raised, AppColors.textSecondary),
-      TokenStatus.cancelled => ('CANCELLED', AppColors.dangerContainer, AppColors.dangerText),
-      TokenStatus.noShow => ('NO-SHOW', AppColors.dangerContainer, AppColors.dangerText),
-      _ => (status.label.toUpperCase(), AppColors.raised, AppColors.textSecondary),
+    final edge = switch (status) {
+      TokenStatus.cancelled => AppColors.danger,
+      TokenStatus.noShow => AppColors.warningText,
+      _ => null,
     };
     final followUp = (ref.watch(myFollowUpsProvider).value ?? const <FollowUp>[])
         .where((f) => f.patientId == token.patientId && f.doctorId == token.doctorId && f.dueDate.compareTo(token.date) > 0)
         .firstOrNull;
-    Widget row(String label, String value, {Color? color, bool top = false}) => Container(
-          padding: EdgeInsets.only(top: top ? 12 : 7, bottom: 7),
-          margin: EdgeInsets.only(top: top ? 4 : 0),
-          decoration: BoxDecoration(border: top ? Border(top: BorderSide(color: AppColors.border)) : null),
-          child: Row(children: [
-            Expanded(child: Text(label, style: AppText.labelSmall.copyWith(fontSize: 14))),
-            Flexible(
-              child: Text(value,
-                  textAlign: TextAlign.right,
-                  style: AppText.labelMedium.copyWith(fontWeight: FontWeight.w700, color: color ?? AppColors.textPrimary)),
-            ),
-          ]),
-        );
-    Widget section(String title, List<Widget> children, {bool border = true}) => Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          decoration: BoxDecoration(border: border ? Border(bottom: BorderSide(color: AppColors.border)) : null),
+    final days = followUp == null ? 0 : parseDayKey(followUp.dueDate).difference(parseDayKey(token.date)).inDays;
+    final header = Container(
+      decoration: BoxDecoration(
+        color: AppColors.raised,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, Gap.sm, 24, 22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: AppText.labelMedium.copyWith(fontSize: 13, color: AppColors.textSecondary)),
-            const SizedBox(height: 10),
-            ...children,
+            Row(children: [
+              Material(
+                color: AppColors.borderStrong.withValues(alpha: AppColors.dark ? 1 : 0.6),
+                shape: const CircleBorder(),
+                child: Semantics(
+                  button: true,
+                  label: 'Back',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: SizedBox.square(dimension: kMinTap, child: Icon(Icons.chevron_left_rounded, color: AppColors.textPrimary, size: 28)),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(Fmt.shortDay(token.date),
+                    textAlign: TextAlign.center, style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                decoration: BoxDecoration(
+                  color: edge == null ? AppColors.fill : null,
+                  border: Border.all(color: edge ?? AppColors.fill, width: 2),
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                ),
+                child: Text(status.label,
+                    style: AppText.labelSmall.copyWith(color: edge ?? AppColors.onFill, fontSize: 13, fontWeight: FontWeight.w700)),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              Text(token.label,
+                  style: AppText.displaySmall.copyWith(color: AppColors.accent, fontSize: 42, fontWeight: FontWeight.w800, letterSpacing: -2)),
+              const SizedBox(width: Gap.lg),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.titleMedium.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text('${doctor.name} · ${clinic.name}', maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.labelSmall.copyWith(fontSize: 13, height: 1.4)),
+                ]),
+              ),
+            ]),
           ]),
-        );
+        ),
+      ),
+    );
 
-    return StatusBarScrim(
-      color: AppColors.dark ? const Color(0xFF235347) : AppColors.textSecondary,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppColors.dark ? kStatusBarLight : kStatusBarDark,
       child: Scaffold(
         backgroundColor: AppColors.page,
         body: Column(children: [
+          header,
           Expanded(
-            child: ListView(padding: EdgeInsets.zero, children: [
-              Container(
-                decoration: BoxDecoration(
-                  gradient: AppColors.finishedGradient,
-                  boxShadow: AppColors.cardShadow,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(Radii.header)),
-                ),
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, Gap.sm, 20, 22),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Row(children: [
-                        // Board P5 S-11 Completed: lighter grey button on the grey header.
-                        HeaderBackButton(color: AppColors.headerChipGrey),
-                        Expanded(
-                          child: Text(Fmt.shortDay(token.date),
-                              textAlign: TextAlign.center,
-                              style: AppText.labelLarge.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const SizedBox(height: Gap.sm),
+                    LineEnd(shape: LineShape.point, at: const Offset(195, 60), way: const [352, 420, 40], child: VisitLine(token: token)),
+                    if (followUp != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, Gap.sm, 24, 0),
+                        child: Entrance(
+                          index: 7,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(20)),
+                            child: Row(children: [
+                              Container(width: 10, height: 38, decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(5))),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('Follow-up ${Fmt.shortDay(followUp.dueDate)}', style: AppText.titleMedium.copyWith(fontSize: 17, fontWeight: FontWeight.w800)),
+                                  Text('$days ${days == 1 ? 'day' : 'days'} after this visit', style: AppText.labelSmall.copyWith(fontSize: 13)),
+                                ]),
+                              ),
+                            ]),
+                          ),
                         ),
-                        const SizedBox(width: 44),
-                      ]),
-                      const SizedBox(height: 18),
-                      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Token', style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13)),
-                            Text(token.label,
-                                style: AppText.displaySmall.copyWith(color: AppColors.onPrimary, fontSize: 48, fontWeight: FontWeight.w800, height: 1.05)),
-                          ]),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(Radii.pill)),
-                          child: Text(chipText, style: AppText.labelSmall.copyWith(color: chipFg, fontSize: 11, fontWeight: FontWeight.w700)),
-                        ),
-                      ]),
-                    ]),
-                  ),
+                      ),
+                    const SizedBox(height: Gap.sm),
+                  ]),
                 ),
               ),
-              section('Visit', [
-                Row(children: [
-                  PersonPhoto(patientId: token.patientId, name: s.name, size: 46, background: AppColors.raised, foreground: AppColors.textSecondary),
-                  const SizedBox(width: Gap.md),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s.name, style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-                      Text('${doctor.name} · ${clinic.name}', style: AppText.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ]),
-                  ),
-                ]),
-              ]),
-              section('Visit detail', border: false, [
-                row('Booked at', DateFormat('h:mm a').format(token.createdAt)),
-                if (token.calledAt != null) row('Called at', DateFormat('h:mm a').format(token.calledAt!)),
-                if (completed && token.waitedMinutes != null) row('You waited', Fmt.wait(token.waitedMinutes!)),
-                // D-23: say who cancelled and why.
-                if (status == TokenStatus.cancelled)
-                  row(
-                    'Cancelled',
-                    token.cancelledByClinic
-                        ? 'By clinic${(token.cancelReason ?? '').trim().isEmpty ? '' : ' · ${token.cancelReason!.trim()}'}'
-                        : (token.cancelledAt == null ? 'By you' : 'By you · ${Fmt.dateTime(token.cancelledAt!)}'),
-                    color: AppColors.dangerText,
-                  ),
-                if (followUp != null) row('Follow-up', Fmt.shortDay(followUp.dueDate), color: AppColors.accent, top: true),
-              ]),
-            ]),
+            ),
           ),
-          Container(
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, Gap.lg),
-                child: Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () => shareSlip(context, ref, SlipCard.live(token, doctor, clinic)),
-                      child: const Text('Share slip'),
-                    ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, Gap.lg),
+              child: Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), side: BorderSide(color: AppColors.accent, width: 1.5)),
+                    onPressed: () => shareSlip(context, ref, SlipCard.live(token, doctor, clinic)),
+                    child: const Text('Share slip'),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: () => context.push('/book/${token.clinicId}/${token.doctorId}?patient=${token.patientId}'),
-                      // Shrinks a little on narrow phones instead of cutting the words.
-                      child: FittedBox(
-                          fit: BoxFit.scaleDown, child: Text(token.cancelledByClinic ? 'Book another day' : 'Book again', maxLines: 1)),
-                    ),
+                ),
+                const SizedBox(width: Gap.md),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => context.push('/book/${token.clinicId}/${token.doctorId}?patient=${token.patientId}'),
+                    // Shrinks a little on narrow phones instead of cutting the words.
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown, child: Text(token.cancelledByClinic ? 'Book another day' : 'Book again', maxLines: 1)),
                   ),
-                ]),
-              ),
+                ),
+              ]),
             ),
           ),
         ]),

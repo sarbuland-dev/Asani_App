@@ -44,8 +44,15 @@ class HomeScreen extends ConsumerWidget {
 
     return StatusBarScrim(
       child: Scaffold(
-        body: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(clinicsProvider(city)),
+        body: AsaniRefresh(
+          onRefresh: () async {
+            ref.invalidate(clinicsProvider(city));
+            try {
+              await ref.read(clinicsProvider(city).future).timeout(const Duration(seconds: 10));
+            } catch (_) {
+              // The list itself shows the error.
+            }
+          },
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Header(name: user?.name ?? '', city: city, isNew: isNew)),
@@ -58,7 +65,7 @@ class HomeScreen extends ConsumerWidget {
                     else if (lastVisit != null)
                       _BookAgainCard(token: lastVisit)
                     else if (tokensLoading)
-                      const SkeletonList(count: 1, height: 150)
+                      const LoadingArea(height: 150)
                     else if (isNew)
                       const _HowItWorks(),
                     const SizedBox(height: 14),
@@ -83,7 +90,8 @@ class HomeScreen extends ConsumerWidget {
                     ] else ...[
                       _SectionHead(title: 'Clinics in $city', onAll: () => context.push('/search')),
                       ...clinics.when(
-                        loading: () => [const SkeletonList()],
+                        // One loader at a time: the token card above already shows it.
+                        loading: () => [tokensLoading ? const SizedBox(height: 220) : const LoadingArea(height: 220)],
                         error: (e, _) => [ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city)))],
                         data: (list) => list.isEmpty
                             ? [
@@ -241,9 +249,9 @@ Widget _chip(String text, Color bg, Color fg) => Container(
 
 Widget _darkButton(String label, VoidCallback onTap) => Material(
       color: AppColors.fill,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(Radii.pill),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Radii.pill),
         onTap: onTap,
         child: SizedBox(
           height: 44,
@@ -983,9 +991,9 @@ class _FollowUpCard extends ConsumerWidget {
           const SizedBox(width: Gap.sm),
           Material(
             color: AppColors.onLime,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(Radii.pill),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(Radii.pill),
               onTap: () => context.push(followUpBookingPath(followUp)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

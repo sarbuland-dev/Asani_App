@@ -246,3 +246,13 @@ int _waitToday(Token token, Doctor? doctor, int ahead) {
   final breaks = doctor?.scheduleOn(now)?.breaks ?? const <DayBreak>[];
   return estimatedWaitWithBreaks(ahead, avg, now.hour * 60 + now.minute, breaks);
 }
+
+/// "Book a token for Shazia" (member page): who the next booking is for, until the person is back on a tab or on that page.
+final bookingForProvider = NotifierProvider<BookingFor, String?>(BookingFor.new);
+
+class BookingFor extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? patientId) => state = patientId;
+}

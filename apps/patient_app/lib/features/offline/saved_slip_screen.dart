@@ -8,6 +8,7 @@ import '../../core/widgets/dead_end.dart';
 import '../token/slip_actions.dart';
 import '../token/slip_card.dart';
 import 'offline_parts.dart';
+import '../../core/router/line_page.dart';
 
 /// Board P16 "Saved slip": the same slip card as the online one, without a
 /// status label, with Share and Save to gallery.
@@ -57,11 +58,11 @@ class SavedSlipScreen extends ConsumerWidget {
                     Text('Show this at reception when you arrive',
                         textAlign: TextAlign.center, style: AppText.labelSmall.copyWith(color: AppColors.onPrimaryMuted, fontSize: 13)),
                     const SizedBox(height: 22),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: slip),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: LineEnd(shape: LineShape.box, radius: 22, way: const [372, 720], child: slip)),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, Gap.lg),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(offlineIcon, size: 15, color: AppColors.textSecondary),
+                        Icon(Icons.wifi_off_rounded, size: 15, color: AppColors.textSecondary),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text('Offline · last updated ${updatedLabel(saved.value!.updatedAt)}',
