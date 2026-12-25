@@ -37,10 +37,10 @@ set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000009a1", 
 select is((select count(*)::int from admin_notifications), 0, 'a patient cannot read them either');
 
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000009ad", "role": "authenticated", "app_metadata": {"role": "superAdmin"}}';
-select is((select count(*)::int from admin_notifications where kind = 'pin_reset'), 1, 'the Super Admin sees one PIN reset notification');
-select is((select body from admin_notifications where kind = 'pin_reset'), 'asked to reset the manager PIN. Phone the manager first.', 'with plain words');
-select is((select clinic_name from admin_notifications where kind = 'pin_reset'), 'Note Clinic', 'and the clinic name');
-select ok((select read_at is null and resolved_at is null from admin_notifications where kind = 'pin_reset'), 'unread, not done');
+select is((select count(*)::int from admin_notifications where kind = 'pin_reset' and clinic_id = 'n_c1'), 1, 'the Super Admin sees one PIN reset notification');
+select is((select body from admin_notifications where kind = 'pin_reset' and clinic_id = 'n_c1'), 'asked to reset the manager PIN. Phone the manager first.', 'with plain words');
+select is((select clinic_name from admin_notifications where kind = 'pin_reset' and clinic_id = 'n_c1'), 'Note Clinic', 'and the clinic name');
+select ok((select read_at is null and resolved_at is null from admin_notifications where kind = 'pin_reset' and clinic_id = 'n_c1'), 'unread, not done');
 
 -- ================================================================== the daily job
 reset role;
@@ -77,7 +77,7 @@ select ok((select count(*) > 0 from admin_notifications where read_at is null), 
 
 -- ================================================================== Reset PIN answers the request
 select admin_reset_clinic_pin('n_c1');
-select ok((select resolved_at is not null and read_at is not null from admin_notifications where kind = 'pin_reset'), 'Reset PIN marks the request done and read');
+select ok((select resolved_at is not null and read_at is not null from admin_notifications where kind = 'pin_reset' and clinic_id = 'n_c1'), 'Reset PIN marks the request done and read');
 
 select * from finish();
 rollback;

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../core/errors/app_exception.dart';
 import '../repositories/repositories.dart';
+import 'live_feed.dart';
 import 'rows.dart';
 
 /// Patient app data on Supabase (D-52, phase 5). Reads are Realtime streams (`.stream()`), which
@@ -30,6 +31,62 @@ bool _isNetwork(Object e) {
       s.contains('Connection refused') ||
       s.contains('XMLHttpRequest error') ||
       e is TimeoutException;
+}
+
+
+// ==================================================================== live feeds
+
+var _channelCount = 0;
+
+class _Channel implements LiveConnection {
+  _Channel(this._ch);
+  final RealtimeChannel _ch;
+  bool closing = false;
+
+  @override
+  Future<void> close() async {
+    if (closing) return;
+    closing = true;
+    await _db.removeChannel(_ch);
+  }
+}
+
+/// A Postgres Changes channel on [table]. [column] / [value] is a server-side filter (only `clinic_id`, `doctor_id`,
+/// `city` and `active` style columns: filters on `id` and uuid columns never fire). [match] picks the events that
+/// matter when the filter cannot (for example the row with one `id`); it sees the new and the old record.
+LiveConnection _openChannel(
+  String table, {
+  String? column,
+  String? value,
+  bool Function(Map<String, dynamic> row)? match,
+  required void Function() onChange,
+  required void Function() onLive,
+  required void Function(Object error) onFail,
+}) {
+  late final _Channel conn;
+  final ch = _db.channel('live-$table-${_channelCount++}');
+  ch.onPostgresChanges(
+    event: PostgresChangeEvent.all,
+    schema: 'public',
+    table: table,
+    filter: column == null ? null : PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: column, value: value!),
+    callback: (p) {
+      if (match == null || match(p.newRecord) || match(p.oldRecord)) onChange();
+    },
+  );
+  ch.subscribe((status, error) {
+    if (conn.closing) return;
+    switch (status) {
+      case RealtimeSubscribeStatus.subscribed:
+        onLive();
+      case RealtimeSubscribeStatus.channelError:
+      case RealtimeSubscribeStatus.timedOut:
+      case RealtimeSubscribeStatus.closed:
+        onFail(error ?? status);
+    }
+  });
+  conn = _Channel(ch);
+  return conn;
 }
 
 // ==================================================================== clinics + doctors
@@ -64,10 +121,15 @@ class SupabaseClinicRepository implements ClinicRepository {
         ..sort((a, b) => a.name.compareTo(b.name)));
 
   @override
-  Stream<Clinic?> watchClinic(String clinicId) => _db
-      .from('clinics')
-      .stream(primaryKey: ['id'])
-      .map((rows) => Rows.parseAll(rows.where((r) => r['id'] == clinicId), Rows.clinic, 'clinic').firstOrNull);
+  Stream<Clinic?> watchClinic(String clinicId) => LiveFeed<Clinic?>(
+        read: () async {
+          final row = await _db.from('clinics').select().eq('id', clinicId).maybeSingle();
+          return row == null ? null : Rows.parseAll([row], Rows.clinic, 'clinic').firstOrNull;
+        },
+        // clinics has no column a filter can use except id, which never fires: take every event, keep this clinic's.
+        open: ({required onChange, required onLive, required onFail}) =>
+            _openChannel('clinics', match: (r) => r['id'] == clinicId, onChange: onChange, onLive: onLive, onFail: onFail),
+      ).stream;
 
   /// Clinics the user booked before, latest first, max 5 (PRD F-02); suspended ones included.
   @override
@@ -97,10 +159,24 @@ class SupabaseClinicRepository implements ClinicRepository {
         ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)));
 
   @override
-  Stream<Doctor?> watchDoctor(String doctorId) => _db
-      .from('doctors')
-      .stream(primaryKey: ['id'])
-      .map((rows) => Rows.parseAll(rows.where((r) => r['id'] == doctorId), Rows.doctor, 'doctor').firstOrNull);
+  Stream<Doctor?> watchDoctor(String doctorId) {
+    String? clinicId; // known after the first read, so the channel can filter on clinic_id
+    return LiveFeed<Doctor?>(
+      read: () async {
+        final row = await _db.from('doctors').select().eq('id', doctorId).maybeSingle();
+        if (row == null) return null;
+        clinicId = row['clinic_id'] as String?;
+        return Rows.parseAll([row], Rows.doctor, 'doctor').firstOrNull;
+      },
+      open: ({required onChange, required onLive, required onFail}) => _openChannel('doctors',
+          column: clinicId == null ? null : 'clinic_id',
+          value: clinicId,
+          match: (r) => r['id'] == doctorId,
+          onChange: onChange,
+          onLive: onLive,
+          onFail: onFail),
+    ).stream;
+  }
 
   /// Active doctors grouped by clinic (clinic cards, Doctors search).
   @override
@@ -124,21 +200,31 @@ class SupabaseClinicRepository implements ClinicRepository {
 
 /// `queue_days` (DATABASE §6): numbers only, no personal data. Missing = nothing booked yet.
 class SupabaseQueueRepository implements QueueRepository {
+  final _feeds = <String, LiveFeed<Map<String, QueueDay>>>{};
+
+  /// One feed per doctor: today and later, by date. Booking shows many days of the same doctor; they all share it.
+  LiveFeed<Map<String, QueueDay>> _feed(String doctorId) => _feeds.putIfAbsent(
+      doctorId,
+      () => LiveFeed<Map<String, QueueDay>>(
+            read: () async {
+              final rows = await _db.from('queue_days').select().eq('doctor_id', doctorId).gte('date', dayKey(pktNow()));
+              final byDate = <String, QueueDay>{};
+              for (final row in rows) {
+                try {
+                  byDate['${row['date']}'] = Rows.queueDay(row);
+                } catch (e) {
+                  AppLogger.warn('Bad queue day $doctorId/${row['date']}: $e');
+                }
+              }
+              return byDate;
+            },
+            open: ({required onChange, required onLive, required onFail}) => _openChannel('queue_days',
+                column: 'doctor_id', value: doctorId, onChange: onChange, onLive: onLive, onFail: onFail),
+          ));
+
   @override
-  Stream<QueueDay> watchDay(String doctorId, String date) => _db
-      .from('queue_days')
-      .stream(primaryKey: ['doctor_id', 'date'])
-      .eq('doctor_id', doctorId)
-      .map((rows) {
-        final row = rows.where((r) => r['date'] == date).firstOrNull;
-        if (row == null) return QueueDay.empty('', doctorId, date);
-        try {
-          return Rows.queueDay(row);
-        } catch (e) {
-          AppLogger.warn('Bad queue day $doctorId/$date: $e');
-          return QueueDay.empty('', doctorId, date);
-        }
-      });
+  Stream<QueueDay> watchDay(String doctorId, String date) =>
+      _feed(doctorId).stream.map((days) => days[date] ?? QueueDay.empty('', doctorId, date));
 }
 
 // ==================================================================== tokens
@@ -183,10 +269,26 @@ class SupabaseTokenRepository implements TokenRepository {
 
   /// Live token screen: one of my tokens (RLS), changes pushed by Realtime.
   @override
-  Stream<Token?> watchToken(String tokenId) => _db
-      .from('tokens')
-      .stream(primaryKey: ['id'])
-      .map((rows) => Rows.parseAll(rows.where((r) => r['id'] == tokenId), Rows.token, 'token').firstOrNull);
+  Stream<Token?> watchToken(String tokenId) {
+    String? doctorId; // known after the first read, so the channel can filter on doctor_id
+    return LiveFeed<Token?>(
+      read: () async {
+        final row = await _db.from('tokens').select().eq('id', tokenId).maybeSingle();
+        if (row == null) return null;
+        doctorId = row['doctor_id'] as String?;
+        return Rows.parseAll([row], Rows.token, 'token').firstOrNull;
+      },
+      // An open live token is also re-read every 30 s, in case an event is ever missed.
+      refreshEvery: const Duration(seconds: 30),
+      open: ({required onChange, required onLive, required onFail}) => _openChannel('tokens',
+          column: doctorId == null ? null : 'doctor_id',
+          value: doctorId,
+          match: (r) => r['id'] == tokenId,
+          onChange: onChange,
+          onLive: onLive,
+          onFail: onFail),
+    ).stream;
+  }
 
   /// FCM pushes that arrive while the app is open (PushService).
   @override
