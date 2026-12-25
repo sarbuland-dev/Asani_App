@@ -9,6 +9,7 @@ import 'clinic_screen.dart' show ClinicHeader, DoctorFace, QueueStat;
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/dead_end.dart';
 import '../../core/router/line_page.dart';
+import '../../data/keep_data.dart';
 
 /// S-07b Doctor profile (board P3b): opened from "Search by doctor" → Book
 /// token, so the patient sees this doctor at this clinic before booking.
@@ -26,17 +27,21 @@ class DoctorProfileScreen extends ConsumerWidget {
     final doctorAsync = ref.watch(doctorProvider(doctorId));
     final clinic = clinicAsync.value;
     final doctor = doctorAsync.value;
-    if (clinicAsync.hasError || doctorAsync.hasError) {
+    void retry() {
+      ref.invalidate(clinicProvider(clinicId));
+      ref.invalidate(doctorProvider(doctorId));
+    }
+
+    if (clinicAsync.failed || doctorAsync.failed) {
       return LoadErrorScreen(
-        error: clinicAsync.error ?? doctorAsync.error,
-        onRetry: () {
-          ref.invalidate(clinicProvider(clinicId));
-          ref.invalidate(doctorProvider(doctorId));
-        },
+        error: clinicAsync.failed ? clinicAsync.error : doctorAsync.error,
+        onRetry: retry,
       );
     }
     if (clinic == null || doctor == null) {
-      if (clinicAsync.isLoading || doctorAsync.isLoading) return const LoadingScreen(message: 'Loading doctor…');
+      if (clinicAsync.isLoading || doctorAsync.isLoading) {
+        return LoadingScreen(message: 'Loading doctor…', onRetry: retry, onBack: () => leavePage(context));
+      }
       return const NotFoundScreen(
           icon: Icons.medical_services_outlined, title: 'Doctor not found', message: 'This doctor is no longer listed.');
     }

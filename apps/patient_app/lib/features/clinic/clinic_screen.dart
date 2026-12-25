@@ -16,6 +16,7 @@ import 'clinic_hours_card.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/dead_end.dart';
 import '../../core/router/line_page.dart';
+import '../../data/keep_data.dart';
 
 /// S-07 Clinic page: choose a doctor (PRD F-03).
 class ClinicScreen extends ConsumerWidget {
@@ -29,11 +30,12 @@ class ClinicScreen extends ConsumerWidget {
     final doctorsAsync = ref.watch(doctorsProvider(clinicId));
     final clinic = clinicAsync.value;
 
-    if (clinicAsync.hasError) {
+    if (clinicAsync.failed) {
       return LoadErrorScreen(error: clinicAsync.error, onRetry: () => ref.invalidate(clinicProvider(clinicId)));
     }
     if (clinicAsync.isLoading && clinic == null) {
-      return const LoadingScreen(message: 'Loading clinic…');
+      return LoadingScreen(
+          message: 'Loading clinic…', onRetry: () => ref.invalidate(clinicProvider(clinicId)), onBack: () => leavePage(context));
     }
     if (clinic == null) {
       return const NotFoundScreen(
@@ -73,9 +75,9 @@ class ClinicScreen extends ConsumerWidget {
                     style: AppText.labelMedium.copyWith(color: AppColors.textSecondary)),
               ]),
               const SizedBox(height: Gap.md),
-              ...doctorsAsync.when(
-                loading: () => [const LoadingArea(height: 220)],
-                error: (e, _) => [ErrorState(error: e, onRetry: () => ref.invalidate(doctorsProvider(clinicId)))],
+              ...doctorsAsync.show(
+                loading: () => [LoadingArea(height: 220, onRetry: () => ref.invalidate(doctorsProvider(clinicId)))],
+                error: (e) => [ErrorState(error: e, onRetry: () => ref.invalidate(doctorsProvider(clinicId)))],
                 data: (list) => list.isEmpty
                     ? [const EmptyState(icon: Icons.medical_services_outlined, title: 'No doctors listed', message: 'This clinic has not added doctors yet.')]
                     : [for (final d in list) _DoctorCard(clinic: clinic, doctor: d)],

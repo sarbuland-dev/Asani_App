@@ -12,6 +12,7 @@ import 'doctor_search_providers.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/line_sheet.dart';
 import '../../core/router/line_page.dart';
+import '../../data/keep_data.dart';
 
 /// Search → Doctors tab (PRD F-13, F-14; board P3 S-06b). A grid of
 /// speciality tiles ("What do you need help with?"); picking one shows that
@@ -275,14 +276,19 @@ class _Results extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(selectedCityProvider);
-    final location = ref.watch(userLocationProvider).value;
-    return ref.watch(doctorCardsProvider(speciality)).when(
-          loading: () => const LoadingArea(),
-          error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city))),
+    final location = ref.watch(userLocationProvider);
+    void retry() {
+      ref.invalidate(clinicsProvider(city));
+      ref.invalidate(doctorsByClinicProvider);
+    }
+
+    return ref.watch(doctorCardsProvider(speciality)).show(
+          loading: () => LoadingArea(onRetry: retry),
+          error: (e) => ErrorState(error: e, onRetry: retry),
           data: (cards) => ListView(
             padding: EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.lg, bottomClearance(context)),
             children: [
-              if (location == null) ...[
+              if (location.value == null && !location.isLoading) ...[
                 Container(
                   padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
                   decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(12)),

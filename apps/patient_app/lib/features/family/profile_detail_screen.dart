@@ -16,6 +16,8 @@ import '../home/home_screen.dart' show followUpBookingPath;
 import '../photos/portrait.dart';
 import 'person_fields.dart';
 import '../../core/router/button_loader.dart';
+import '../../data/keep_data.dart';
+import '../../core/widgets/error_state.dart';
 
 /// S-15 member page (PRD F-08, F-09; board P17b, D-109): the person's ring with visits and clinics beside it, then the line
 /// down the left side with a coming follow-up on top and every token, newest first. Before the first visit it shows the
@@ -65,9 +67,11 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> with 
     if (patient == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: patients.isLoading
-            ? const LoadingArea()
-            : const EmptyState(icon: Icons.person_off_outlined, title: 'Profile not found', message: 'This profile was removed.'),
+        body: patients.isLoading && !patients.hasError
+            ? LoadingArea(onRetry: () => ref.invalidate(myPatientsProvider))
+            : patients.failed
+                ? ErrorState(error: patients.error, onRetry: () => ref.invalidate(myPatientsProvider))
+                : const EmptyState(icon: Icons.person_off_outlined, title: 'Profile not found', message: 'This profile was removed.'),
       );
     }
     final tokensAsync = ref.watch(myTokensProvider);
@@ -98,7 +102,9 @@ class _ProfileDetailScreenState extends ConsumerState<ProfileDetailScreen> with 
             LineHeader(title: patient.name, subtitle: personLine(patient), action: 'Edit', onAction: () => context.push('/family/${patient.id}/edit')),
             Expanded(
               child: !tokensAsync.hasValue
-                  ? const LoadingArea()
+                  ? tokensAsync.failed
+                      ? ErrorState(error: tokensAsync.error, onRetry: () => ref.invalidate(myTokensProvider))
+                      : LoadingArea(onRetry: () => ref.invalidate(myTokensProvider))
                   : ClipRect(child: LayoutBuilder(
                       builder: (context, box) => SingleChildScrollView(
                         child: ConstrainedBox(

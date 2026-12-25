@@ -59,7 +59,11 @@ class ButtonLoader extends StatelessWidget {
                     child: Material(color: color, shape: const CircleBorder(), child: SizedBox.square(dimension: 40, child: Center(child: logo))),
                   ),
                 )
-              : Material(color: color, shape: button.shape ?? const StadiumBorder(), child: Center(child: content)),
+              : PhysicalShape(
+                  color: color,
+                  clipper: button.clipper ?? const ShapeBorderClipper(shape: StadiumBorder()),
+                  child: Material(type: MaterialType.transparency, child: Center(child: content)),
+                ),
         ),
       ),
     ]);

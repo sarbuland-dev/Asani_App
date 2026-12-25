@@ -10,6 +10,8 @@ import 'token_widgets.dart';
 import 'tokens_empty.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/bottom_clearance.dart';
+import '../../data/keep_data.dart';
+import '../../core/errors/app_exception.dart';
 
 /// S-12 Tokens tab: Active | Past (PRD F-08).
 class TokensScreen extends ConsumerStatefulWidget {
@@ -52,9 +54,9 @@ class _TokensScreenState extends ConsumerState<TokensScreen> {
             child: SlideSwitcher(
               // Both sides empty: the line changes its shape in place, the page does not slide.
               index: _past && !(activeCount == 0 && pastCount == 0) ? 1 : 0,
-              child: tokens.when(
-              loading: () => const LoadingArea(),
-              error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(myTokensProvider)),
+              child: tokens.show(
+              loading: () => LoadingArea(onRetry: () => ref.invalidate(myTokensProvider)),
+              error: (e) => ErrorState(error: e, onRetry: () => ref.invalidate(myTokensProvider)),
               data: (list) => list.isEmpty
                   // Board P14: the two empty screens.
                   ? TokensEmpty(past: _past)
@@ -96,8 +98,15 @@ class _LoadOlder extends ConsumerWidget {
     if (s.done) return const Center(child: Text('No older tokens.'));
     return Center(
       child: TextButton(
-        onPressed: s.loading ? null : () => ref.read(olderTokensProvider.notifier).loadMore(),
-        child: Text(s.loading ? 'Loading…' : 'Load older tokens'),
+        onPressed: s.loading
+            ? null
+            : () async {
+                final e = await ref.read(olderTokensProvider.notifier).loadMore();
+                if (e != null && context.mounted) {
+                  showSnack(context, e is AppException ? e.message : 'Could not load older tokens. Please try again.');
+                }
+              },
+        child: s.loading ? const BusyLabel('Loading…') : const Text('Load older tokens'),
       ),
     );
   }

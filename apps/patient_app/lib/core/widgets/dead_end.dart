@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import 'error_state.dart';
 
+/// Back to the page before, or Home when there is none (a page opened from a notification or a link).
+void leavePage(BuildContext context) => context.canPop() ? context.pop() : context.go('/home');
+
 /// A page with nothing to show (not found, or it failed to load). It always has
 /// a way out: back when there is a page behind it, otherwise Home.
 class _DeadEnd extends StatelessWidget {

@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/router/line_page.dart';
 import '../../core/router/button_loader.dart';
+import '../../data/keep_data.dart';
 
 /// S-19 Notifications list (PRD D-45, board P7). Every push of the last 30
 /// days; opening the list marks all read; a tap opens the same place as the
@@ -82,9 +83,9 @@ class _NotificationsListScreenState extends ConsumerState<NotificationsListScree
             ),
           ),
           Expanded(
-            child: async.when(
-              loading: () => const LoadingArea(),
-              error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(notificationsProvider)),
+            child: async.show(
+              loading: () => LoadingArea(onRetry: () => ref.invalidate(notificationsProvider)),
+              error: (e) => ErrorState(error: e, onRetry: () => ref.invalidate(notificationsProvider)),
               data: (list) => list.isEmpty ? const _Empty() : _list(list),
             ),
           ),

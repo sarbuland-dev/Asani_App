@@ -103,7 +103,7 @@ class _PhoneSheetState extends ConsumerState<_PhoneSheet> {
               disabledForegroundColor: AppColors.onPrimary,
             ),
             onPressed: _valid && !_saving ? _save : null,
-            child: _saving ? const ButtonSpinner() : const Text('Save number'),
+            child: _saving ? const BusyLabel('Saving…') : const Text('Save number'),
           ),
           const SizedBox(height: Gap.xs),
           TextButton(

@@ -13,6 +13,7 @@ import 'city_sheet.dart';
 import '../../core/widgets/error_state.dart';
 import '../notifications/notifications_list_screen.dart';
 import '../../core/widgets/bottom_clearance.dart';
+import '../../data/keep_data.dart';
 
 /// S-05 Home (PRD F-02, board P2, D-43). Green header with the avatar, bell,
 /// greeting and city; then ONE top card that depends on the user:
@@ -47,10 +48,19 @@ class HomeScreen extends ConsumerWidget {
         body: AsaniRefresh(
           onRefresh: () async {
             ref.invalidate(clinicsProvider(city));
+            ref.invalidate(myTokensProvider);
+            ref.invalidate(myFollowUpsProvider);
+            ref.invalidate(recentClinicsProvider);
             try {
-              await ref.read(clinicsProvider(city).future).timeout(const Duration(seconds: 10));
+              await Future.wait<Object?>([
+                ref.read(clinicsProvider(city).future),
+                ref.read(myTokensProvider.future),
+                ref.read(myFollowUpsProvider.future),
+                ref.read(recentClinicsProvider.future),
+              ]).timeout(const Duration(seconds: 10));
             } catch (_) {
-              // The list itself shows the error.
+              // The old data stays on the screen, so say that it is old.
+              if (context.mounted) showSnack(context, 'Could not refresh. Please try again.');
             }
           },
           child: CustomScrollView(
@@ -65,7 +75,13 @@ class HomeScreen extends ConsumerWidget {
                     else if (lastVisit != null)
                       _BookAgainCard(token: lastVisit)
                     else if (tokensLoading)
-                      const LoadingArea(height: 150)
+                      LoadingArea(
+                        height: 150,
+                        onRetry: () {
+                          ref.invalidate(myTokensProvider);
+                          if (!clinics.hasValue) ref.invalidate(clinicsProvider(city));
+                        },
+                      )
                     else if (isNew)
                       const _HowItWorks(),
                     const SizedBox(height: 14),
@@ -89,10 +105,10 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ] else ...[
                       _SectionHead(title: 'Clinics in $city', onAll: () => context.push('/search')),
-                      ...clinics.when(
+                      ...clinics.show(
                         // One loader at a time: the token card above already shows it.
-                        loading: () => [tokensLoading ? const SizedBox(height: 220) : const LoadingArea(height: 220)],
-                        error: (e, _) => [ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city)))],
+                        loading: () => [tokensLoading ? const SizedBox(height: 220) : LoadingArea(height: 220, onRetry: () => ref.invalidate(clinicsProvider(city)))],
+                        error: (e) => [ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city)))],
                         data: (list) => list.isEmpty
                             ? [
                                 EmptyState(

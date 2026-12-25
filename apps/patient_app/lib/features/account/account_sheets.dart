@@ -2,6 +2,7 @@ import 'package:asani_core/asani_core.dart';
 import 'package:asani_ui/asani_ui.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/errors/app_exception.dart';
 import '../../core/utils/launch.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/widgets/line_sheet.dart';
@@ -191,62 +192,118 @@ Future<void> showTermsPanel(BuildContext context) => _showPanel<void>(context, (
       );
     });
 
-/// True when the person tapped "Log out".
-Future<bool> showLogOutPanel(BuildContext context, {required String name, required String email}) async =>
-    await _showPanel<bool>(
-        context,
-        (ctx) => _Panel(
-              icon: Icons.logout_rounded,
-              tile: AppColors.fill,
-              ink: AppColors.onFill,
-              title: 'Log out?',
-              lead: 'You can sign in again any time with your email. Your tokens and family stay safe.',
-              children: [
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                      color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
-                  child: Row(children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.avatar,
-                      child: Text(Fmt.initials(name),
-                          style: AppText.labelSmall.copyWith(color: AppColors.onAvatar, fontSize: 13, fontWeight: FontWeight.w800)),
-                    ),
-                    const SizedBox(width: Gap.md),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-                        if (email.isNotEmpty) Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelSmall),
-                      ]),
-                    ),
-                  ]),
-                ),
-                const SizedBox(height: Gap.lg),
-                FilledButton.icon(
-                    onPressed: () => Navigator.pop(ctx, true), icon: const Icon(Icons.logout_rounded, size: 20), label: const Text('Log out')),
-                _quietButton('Stay signed in', () => Navigator.pop(ctx, false)),
-              ],
-            )) ??
-    false;
+/// A panel that does the work itself: while it runs the panel stays, cannot be swiped away and takes no second tap; when
+/// it fails the reason stands above the button (D-111).
+mixin _Working<T extends StatefulWidget> on State<T> {
+  bool _busy = false;
+  String? _problem;
 
-/// True when the person typed DELETE and tapped "Delete my account".
-Future<bool> showDeletePanel(BuildContext context, {required int profiles}) async =>
-    await _showPanel<bool>(context, (_) => _DeletePanel(profiles: profiles)) ?? false;
+  Future<void> _run(Future<void> Function() work) async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      await work();
+      // The login page may already have taken the panel's place.
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = AppException.messageOf(e);
+      });
+    }
+  }
+
+  Widget _hold(Widget panel) => PopScope(
+        canPop: !_busy,
+        child: GestureDetector(onVerticalDragUpdate: _busy ? (_) {} : null, child: panel),
+      );
+
+  List<Widget> get _reason => [
+        if (_problem != null) ...[
+          Semantics(liveRegion: true, child: Text(_problem!, style: AppText.bodyMedium.copyWith(color: AppColors.dangerText))),
+          const SizedBox(height: Gap.sm),
+        ],
+      ];
+}
+
+/// "Log out" runs [onLogOut] while the panel shows it.
+Future<void> showLogOutPanel(BuildContext context, {required String name, required String email, required Future<void> Function() onLogOut}) =>
+    _showPanel<void>(context, (_) => _LogOutPanel(name: name, email: email, onLogOut: onLogOut));
+
+class _LogOutPanel extends StatefulWidget {
+  const _LogOutPanel({required this.name, required this.email, required this.onLogOut});
+  final String name;
+  final String email;
+  final Future<void> Function() onLogOut;
+
+  @override
+  State<_LogOutPanel> createState() => _LogOutPanelState();
+}
+
+class _LogOutPanelState extends State<_LogOutPanel> with _Working {
+  @override
+  Widget build(BuildContext context) => _hold(_Panel(
+        icon: Icons.logout_rounded,
+        tile: AppColors.fill,
+        ink: AppColors.onFill,
+        title: 'Log out?',
+        lead: 'You can sign in again any time with your email. Your tokens and family stay safe.',
+        children: [
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+                color: AppColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border), boxShadow: AppColors.cardShadow),
+            child: Row(children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: AppColors.avatar,
+                child: Text(Fmt.initials(widget.name),
+                    style: AppText.labelSmall.copyWith(color: AppColors.onAvatar, fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: Gap.md),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.labelLarge.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+                  if (widget.email.isNotEmpty) Text(widget.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.labelSmall),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: Gap.lg),
+          ..._reason,
+          FilledButton.icon(
+            onPressed: () => _run(widget.onLogOut),
+            icon: _busy ? null : const Icon(Icons.logout_rounded, size: 20),
+            label: _busy ? const BusyLabel('Logging out…') : const Text('Log out'),
+          ),
+          _quietButton('Stay signed in', _busy ? null : () => Navigator.pop(context)),
+        ],
+      ));
+}
+
+/// "Delete my account" (after typing DELETE) runs [onDelete] while the panel shows it.
+Future<void> showDeletePanel(BuildContext context, {required int profiles, required Future<void> Function() onDelete}) =>
+    _showPanel<void>(context, (_) => _DeletePanel(profiles: profiles, onDelete: onDelete));
 
 class _DeletePanel extends StatefulWidget {
-  const _DeletePanel({required this.profiles});
+  const _DeletePanel({required this.profiles, required this.onDelete});
   final int profiles;
+  final Future<void> Function() onDelete;
 
   @override
   State<_DeletePanel> createState() => _DeletePanelState();
 }
 
-class _DeletePanelState extends State<_DeletePanel> {
+class _DeletePanelState extends State<_DeletePanel> with _Working {
   final _controller = TextEditingController();
 
   @override
@@ -271,7 +328,7 @@ class _DeletePanelState extends State<_DeletePanel> {
     final n = widget.profiles;
     OutlineInputBorder border(Color c) =>
         OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c, width: 1.5));
-    return _Panel(
+    return _hold(_Panel(
       icon: Icons.delete_outline_rounded,
       tile: AppColors.dangerContainer,
       ink: AppColors.danger,
@@ -293,6 +350,7 @@ class _DeletePanelState extends State<_DeletePanel> {
         const SizedBox(height: Gap.sm),
         TextField(
           controller: _controller,
+          enabled: !_busy,
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           style: AppText.titleMedium.copyWith(fontWeight: FontWeight.w800, letterSpacing: 2, color: AppColors.dangerText),
@@ -307,14 +365,15 @@ class _DeletePanelState extends State<_DeletePanel> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 14),
+        ..._reason,
         FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: LightColors.surface),
-          onPressed: _ready ? () => Navigator.pop(context, true) : null,
-          icon: const Icon(Icons.delete_outline_rounded, size: 20),
-          label: const Text('Delete my account'),
+          onPressed: _ready ? () => _run(widget.onDelete) : null,
+          icon: _busy ? null : const Icon(Icons.delete_outline_rounded, size: 20),
+          label: _busy ? const BusyLabel('Deleting…') : const Text('Delete my account'),
         ),
-        _quietButton('Keep my account', () => Navigator.pop(context, false)),
+        _quietButton('Keep my account', _busy ? null : () => Navigator.pop(context)),
       ],
-    );
+    ));
   }
 }
