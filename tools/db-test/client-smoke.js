@@ -25,6 +25,9 @@ const check = (ok, label, extra = '') => {
   if (!ok) failures++;
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// A channel reports SUBSCRIBED about 290 ms before it really delivers events (QA 2026-12-25, B-2); the app covers that
+// with a second read, this test just waits so it does not act inside the gap.
+const live = (resolve) => setTimeout(resolve, 1200);
 
 async function cleanup(pg) {
   await pg.query(`delete from public.tokens where clinic_id = 'sm_clinic'`);
@@ -108,7 +111,7 @@ async function signIn(u) {
             events[key]++;
             owners[key]?.add(p.new?.booked_by_user_id);
           })
-          .subscribe((status) => status === 'SUBSCRIBED' && resolve());
+          .subscribe((status) => status === 'SUBSCRIBED' && live(resolve));
         channels.push([client, ch]);
       });
     await subscribe(a, 'day', { event: '*', schema: 'public', table: 'queue_days', filter: 'doctor_id=eq.sm_doctor' }, 'day');
@@ -163,7 +166,7 @@ async function signIn(u) {
         const ch = a
           .channel(`doc-${key}`)
           .on('postgres_changes', { event: '*', schema: 'public', table, filter }, () => docEvents[key]++)
-          .subscribe((s) => s === 'SUBSCRIBED' && resolve());
+          .subscribe((s) => s === 'SUBSCRIBED' && live(resolve));
         channels.push([a, ch]);
       });
     }
@@ -172,6 +175,63 @@ async function signIn(u) {
     await wait(4000);
     check(docEvents.byClinic >= 1 && docEvents.byActive >= 1 && docEvents.byCity >= 1,
       'Realtime filters the app uses (clinic_id, active, city) fire', JSON.stringify(docEvents));
+
+    // ---- data layer rules (QA 2026-12-25, B-2 / B-3): what SupabaseClinicRepository / TokenRepository / QueueRepository do
+    // 1. One row is read by id, never the whole table.
+    r = await a.from('clinics').select().eq('id', 'sm_clinic').maybeSingle();
+    check(!r.error && r.data?.id === 'sm_clinic', 'clinic read by id returns that one row', r.error?.message);
+    r = await a.from('clinics').select().eq('id', 'no_such_clinic').maybeSingle();
+    check(!r.error && r.data === null, 'an unknown clinic id reads as null (not found), not an error');
+    r = await a.from('doctors').select().eq('id', 'sm_doctor').maybeSingle();
+    check(!r.error && r.data?.id === 'sm_doctor' && r.data?.clinic_id === 'sm_clinic', 'doctor read by id carries clinic_id (the channel filter)');
+    r = await a.from('tokens').select().eq('doctor_id', 'sm_doctor').order('number', { ascending: false }).limit(1);
+    const own = r.data?.[0];
+    r = await a.from('tokens').select().eq('id', own?.id ?? 'x').maybeSingle();
+    check(!r.error && r.data?.id === own?.id && r.data?.doctor_id === 'sm_doctor', 'token read by id carries doctor_id (the channel filter)');
+    const bTok = (await pg.query(`select id from public.tokens where booked_by_user_id = $1 and doctor_id = 'sm_doctor'`, [B.id])).rows[0]?.id;
+    r = await a.from('tokens').select().eq('id', bTok ?? 'x').maybeSingle();
+    check(!r.error && r.data === null, "RLS: reading B's token by id gives A nothing");
+
+    // 2. A change after the first read is found by a second read (what the catch-up does), and events carry the row
+    // id so the app can pick its own row: tokens filtered by doctor_id, clinics unfiltered.
+    const seen = { token: new Set(), clinic: new Set() };
+    await new Promise((resolve) => {
+      const ch = a
+        .channel('tok-doctor')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tokens', filter: 'doctor_id=eq.sm_doctor' }, (p) => seen.token.add(p.new?.id ?? p.old?.id))
+        .subscribe((st) => st === 'SUBSCRIBED' && live(resolve));
+      channels.push([a, ch]);
+    });
+    await new Promise((resolve) => {
+      const ch = a
+        .channel('clinics-all')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'clinics' }, (p) => seen.clinic.add(p.new?.id ?? p.old?.id))
+        .subscribe((st) => st === 'SUBSCRIBED' && live(resolve));
+      channels.push([a, ch]);
+    });
+    r = await a.rpc('cancel_token', { p_token_id: own.id });
+    await pg.query(`update public.clinics set phone = '042-1111111' where id = 'sm_clinic'`);
+    await wait(4000);
+    check(seen.token.has(own.id), 'Realtime: a doctor_id filter on tokens delivers the row id, so the app can pick its token', [...seen.token].join(','));
+    check(seen.clinic.has('sm_clinic'), 'Realtime: an unfiltered clinics event carries the clinic id', [...seen.clinic].join(','));
+    r = await a.from('tokens').select('status').eq('id', own.id).maybeSingle();
+    check(r.data?.status === 'cancelled', 'a re-read after the event shows the new state', r.data?.status);
+
+    // 3 + 4. One queue feed per doctor: today and later only, all days in one read, one filter for all of them.
+    const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date(Date.now() + 86400000));
+    const before = events.day;
+    r = await b.rpc('book_token', { p_clinic_id: 'sm_clinic', p_doctor_id: 'sm_doctor', p_patient_id: selfB, p_date: tomorrow });
+    check(!r.error && r.data.number === 1, 'B books tomorrow → number 1 on its own day', r.error?.message);
+    await pg.query(
+      `insert into public.queue_days (doctor_id, date, clinic_id) values ('sm_doctor', to_char(($1::date - 3), 'YYYY-MM-DD'), 'sm_clinic')`,
+      [today],
+    );
+    await wait(3000);
+    check(events.day > before, 'the doctor_id filter on queue_days also delivers other days (one channel is enough)', `${events.day - before} new events`);
+    r = await a.from('queue_days').select('date').eq('doctor_id', 'sm_doctor').gte('date', today).order('date');
+    check(!r.error && r.data.map((d) => d.date).join(',') === `${today},${tomorrow}`, 'one read: today and later, in one query, none of the past', r.data?.map((d) => d.date).join(','));
+    r = await a.from('queue_days').select('date').eq('doctor_id', 'sm_doctor');
+    check(!r.error && r.data.length === 3, 'the old day exists, so the gte filter is what leaves it out', `${r.data?.length} rows`);
 
     // ---- email check before the code is sent (D-88): works signed out
     const anon = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
