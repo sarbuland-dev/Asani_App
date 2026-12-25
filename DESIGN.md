@@ -395,7 +395,8 @@ The global offline banner is not shown on these screens. PRD D-74 has the rules.
 The same line and fields as S-04, plus Relation (a panel); then the photo step. The new person's ring lands on the Family tab. Edit details
 shows the same fields, already ticked, with **Save changes**.
 - Duplicate-name warning shown inline before saving.
-- Edit mode has "Remove profile" (not for Self).
+- Edit mode has "Remove profile" (not for Self); "Removing…" while it works (D-111).
+- S-04: the agreement circle on the line is a 48 dp button (D-111).
 
 ### S-15 Profile detail
 - **Board P17b (D-109):** the person's ring with visits and clinics (or age) beside it and a camera badge; then the line with a coming
@@ -408,7 +409,8 @@ shows the same fields, already ticked, with **Save changes**.
 - Notifications: status + "Open settings" if denied.
 - "Using a Xiaomi/Redmi phone?" Autostart tip: shown **only** on Xiaomi / Redmi / POCO phones.
 - Privacy Policy · Terms · Contact support · App version.
-- Log out · **Delete account** (danger, double confirmation: type "DELETE").
+- Log out · **Delete account** (danger, double confirmation: type "DELETE"). The panel stays while it works ("Logging out…", "Deleting…") and
+  shows the reason above the button when it fails; Notifications shows "Turning on…" / "Turning off…" in its row (D-111).
 
 ### S-17 Notification permission primer
 Shown once before booking the first token (not at app launch):
@@ -422,7 +424,7 @@ On iOS this precedes the system prompt; on Android 13+ it precedes `POST_NOTIFIC
 
 | State | Pattern |
 |---|---|
-| Loading | **No skeletons in the patient app (D-108).** Lists and cards: `LoadingArea` (the logo loader centred in the space the content will take, one per screen). Pull to refresh: `AsaniRefresh`. Anywhere else a spinner is needed (buttons, full-screen waits, splash, clinic web busy dialog) use the **logo loader** `AsaniLoader` (D-36, "Draw": the "a" writes itself, holds, wipes away; 2.4 s loop; green on cream or cream on green; still when reduce motion is on). A **full-screen wait** uses `LoadingScreen`: a blurred placeholder of the screen with the loader in the middle and a short message ("Loading your token…") at the bottom, no card. Never the plain circular spinner |
+| Loading | **No skeletons in the patient app (D-108).** Lists and cards: `LoadingArea` (the logo loader centred in the space the content will take, one per screen). Pull to refresh: `AsaniRefresh`. Anywhere else a spinner is needed (buttons, full-screen waits, splash, clinic web busy dialog) use the **logo loader** `AsaniLoader` (D-36, "Draw": the "a" writes itself, holds, wipes away; 2.4 s loop; green on cream or cream on green; still when reduce motion is on). A **full-screen wait** uses `LoadingScreen`: a blurred placeholder of the screen with the loader in the middle and a short message ("Loading your token…") at the bottom, no card. Never the plain circular spinner. **No data after 15 s (board P9, D-112):** pass `onRetry` (and `onBack` on a full page) and the logo stands still with "This is taking longer than usual. Check your internet connection.", Retry and, on a full page, Go back |
 | Empty | Icon + one-line message + one action. E.g. Tokens/Active: "No active tokens. Find a clinic to book one." [Find clinic] |
 | Error | "Something went wrong. Please try again." + [Retry]. Never show raw exception text. |
 | Offline | Top banner, cached data stays visible, booking button disabled with "Needs internet" |

@@ -8,6 +8,7 @@ import 'demo/demo_backend.dart';
 import 'photos/memory_photo_repository.dart';
 import 'repositories/repositories.dart';
 import '../core/net/connectivity.dart';
+import 'keep_data.dart';
 
 /// The backend instance. Overridden in main() with the created DemoBackend;
 /// later a Firebase implementation is plugged in here.
@@ -102,7 +103,7 @@ final tokenIsLiveProvider = Provider<bool Function(Token)>((ref) {
 
 final myActiveTokensProvider = Provider<AsyncValue<List<Token>>>((ref) {
   final live = ref.watch(tokenIsLiveProvider);
-  return ref.watch(myTokensProvider).whenData(
+  return ref.watch(myTokensProvider).mapData(
         (list) => list.where(live).toList()
           ..sort((a, b) {
             final byDate = a.date.compareTo(b.date);
@@ -119,21 +120,24 @@ class OlderTokens extends Notifier<({List<Token> tokens, bool done, bool loading
     return (tokens: const [], done: false, loading: false);
   }
 
-  Future<void> loadMore() async {
-    if (state.done || state.loading) return;
+  /// The error when it failed, else null.
+  Future<Object?> loadMore() async {
+    if (state.done || state.loading) return null;
     final all = [...?ref.read(myTokensProvider).value, ...state.tokens];
     if (all.isEmpty) {
       state = (tokens: state.tokens, done: true, loading: false);
-      return;
+      return null;
     }
     final oldest = all.map((t) => t.createdAt).reduce((a, b) => a.isBefore(b) ? a : b);
     state = (tokens: state.tokens, done: false, loading: true);
     try {
       final more = await ref.read(tokenRepositoryProvider).loadOlderTokens(oldest);
       state = (tokens: [...state.tokens, ...more], done: more.isEmpty, loading: false);
+      return null;
     } catch (e) {
       AppLogger.warn('load older tokens: $e');
       state = (tokens: state.tokens, done: false, loading: false);
+      return e;
     }
   }
 }
@@ -144,7 +148,7 @@ final olderTokensProvider = NotifierProvider<OlderTokens, ({List<Token> tokens, 
 final myPastTokensProvider = Provider<AsyncValue<List<Token>>>((ref) {
   final live = ref.watch(tokenIsLiveProvider);
   final older = ref.watch(olderTokensProvider).tokens;
-  return ref.watch(myTokensProvider).whenData((list) {
+  return ref.watch(myTokensProvider).mapData((list) {
     final byId = {for (final t in [...older, ...list]) t.id: t};
     return byId.values.where((t) => !live(t)).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   });
@@ -167,7 +171,7 @@ final tokenPositionProvider = Provider.family<AsyncValue<TokenPosition>, String>
   if (token == null) return const AsyncLoading();
   final doctor = ref.watch(doctorProvider(token.doctorId)).value;
   final day = ref.watch(queueDayProvider((doctorId: token.doctorId, date: token.date)));
-  return day.whenData((d) {
+  return day.mapData((d) {
     // D-35: a Skipped patient who checked in again is called right after the
     // current patient, so nobody is ahead, whatever the token numbers say.
     final ahead = token.isNextUp ? 0 : patientsAhead(d.activeNumbers, token.number);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:asani_core/asani_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -101,16 +103,7 @@ class AccountScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, Gap.md, 20, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: Entrance.list([
               card([
-                _Tile(
-                  icon: Icons.notifications_none_rounded,
-                  label: 'Notifications',
-                  // The web preview never receives pushes.
-                  chip: kIsWeb ? 'Phone only' : (on ? 'On' : 'Off'),
-                  chipOn: !kIsWeb && on,
-                  onTap: () => kIsWeb
-                      ? showSnack(context, 'Queue alerts come to the Asani app on a phone.')
-                      : _toggleNotifications(context, ref, on),
-                ),
+                _NotificationsTile(on: on),
                 _Tile(icon: Icons.location_on_outlined, label: 'City', value: city, onTap: () => showCityPicker(context, ref)),
                 // Board P18: no sheet; the logo slider sits in the row (D-106).
                 _Tile(
@@ -209,10 +202,9 @@ class AccountScreen extends ConsumerWidget {
                 title: 'Log out',
                 subtitle: 'Sign in again any time with your email',
                 danger: false,
-                onTap: () async {
-                  if (await showLogOutPanel(context, name: user.name, email: user.email)) {
-                    await ref.read(authRepositoryProvider).signOut();
-                  }
+                onTap: () {
+                  final auth = ref.read(authRepositoryProvider);
+                  showLogOutPanel(context, name: user.name, email: user.email, onLogOut: auth.signOut);
                 },
               ),
               const SizedBox(height: 10),
@@ -243,39 +235,14 @@ class AccountScreen extends ConsumerWidget {
   static bool _alertsOn(AppUser user, AppSettings? settings) =>
       user.queueAlertsEnabled && settings?.notificationsAllowed == true;
 
-  /// Off: only the account switch, so it is off on every phone.
-  /// On: account switch on; if this phone hasn't allowed notifications yet,
-  /// show the permission primer.
-  Future<void> _toggleNotifications(BuildContext context, WidgetRef ref, bool on) async {
-    final auth = ref.read(authRepositoryProvider);
-    try {
-      if (on) {
-        await auth.setQueueAlerts(false);
-        if (context.mounted) showSnack(context, 'Notifications turned off.');
-        return;
-      }
-      await auth.setQueueAlerts(true);
-      if (!context.mounted) return;
-      if (ref.read(settingsRepositoryProvider).settings.notificationsAllowed) {
-        showSnack(context, 'Notifications turned on.');
-      } else {
-        context.push('/notifications');
-      }
-    } catch (e) {
-      if (context.mounted) showSnack(context, AppException.messageOf(e));
-    }
-  }
-
   /// The panel lists what goes and needs DELETE typed (board P15, DESIGN S-16).
   Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
     final profiles = ref.read(myPatientsProvider).value?.length ?? 1;
-    if (!await showDeletePanel(context, profiles: profiles)) return;
-    try {
-      await ref.read(photoRepositoryProvider).removeAll(); // the photos are files: the database cannot delete them
-      await ref.read(authRepositoryProvider).deleteAccount();
-    } catch (e) {
-      if (context.mounted) showSnack(context, AppException.messageOf(e));
-    }
+    final photos = ref.read(photoRepositoryProvider), auth = ref.read(authRepositoryProvider);
+    await showDeletePanel(context, profiles: profiles, onDelete: () async {
+      await photos.removeAll(); // the photos are files: the database cannot delete them
+      await auth.deleteAccount();
+    });
   }
 
   void _showMiuiGuide(BuildContext context) {
@@ -310,6 +277,65 @@ class AccountScreen extends ConsumerWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Notifications on or off; shows that it is working and takes one tap at a time.
+class _NotificationsTile extends ConsumerStatefulWidget {
+  const _NotificationsTile({required this.on});
+  final bool on;
+
+  @override
+  ConsumerState<_NotificationsTile> createState() => _NotificationsTileState();
+}
+
+class _NotificationsTileState extends ConsumerState<_NotificationsTile> {
+  String? _busy;
+
+  Future<void> _tap() async {
+    if (_busy != null) return;
+    setState(() => _busy = widget.on ? 'Turning off…' : 'Turning on…');
+    await _toggle(widget.on);
+    if (mounted) setState(() => _busy = null);
+  }
+
+  /// Off: only the account switch, so it is off on every phone.
+  /// On: account switch on; if this phone hasn't allowed notifications yet,
+  /// show the permission primer.
+  Future<void> _toggle(bool on) async {
+    final auth = ref.read(authRepositoryProvider);
+    try {
+      await auth.setQueueAlerts(!on);
+      if (!mounted) return;
+      if (on) {
+        showSnack(context, 'Notifications turned off.');
+      } else if (ref.read(settingsRepositoryProvider).settings.notificationsAllowed) {
+        showSnack(context, 'Notifications turned on.');
+      } else {
+        unawaited(context.push('/notifications'));
+      }
+    } catch (e) {
+      if (mounted) showSnack(context, AppException.messageOf(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = _busy;
+    return _Tile(
+      icon: Icons.notifications_none_rounded,
+      label: 'Notifications',
+      // The web preview never receives pushes.
+      chip: busy != null ? null : (kIsWeb ? 'Phone only' : (widget.on ? 'On' : 'Off')),
+      chipOn: !kIsWeb && widget.on,
+      trailing: busy == null
+          ? null
+          : IconTheme(
+              data: IconThemeData(color: AppColors.accent),
+              child: DefaultTextStyle(style: AppText.labelMedium.copyWith(color: AppColors.accent), child: BusyLabel(busy)),
+            ),
+      onTap: () => kIsWeb ? showSnack(context, 'Queue alerts come to the Asani app on a phone.') : _tap(),
     );
   }
 }

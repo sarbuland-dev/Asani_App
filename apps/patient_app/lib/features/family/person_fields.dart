@@ -164,7 +164,12 @@ class _PersonFieldsState extends State<PersonFields> {
             gap: MediaQuery.sizeOf(context).height < 700 ? 14 : 28,
             run: widget.run,
             rows: [
-              for (final f in d.fields) LineRow(_field(f), node: d.ticked(f) ? LineNode.done : LineNode.open),
+              for (final f in d.fields)
+                LineRow(
+                  _field(f),
+                  node: d.ticked(f) ? LineNode.done : LineNode.open,
+                  onCircle: f == PersonField.terms && widget.enabled ? () => d.agreed = !d.agreed : null,
+                ),
               if (widget.after != null) LineRow(widget.after!),
             ],
           );

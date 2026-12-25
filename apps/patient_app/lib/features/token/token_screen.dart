@@ -42,7 +42,10 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
   Widget build(BuildContext context) {
     final tokenAsync = ref.watch(tokenProvider(widget.tokenId));
     final token = tokenAsync.value;
-    if (tokenAsync.isLoading && token == null) return const LoadingScreen(message: 'Loading your token…');
+    if (tokenAsync.isLoading && token == null) {
+      return LoadingScreen(
+          message: 'Loading your token…', onRetry: () => ref.invalidate(tokenProvider(widget.tokenId)), onBack: () => leavePage(context));
+    }
     if (token == null) {
       // A failed load is not the same as a token that does not exist (B8).
       if (tokenAsync.hasError) {
@@ -56,16 +59,18 @@ class _TokenScreenState extends ConsumerState<TokenScreen> {
     final doctor = doctorAsync.value;
     final clinic = clinicAsync.value;
     if (doctor == null || clinic == null) {
+      void retry() {
+        ref.invalidate(doctorProvider(token.doctorId));
+        ref.invalidate(clinicProvider(token.clinicId));
+      }
+
       if (doctorAsync.hasError || clinicAsync.hasError) {
         return LoadErrorScreen(
           error: doctorAsync.error ?? clinicAsync.error,
-          onRetry: () {
-            ref.invalidate(doctorProvider(token.doctorId));
-            ref.invalidate(clinicProvider(token.clinicId));
-          },
+          onRetry: retry,
         );
       }
-      return const LoadingScreen(message: 'Loading your token…');
+      return LoadingScreen(message: 'Loading your token…', onRetry: retry, onBack: () => leavePage(context));
     }
 
     final status = token.status;

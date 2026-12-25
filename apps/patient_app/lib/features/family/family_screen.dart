@@ -9,6 +9,7 @@ import '../../core/widgets/error_state.dart';
 import '../../data/providers.dart';
 import 'family_line.dart';
 import 'family_summary.dart';
+import '../../data/keep_data.dart';
 
 /// S-13 Family tab (PRD F-07, board P13, D-109): the Family pulse card, then everyone on one winding line. With only the
 /// account owner the line shows three places to fill, and the button stays at the bottom.
@@ -83,9 +84,9 @@ class FamilyScreen extends ConsumerWidget {
                   ]),
                 ]),
               ),
-              ...patients.when(
-                loading: () => const [SliverToBoxAdapter(child: LoadingArea(height: 240))],
-                error: (e, _) => [
+              ...patients.show(
+                loading: () => [SliverToBoxAdapter(child: LoadingArea(height: 240, onRetry: () => ref.invalidate(myPatientsProvider)))],
+                error: (e) => [
                   SliverFillRemaining(hasScrollBody: false, child: ErrorState(error: e, onRetry: () => ref.invalidate(myPatientsProvider))),
                 ],
                 data: (_) => [
@@ -95,7 +96,11 @@ class FamilyScreen extends ConsumerWidget {
                       sliver: SliverToBoxAdapter(child: FamilyLine(people: list, notes: {for (final p in list) p.id: note(p)})),
                     )
                   else if (list.isNotEmpty)
-                    const SliverToBoxAdapter(child: LoadingArea(height: 240)),
+                    SliverToBoxAdapter(
+                      child: tokensAsync.failed
+                          ? ErrorState(error: tokensAsync.error, onRetry: () => ref.invalidate(myTokensProvider))
+                          : LoadingArea(height: 240, onRetry: () => ref.invalidate(myTokensProvider)),
+                    ),
                 ],
               ),
             ]),

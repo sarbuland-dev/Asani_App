@@ -11,6 +11,8 @@ import '../../core/widgets/ring_flight.dart';
 import '../../data/providers.dart';
 import 'photo_flow.dart';
 import 'portrait.dart';
+import '../../core/widgets/dead_end.dart';
+import '../../data/keep_data.dart';
 
 /// Add, change or remove a person's photo (board P17b, D-109). The ring of the member page grows into the big portrait;
 /// without a photo the line draws a head and shoulders round the letters.
@@ -52,8 +54,11 @@ class _ChangePhotoScreenState extends ConsumerState<ChangePhotoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = ref.watch(myPatientsProvider).value?.where((p) => p.id == widget.patientId).firstOrNull;
-    if (p == null) return const LoadingScreen();
+    final all = ref.watch(myPatientsProvider);
+    void retry() => ref.invalidate(myPatientsProvider);
+    if (all.failed) return LoadErrorScreen(error: all.error, onRetry: retry);
+    final p = all.value?.where((p) => p.id == widget.patientId).firstOrNull;
+    if (p == null) return LoadingScreen(onRetry: retry, onBack: () => leavePage(context));
     final photo = ref.watch(photoProvider(p.id)).value;
     final first = p.name.split(' ').first, initials = Fmt.initials(p.name);
     return RingFlight(

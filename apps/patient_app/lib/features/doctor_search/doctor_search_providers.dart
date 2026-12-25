@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/location_service.dart';
 import '../../data/providers.dart';
+import '../../data/keep_data.dart';
 
 /// Doctors tab cards for one speciality in the selected city (PRD F-13, F-14).
 /// Built from the clinic list + doctors already loaded for Home, so it works
@@ -11,14 +12,14 @@ final doctorCardsProvider = Provider.family<AsyncValue<List<DoctorCard>>, Specia
   final city = ref.watch(selectedCityProvider);
   final clinicsAsync = ref.watch(clinicsProvider(city));
   final byClinicAsync = ref.watch(doctorsByClinicProvider);
-  final location = ref.watch(userLocationProvider);
-  if (clinicsAsync.hasError) return AsyncValue.error(clinicsAsync.error!, clinicsAsync.stackTrace!);
-  if (byClinicAsync.hasError) return AsyncValue.error(byClinicAsync.error!, byClinicAsync.stackTrace!);
-  if (!clinicsAsync.hasValue || !byClinicAsync.hasValue || location.isLoading) return const AsyncValue.loading();
+  // Never waits for the GPS (it can take 10 s): the distance and the order come when it answers.
+  final me = ref.watch(userLocationProvider).value;
+  if (clinicsAsync.failed) return AsyncValue.error(clinicsAsync.error!, clinicsAsync.stackTrace!);
+  if (byClinicAsync.failed) return AsyncValue.error(byClinicAsync.error!, byClinicAsync.stackTrace!);
+  if (!clinicsAsync.hasValue || !byClinicAsync.hasValue) return const AsyncValue.loading();
 
   final now = ref.watch(clockProvider).value ?? pktNow();
   final today = dayKey(now);
-  final me = location.value;
   final items = <DoctorAtClinic>[];
   for (final clinic in clinicsAsync.value!) {
     for (final d in byClinicAsync.value![clinic.id] ?? const <Doctor>[]) {

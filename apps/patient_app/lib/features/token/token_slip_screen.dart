@@ -10,6 +10,7 @@ import '../../core/widgets/dead_end.dart';
 import 'slip_actions.dart';
 import 'slip_card.dart';
 import '../../core/router/line_page.dart';
+import '../../data/keep_data.dart';
 
 /// Full-screen token slip (board P5c, approved 2026-11-23): green header,
 /// the slip card (clinic, status, tear line, big token, details, asani mark),
@@ -28,17 +29,27 @@ class _TokenSlipScreenState extends ConsumerState<TokenSlipScreen> {
   Widget build(BuildContext context) {
     final tokenAsync = ref.watch(tokenProvider(widget.tokenId));
     final token = tokenAsync.value;
-    final doctor = token == null ? null : ref.watch(doctorProvider(token.doctorId)).value;
-    final clinic = token == null ? null : ref.watch(clinicProvider(token.clinicId)).value;
+    final doctorAsync = token == null ? null : ref.watch(doctorProvider(token.doctorId));
+    final clinicAsync = token == null ? null : ref.watch(clinicProvider(token.clinicId));
+    final doctor = doctorAsync?.value, clinic = clinicAsync?.value;
     if (token == null || doctor == null || clinic == null) {
+      void retry() {
+        if (token == null) return ref.invalidate(tokenProvider(widget.tokenId));
+        ref.invalidate(doctorProvider(token.doctorId));
+        ref.invalidate(clinicProvider(token.clinicId));
+      }
+
       if (token == null && tokenAsync.hasError) {
-        return LoadErrorScreen(error: tokenAsync.error, onRetry: () => ref.invalidate(tokenProvider(widget.tokenId)));
+        return LoadErrorScreen(error: tokenAsync.error, onRetry: retry);
+      }
+      if ((doctorAsync?.failed ?? false) || (clinicAsync?.failed ?? false)) {
+        return LoadErrorScreen(error: doctorAsync!.failed ? doctorAsync.error : clinicAsync!.error, onRetry: retry);
       }
       if (token == null && tokenAsync.hasValue) {
         return const NotFoundScreen(
             icon: Icons.confirmation_number_outlined, title: 'Token not found', message: 'This token is no longer available.');
       }
-      return const LoadingScreen(message: 'Loading your slip…');
+      return LoadingScreen(message: 'Loading your slip…', onRetry: retry, onBack: () => leavePage(context));
     }
     final cancelled = token.status == TokenStatus.cancelled;
 

@@ -18,6 +18,8 @@ import '../auth/login_stage.dart';
 import '../photos/photo_flow.dart';
 import '../photos/portrait.dart';
 import 'person_fields.dart';
+import '../../core/widgets/dead_end.dart';
+import '../../data/keep_data.dart';
 
 /// S-04 "Your profile" at the first login ([me]) and S-14 "Add family member" (board P17, D-109): the details first, then
 /// a photo or Skip, on one page. The profile is saved on Continue (one phone = one app account, `phone-taken`); the photo
@@ -322,8 +324,11 @@ class EditPersonScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final patient = ref.watch(myPatientsProvider).value?.where((p) => p.id == patientId).firstOrNull;
-    return patient == null ? const LoadingScreen() : _EditPerson(patient: patient);
+    final all = ref.watch(myPatientsProvider);
+    void retry() => ref.invalidate(myPatientsProvider);
+    if (all.failed) return LoadErrorScreen(error: all.error, onRetry: retry);
+    final patient = all.value?.where((p) => p.id == patientId).firstOrNull;
+    return patient == null ? LoadingScreen(onRetry: retry, onBack: () => leavePage(context)) : _EditPerson(patient: patient);
   }
 }
 
@@ -337,7 +342,7 @@ class _EditPerson extends ConsumerStatefulWidget {
 
 class _EditPersonState extends ConsumerState<_EditPerson> {
   late final _draft = PersonDraft.member(existing: widget.patient);
-  bool _saving = false, _saved = false;
+  bool _saving = false, _saved = false, _removing = false;
   String? _error;
 
   @override
@@ -347,7 +352,7 @@ class _EditPersonState extends ConsumerState<_EditPerson> {
   }
 
   Future<void> _save() async {
-    if (_saving || _saved || !_draft.valid) return;
+    if (_saving || _saved || _removing || !_draft.valid) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
@@ -371,7 +376,9 @@ class _EditPersonState extends ConsumerState<_EditPerson> {
   }
 
   Future<void> _remove() async {
+    if (_removing) return;
     final p = widget.patient;
+    final photos = ref.read(photoRepositoryProvider), people = ref.read(patientRepositoryProvider);
     final ok = await confirmDialog(
       context,
       title: 'Remove ${p.name}?',
@@ -380,13 +387,19 @@ class _EditPersonState extends ConsumerState<_EditPerson> {
       danger: true,
     );
     if (!ok || !mounted) return;
+    setState(() {
+      _removing = true;
+      _error = null;
+    });
     try {
       // The photo goes first: afterwards the profile is no longer the account's to write to.
-      await ref.read(photoRepositoryProvider).remove(p.id).catchError((Object _) {});
-      await ref.read(patientRepositoryProvider).removePatient(p.id);
+      await photos.remove(p.id).catchError((Object _) {});
+      await people.removePatient(p.id);
       if (mounted) context.go('/family');
     } catch (e) {
-      if (mounted) showSnack(context, AppException.messageOf(e));
+      if (!mounted) return;
+      setState(() => _removing = false);
+      showSnack(context, AppException.messageOf(e));
     }
   }
 
@@ -404,16 +417,16 @@ class _EditPersonState extends ConsumerState<_EditPerson> {
                     constraints: BoxConstraints(minHeight: box.maxHeight),
                     child: PersonFields(
                       draft: _draft,
-                      enabled: !_saving && !_saved,
+                      enabled: !_saving && !_saved && !_removing,
                       after: widget.patient.isSelf
                           ? null
                           : Align(
                               alignment: Alignment.centerLeft,
                               child: TextButton.icon(
                                 style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
-                                onPressed: _saving || _saved ? null : _remove,
-                                icon: const Icon(Icons.delete_outline_rounded),
-                                label: const Text('Remove profile'),
+                                onPressed: _saving || _saved ? null : (_removing ? () {} : _remove),
+                                icon: _removing ? null : const Icon(Icons.delete_outline_rounded),
+                                label: _removing ? const BusyLabel('Removing…') : const Text('Remove profile'),
                               ),
                             ),
                     ),
@@ -431,7 +444,7 @@ class _EditPersonState extends ConsumerState<_EditPerson> {
                 ListenableBuilder(
                   listenable: _draft,
                   builder: (context, _) => FilledButton(
-                    onPressed: _saving || _saved ? () {} : (_draft.changed && _draft.valid ? _save : null),
+                    onPressed: _saving || _saved ? () {} : (_draft.changed && _draft.valid && !_removing ? _save : null),
                     child: _saved
                         ? const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.check_rounded, size: 22), SizedBox(width: 8), Text('Saved')])
                         : _saving

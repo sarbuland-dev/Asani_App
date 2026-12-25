@@ -13,6 +13,7 @@ import '../../core/widgets/error_state.dart';
 import 'line_search_field.dart';
 import '../../core/widgets/bottom_clearance.dart';
 import '../../core/router/line_page.dart';
+import '../../data/keep_data.dart';
 
 /// S-06 search: clinic name or area, filters as you type (250 ms debounce).
 class SearchScreen extends ConsumerStatefulWidget {
@@ -140,9 +141,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
             Expanded(
-              child: clinicsAsync.when(
-                loading: () => const LoadingArea(),
-                error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city))),
+              child: clinicsAsync.show(
+                loading: () => LoadingArea(onRetry: () => ref.invalidate(clinicsProvider(city))),
+                error: (e) => ErrorState(error: e, onRetry: () => ref.invalidate(clinicsProvider(city))),
                 data: (_) => results.isEmpty
                     ? SingleChildScrollView(
                         padding: EdgeInsets.only(bottom: bottomClearance(context)),

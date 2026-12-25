@@ -43,22 +43,21 @@ class TapOrigin extends StatelessWidget {
       void look(RenderObject o) => o is RenderLoaderSpot ? spot = o : o.visitChildren(look);
       look(ink);
       if (spot case final s?) {
-        _last = (origin: Pressed(s.localToGlobal(Offset.zero) & s.size, Header.of(root), s.color, const StadiumBorder()), at: DateTime.now());
+        _last = (origin: Pressed(s.localToGlobal(Offset.zero) & s.size, Header.of(root), s.color, const ShapeBorderClipper(shape: StadiumBorder())), at: DateTime.now());
         return;
       }
-      final (color, shape) = _look(ink);
-      _last = (origin: Pressed(ink.localToGlobal(Offset.zero) & ink.size, Header.of(root), color, shape), at: DateTime.now());
+      final (color, clipper) = _look(ink);
+      _last = (origin: Pressed(ink.localToGlobal(Offset.zero) & ink.size, Header.of(root), color, clipper), at: DateTime.now());
       return;
     }
   }
 
-  /// The colour and the shape of the button, from its Material.
-  static (Color?, ShapeBorder?) _look(RenderBox ink) {
+  /// The colour and the shape of the button, from its Material. The clipper is handed on as it is: reading `shape` from a
+  /// ShapeBorderClipper here throws NoSuchMethodError in the web release build (dart2js leaves that getter out).
+  static (Color?, CustomClipper<Path>?) _look(RenderBox ink) {
     RenderObject? box = ink;
     for (var i = 0; i < 6 && box != null; i++, box = box.parent) {
-      if (box is! RenderPhysicalShape) continue;
-      final clip = box.clipper;
-      return (box.color, clip is ShapeBorderClipper ? clip.shape : null);
+      if (box is RenderPhysicalShape) return (box.color, box.clipper);
     }
     return (null, null);
   }
@@ -69,11 +68,11 @@ class TapOrigin extends StatelessWidget {
 
 /// The button or card that was pressed.
 class Pressed {
-  const Pressed(this.rect, this.header, this.color, this.shape);
+  const Pressed(this.rect, this.header, this.color, this.clipper);
   final Rect rect;
   final Header? header;
   final Color? color;
-  final ShapeBorder? shape;
+  final CustomClipper<Path>? clipper;
 }
 
 /// The green top of a page, as it stands on the screen.

@@ -10,11 +10,14 @@ import '../router/line_page.dart';
 enum LineNode { open, done, clock, step1, step2, step3 }
 
 class LineRow {
-  const LineRow(this.child, {this.node});
+  const LineRow(this.child, {this.node, this.onCircle});
   final Widget child;
 
   /// Null: a row without a circle (a small heading).
   final LineNode? node;
+
+  /// A tap on the circle (48 x 48). Not announced: the row itself is the control for screen readers.
+  final VoidCallback? onCircle;
 }
 
 /// Rows hanging on one line down the left side (boards P17 and P17b): the fields of a form, the visits of a person. When
@@ -130,10 +133,27 @@ class _LineRowsState extends State<LineRows> with TickerProviderStateMixin {
               ClipRect(
                 key: _keys[i],
                 clipper: _open.isCompleted ? null : _RowClip(this, i),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(76, widget.gap / 2, 24, widget.gap / 2),
-                  child: r.child,
-                ),
+                child: Stack(children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(76, widget.gap / 2, 24, widget.gap / 2),
+                    child: SizedBox(width: double.infinity, child: r.child),
+                  ),
+                  if (r.onCircle != null)
+                    Positioned(
+                      left: LineRows.x - 24,
+                      width: 48,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
+                          onTap: r.onCircle,
+                          child: const SizedBox.square(dimension: 48),
+                        ),
+                      ),
+                    ),
+                ]),
               ),
             SizedBox(height: widget.gap),
           ]),

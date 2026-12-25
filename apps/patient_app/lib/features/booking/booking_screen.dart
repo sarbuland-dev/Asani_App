@@ -214,16 +214,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> with TickerProvid
     final tokens = ref.watch(myTokensProvider).value ?? const <Token>[];
 
     if (doctor == null || clinic == null || !patientsAsync.hasValue) {
+      void retry() {
+        ref.invalidate(doctorProvider(widget.doctorId));
+        ref.invalidate(clinicProvider(widget.clinicId));
+        ref.invalidate(myPatientsProvider);
+      }
+
       final failed = [doctorAsync, clinicAsync, patientsAsync].where((a) => a.hasError && !a.hasValue).firstOrNull;
       if (failed != null) {
-        return LoadErrorScreen(
-          error: failed.error,
-          onRetry: () {
-            ref.invalidate(doctorProvider(widget.doctorId));
-            ref.invalidate(clinicProvider(widget.clinicId));
-            ref.invalidate(myPatientsProvider);
-          },
-        );
+        return LoadErrorScreen(error: failed.error, onRetry: retry);
       }
       if ((doctorAsync.hasValue && doctor == null) || (clinicAsync.hasValue && clinic == null)) {
         return const NotFoundScreen(
@@ -232,7 +231,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> with TickerProvid
           message: 'This doctor is no longer listed at this clinic.',
         );
       }
-      return const LoadingScreen();
+      return LoadingScreen(onRetry: retry, onBack: () => leavePage(context));
     }
     final patients = patientsAsync.value!;
     _applyPrefill(doctor, patients);
